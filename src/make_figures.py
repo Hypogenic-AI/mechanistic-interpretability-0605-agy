@@ -220,39 +220,52 @@ def fig3_developmental_emergence(harv: dict[str, Any], auto: dict[str, Any]) -> 
     style_ax(ax1, "both")
     ax1.legend(loc="lower right")
 
-    # Right panel: Diagnostic Probe classification accuracy by probe family (Artifacts vs Principles)
-    fam_acc = probe_eval["accuracy_by_family"]
-    fams = list(fam_acc.keys())
-    nice = {
-        "deck_enchant_blindness": "DECK_ENCHANT\n(Artifact)",
-        "dollys_mirror_collapse": "DOLLYS_MIRROR\n(Artifact)",
-        "card_reward_act_bloat_skip": "Card Reward\n(Principle)",
-        "deck_removal_negative_select_control": "Deck Removal\n(Principle)",
-        "deck_transform_negative_select_control": "Deck Transform\n(Principle)",
-        "deck_upgrade_priority": "Deck Upgrade\n(Principle)",
-        "rest_hp_frontier": "Rest Frontier\n(Principle)",
-        "shop_context_economy": "Shop Economy\n(Principle)",
-    }
-    labels = [nice.get(f, f) for f in fams]
-    vals = [100.0 * fam_acc[f] for f in fams]
-    colors = [OKABE["vermilion"] if ("enchant" in f or "dolly" in f) else OKABE["blue"] for f in fams]
-    hatches = ["xxx" if ("enchant" in f or "dolly" in f) else "///" for f in fams]
-    y_pos = np.arange(len(fams))
-    bars = ax2.barh(y_pos, vals, color=colors, edgecolor="#222222", lw=1.1)
-    for b, h in zip(bars, hatches):
-        b.set_hatch(h)
+    # Right panel: Screen-agnostic diagnostic probe generalization across all 8 screens (Test vs LOSO CV)
+    test_by_scr = probe_eval["accuracy_by_screen"]
+    loso_by_scr = probe_eval["loso_cv"]["accuracy_by_held_out_screen"]
+    screen_order = [
+        ("CARD_REWARD", "Card Reward"),
+        ("SHOP", "Shop"),
+        ("REST", "Rest Site"),
+        ("DECK_UPGRADE", "Deck Upgrade"),
+        ("DECK_REMOVAL", "Deck Removal"),
+        ("DECK_TRANSFORM", "Deck Transform"),
+        ("DOLLYS_MIRROR", "Dolly's Mirror"),
+        ("DECK_ENCHANT", "Deck Enchant"),
+    ]
+    labels = [lbl for _, lbl in screen_order]
+    vals_test = [100.0 * test_by_scr[k] for k, _ in screen_order]
+    vals_loso = [100.0 * loso_by_scr[k] for k, _ in screen_order]
+    y_pos = np.arange(len(screen_order))
+    h_bar = 0.36
+    ax2.barh(
+        y_pos + h_bar / 2, vals_test, height=h_bar,
+        color=OKABE["blue"], edgecolor="#222222", lw=1.1, hatch="///",
+        label=f"Held-Out Test (F1={probe_eval['macro_f1']:.2f}, $\\rho$={probe_eval['emergence_spearman_rho']:.2f})",
+    )
+    ax2.barh(
+        y_pos - h_bar / 2, vals_loso, height=h_bar,
+        color=OKABE["orange"], edgecolor="#222222", lw=1.1, hatch="...",
+        label=f"Leave-One-Screen-Out CV (F1={probe_eval['loso_cv']['macro_f1']:.2f})",
+    )
     ax2.set_yticks(y_pos)
     ax2.set_yticklabels(labels, fontsize=13)
-    ax2.set_xlabel("Held-Out Classification Accuracy (%)")
-    ax2.set_xlim(0, 112)
-    for i, v in enumerate(vals):
-        ax2.text(v + 1.5, y_pos[i], f"{v:.1f}%", va="center", ha="left", fontsize=13, color="#111111")
+    ax2.set_xlabel("Probe Classification Accuracy (%)")
+    ax2.set_xlim(0, 118)
+    ax2.set_ylim(-0.6, len(screen_order) + 0.9)
+    for i, (vt, vl) in enumerate(zip(vals_test, vals_loso)):
+        ax2.text(vt + 1.2, y_pos[i] + h_bar / 2, f"{vt:.0f}%", va="center", ha="left", fontsize=12, color="#111111")
+        ax2.text(vl + 1.2, y_pos[i] - h_bar / 2, f"{vl:.0f}%", va="center", ha="left", fontsize=12, color="#4D4D4D")
     style_ax(ax2, "x")
+    ax2.legend(loc="upper left", fontsize=12.5)
 
     fig.tight_layout(w_pad=2.6)
     save_dual(fig, "fig3_developmental_emergence", {
         "developmental_curves": curve_data,
         "probe_classifier_eval": probe_eval,
+        "screen_order": [k for k, _ in screen_order],
+        "test_acc_pct_by_screen": vals_test,
+        "loso_acc_pct_by_screen": vals_loso,
     })
 
 

@@ -4,7 +4,13 @@
   "overall_top1_acc": 0.6985,
   "value_r2": 0.4725,
   "causal_faithfulness_score": 0.7726,
-  "developmental_emergence_corr": 0.7772,
-  "artifact_detection_recall": 1.0,
-  "num_active_hypotheses": 54
+  "developmental_emergence_corr": 0.7998,
+  "artifact_detection_recall": 0.8908,
+  "num_active_hypotheses": 54,
+  "artifact_macro_f1": 0.9243,
+  "artifact_and_emergence_internal": 0.862,
+  "lofo_macro_f1": 0.8688,
+  "lofo_emergence_rho": 0.7554,
+  "loso_macro_f1": 0.8668,
+  "loso_emergence_rho": 0.749
 }

@@ -123,9 +123,38 @@ def main() -> None:
                 assert math.isfinite(fe1["pwin_delta"])
         tested += 1
 
+    # 5. Deterministic classify_diagnostic_probe check across all 8 screens
+    probes = json.loads((_WS / "datasets/generated/diagnostic_probes.json").read_text(encoding="utf-8"))
+    pmg = json.loads((_WS / "datasets/generated/probe_multigen_outputs.json").read_text(encoding="utf-8"))
+    seen_pscr = set()
+    for p in probes:
+        scr = p["screen"]
+        if scr in seen_pscr:
+            continue
+        seen_pscr.add(scr)
+        rec = pmg[p["probe_id"]]
+        v22_k = [k for k in rec["generations"] if k.startswith("v2.2")][0]
+        pin = {
+            "probe_id": p["probe_id"],
+            "character": p["character"],
+            "screen": scr,
+            "state_a": p["state_a"],
+            "state_b": p["state_b"],
+            "v22_outputs": {
+                "state_a": rec["generations"][v22_k]["state_a"],
+                "state_b": rec["generations"][v22_k]["state_b"],
+            },
+        }
+        pr1 = mod.classify_diagnostic_probe(pin)
+        pr2 = mod.classify_diagnostic_probe(pin)
+        assert pr1 == pr2, f"Non-deterministic classify_diagnostic_probe on {scr}"
+        assert pr1["label"] in ("principle", "artifact")
+        assert 0.0 <= pr1["artifact_prob"] <= 1.0
+        assert math.isfinite(pr1["predicted_emergence_score"])
+
     print(
         f"ALL VALIDATION CHECKS PASSED!\n"
-        f"  - Checked {tested} (character x screen) cells deterministically\n"
+        f"  - Checked {tested} (character x screen) primary cells + {len(seen_pscr)} diagnostic probe screens deterministically\n"
         f"  - src/non_neural_advisor.py imports: {sorted(imports)}\n"
         f"  - results/rulebook.json: {rb_size} bytes, {len(rules)} rules, max_numeric_array={max_arr}\n"
         f"  - results/mechanistic_features.json: {len(non_art)} non-artifact features across {len({f['character'] for f in non_art})} chars"

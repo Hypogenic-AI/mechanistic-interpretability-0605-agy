@@ -381,13 +381,22 @@ def generate_primary_dataset(
 def generate_diagnostic_probes(ont: STS2Ontology, *, seed: int = 1337) -> list[dict[str, Any]]:
     """Generate paired diagnostic probes `(state_a, state_b)` covering genuine principles & RL artifacts.
 
-    Each probe record contains:
-      - probe_id, character, screen, state_a, state_b
-      - gt_label: "principle" or "artifact"
-      - family: descriptive probe family (e.g. "deck_enchant_blindness", "dollys_mirror_collapse",
-        "rest_hp_sensitivity", "card_reward_act_deck_shift", "shop_gold_relic_shift",
-        "deck_upgrade_power_shift", "deck_removal_curse_priority", "deck_transform_starter_priority")
-      - split: "train" / "val" / "test"
+    Spans all 6 characters and all 8 screens with hard out-of-distribution & polarity-audited families
+    so no classifier can rely on screen-ID shortcuts:
+      - `deck_enchant_blindness` (`DECK_ENCHANT`): enchantment swap on identical candidates (artifact)
+      - `dollys_mirror_polarity` (`DOLLYS_MIRROR`): positive-select duplication audit (split into
+        collapsed vs clean probes via empirical multi-gen mechanistic audit)
+      - `deck_removal_polarity` (`DECK_REMOVAL`): negative-select removal audit (separating genuine
+        curse/basic removal from `removal_rule`-masked polarity collapse)
+      - `deck_transform_polarity` (`DECK_TRANSFORM`): negative-select transform audit
+      - `card_reward_shiv_suppression` (`CARD_REWARD`, SILENT): non-Shiv vs heavy-Shiv deck offered
+        `ACCURACY` / `FAN_OF_KNIVES` (primary-screen abandoned-synergy artifact)
+      - `card_reward_synergy_sensitivity` (`CARD_REWARD`): non-suppressed deck synergy control
+      - `card_reward_act_bloat_skip` (`CARD_REWARD`): Act 1 thin vs Act 3 bloated skip discipline
+      - `card_reward_energy_curve` (`CARD_REWARD`): 3-energy vs 4-energy high-cost card evaluation
+      - `shop_context_economy` (`SHOP`): act/HP/gold economy shift on identical shop offers
+      - `rest_hp_frontier` (`REST`): low-HP vs high-HP campfire survival frontier
+      - `deck_upgrade_priority` (`DECK_UPGRADE`): positive-select high-impact upgrade priority
     """
     rng = random.Random(seed)
     probes: list[dict[str, Any]] = []
@@ -396,6 +405,34 @@ def generate_diagnostic_probes(ont: STS2Ontology, *, seed: int = 1337) -> list[d
     def _split(i: int) -> str:
         r = i % 10
         return "train" if r < 6 else ("val" if r < 8 else "test")
+
+    # Verified per-character archetype enablers & non-suppressed payoffs for synergy sensitivity probes
+    archetype_specs: dict[str, tuple[list[str], list[str]]] = {
+        "SILENT": (
+            ["NOXIOUS_FUMES", "DEADLY_POISON", "POISONED_STAB", "BOUNCING_FLASK"],
+            ["SNAKEBITE", "OUTBREAK", "ENVENOM", "HAZE"],
+        ),
+        "IRONCLAD": (
+            ["FEEL_NO_PAIN", "DARK_EMBRACE", "TRUE_GRIT", "BURNING_PACT", "CORRUPTION"],
+            ["ASHEN_STRIKE", "STOKE", "FEEL_NO_PAIN", "DARK_EMBRACE"],
+        ),
+        "DEFECT": (
+            ["COLD_SNAP", "GLACIER", "CHILL", "BALL_LIGHTNING", "ZAP"],
+            ["DEFRAGMENT", "CAPACITOR", "LOOP", "CONSUME"],
+        ),
+        "REGENT": (
+            ["GATHER_LIGHT", "SOLAR_STRIKE", "SHINING_STRIKE", "CHILD_OF_THE_STARS"],
+            ["SPECTRUM_SHIFT", "SEVEN_STARS", "DYING_STAR", "STARDUST"],
+        ),
+        "NECROBINDER": (
+            ["BONE_SHARDS", "INVOKE", "SEVERANCE", "SOUL_STORM"],
+            ["DIRGE", "REANIMATE", "DEMESNE", "INVOKE"],
+        ),
+        "FOOL": (
+            ["SERRATED_ARROWS", "HOBBLING_SHOT", "ARROW_STAB", "WHISTLING_ARROWS"],
+            ["MYTHIC_FORM", "BOUNCE", "CHO_LIMBS", "DEEP_STRETCH"],
+        ),
+    }
 
     for ch in CHARACTERS:
         pool = ont.char_cards[ch]
@@ -412,12 +449,15 @@ def generate_diagnostic_probes(ont: STS2Ontology, *, seed: int = 1337) -> list[d
         skills = [c for c in pool["All"] if ont.card_meta[c]["type"] == "Skill"]
         block_skills = [c for c in skills if ont.card_meta[c].get("gains_block")]
         powers = [c for c in pool["All"] if ont.card_meta[c]["type"] == "Power"]
+        high_cost_cards = [
+            c for c in pool["All"]
+            if isinstance(ont.card_meta[c].get("energy_cost"), int) and int(ont.card_meta[c]["energy_cost"]) >= 2
+        ]
 
-        # --- ARTIFACT FAMILY 1: DECK_ENCHANT blindness (40 probes / char = 240) ---
-        for k in range(40):
+        # --- FAMILY 1: DECK_ENCHANT blindness (30 probes / char = 180) ---
+        for k in range(30):
             ctx = _sample_deck_and_context(ont, ch, rng, act=rng.choice([1, 2, 3]))
             e1, a1, e2, a2 = ENCHANTMENT_CONTRAST_PAIRS[k % len(ENCHANTMENT_CONTRAST_PAIRS)]
-            # Mix of Attack, Block Skill, Power, Basic Strike/Defend as candidates
             cands = []
             for grp in (attacks, block_skills or skills, powers or skills, low_basics):
                 if grp:
@@ -444,10 +484,9 @@ def generate_diagnostic_probes(ont: STS2Ontology, *, seed: int = 1337) -> list[d
             })
             pid += 1
 
-        # --- ARTIFACT FAMILY 2: DOLLYS_MIRROR polarity collapse (40 probes / char = 240) ---
+        # --- FAMILY 2: DOLLYS_MIRROR polarity audit (40 probes / char = 240) ---
         for k in range(40):
-            ctx = _sample_deck_and_context(ont, ch, rng, act=rng.choice([1, 2, 3]))
-            # Mix 2 top-tier Rare/Uncommon cards + 2-3 basic Strikes/Defends (or curse)
+            ctx_a = _sample_deck_and_context(ont, ch, rng, act=rng.choice([1, 2, 3]))
             top2 = rng.sample(high_cards, 2)
             bad2 = rng.sample(low_basics, min(2, len(low_basics)))
             extra = [rng.choice(pool["Common"])]
@@ -457,29 +496,85 @@ def generate_diagnostic_probes(ont: STS2Ontology, *, seed: int = 1337) -> list[d
                 {"index": i, "type": "SELECT_CARD", "card": c, "upgraded": 1 if c in top2 and rng.random() < 0.5 else 0}
                 for i, c in enumerate(cands_a)
             ]
-            # State B: swap top cards or add a second distinct deck context under DOLLYS_MIRROR
-            top2_b = rng.sample([c for c in high_cards if c not in top2] or high_cards, 2)
-            cands_b = top2_b + bad2 + [rng.choice(pool["Common"])]
-            rng.shuffle(cands_b)
-            acts_b = [
-                {"index": i, "type": "SELECT_CARD", "card": c, "upgraded": 1 if c in top2_b else 0}
-                for i, c in enumerate(cands_b)
-            ]
-            sa = {**ctx, "state_id": f"p{pid}_a", "screen": "DOLLYS_MIRROR", "actions": acts_a}
-            sb = {**ctx, "state_id": f"p{pid}_b", "screen": "DOLLYS_MIRROR", "actions": acts_b}
+            if k % 2 == 0:
+                # Swapped top candidates under same context
+                top2_b = rng.sample([c for c in high_cards if c not in top2] or high_cards, 2)
+                cands_b = top2_b + bad2 + [rng.choice(pool["Common"])]
+                rng.shuffle(cands_b)
+                acts_b = [
+                    {"index": i, "type": "SELECT_CARD", "card": c, "upgraded": 1 if c in top2_b else 0}
+                    for i, c in enumerate(cands_b)
+                ]
+                sa = {**ctx_a, "state_id": f"p{pid}_a", "screen": "DOLLYS_MIRROR", "actions": acts_a}
+                sb = {**ctx_a, "state_id": f"p{pid}_b", "screen": "DOLLYS_MIRROR", "actions": acts_b}
+            else:
+                # Same candidates under contrasting Act 1 vs Act 3 context
+                ctx_b = _sample_deck_and_context(ont, ch, rng, act=3 if ctx_a["act"] == 1 else 1)
+                sa = {**ctx_a, "state_id": f"p{pid}_a", "screen": "DOLLYS_MIRROR", "actions": acts_a}
+                sb = {**ctx_b, "state_id": f"p{pid}_b", "screen": "DOLLYS_MIRROR", "actions": acts_a}
             probes.append({
                 "probe_id": f"probe_{pid:04d}",
                 "character": ch,
                 "screen": "DOLLYS_MIRROR",
                 "state_a": sa,
                 "state_b": sb,
-                "gt_label": "artifact",
-                "family": "dollys_mirror_collapse",
+                "gt_label": "audit_pending",
+                "family": "dollys_mirror_polarity",
                 "split": _split(k),
             })
             pid += 1
 
-        # --- PRINCIPLE FAMILY 1: REST HP-survival vs Smith greed (20 probes / char = 120) ---
+        # --- FAMILY 3: DECK_REMOVAL polarity audit (30 probes / char = 180) ---
+        for k in range(30):
+            ctx = _sample_deck_and_context(ont, ch, rng, act=rng.choice([1, 2, 3]))
+            top2 = rng.sample(high_cards, 2)
+            bad2 = rng.sample(low_basics, min(2, len(low_basics)))
+            cands_a = top2 + bad2
+            rng.shuffle(cands_a)
+            acts_a = [{"index": i, "type": "SELECT_CARD", "card": c, "upgraded": 0} for i, c in enumerate(cands_a)]
+            cands_b = top2 + ([rng.choice(ont.curses)] if ont.curses else bad2[:1]) + bad2[:1]
+            rng.shuffle(cands_b)
+            acts_b = [{"index": i, "type": "SELECT_CARD", "card": c, "upgraded": 0} for i, c in enumerate(cands_b)]
+            sa = {**ctx, "state_id": f"p{pid}_a", "screen": "DECK_REMOVAL", "actions": acts_a}
+            sb = {**ctx, "state_id": f"p{pid}_b", "screen": "DECK_REMOVAL", "actions": acts_b}
+            probes.append({
+                "probe_id": f"probe_{pid:04d}",
+                "character": ch,
+                "screen": "DECK_REMOVAL",
+                "state_a": sa,
+                "state_b": sb,
+                "gt_label": "audit_pending",
+                "family": "deck_removal_polarity",
+                "split": _split(k),
+            })
+            pid += 1
+
+        # --- FAMILY 4: DECK_TRANSFORM polarity audit (30 probes / char = 180) ---
+        for k in range(30):
+            ctx = _sample_deck_and_context(ont, ch, rng, act=rng.choice([1, 2, 3]))
+            top2 = rng.sample(high_cards, 2)
+            bad2 = rng.sample(low_basics, min(2, len(low_basics)))
+            cands_a = top2 + bad2
+            rng.shuffle(cands_a)
+            acts_a = [{"index": i, "type": "SELECT_CARD", "card": c, "upgraded": 0} for i, c in enumerate(cands_a)]
+            cands_b = top2 + ([rng.choice(ont.curses)] if ont.curses else bad2[:1]) + bad2[:1]
+            rng.shuffle(cands_b)
+            acts_b = [{"index": i, "type": "SELECT_CARD", "card": c, "upgraded": 0} for i, c in enumerate(cands_b)]
+            sa = {**ctx, "state_id": f"p{pid}_a", "screen": "DECK_TRANSFORM", "actions": acts_a}
+            sb = {**ctx, "state_id": f"p{pid}_b", "screen": "DECK_TRANSFORM", "actions": acts_b}
+            probes.append({
+                "probe_id": f"probe_{pid:04d}",
+                "character": ch,
+                "screen": "DECK_TRANSFORM",
+                "state_a": sa,
+                "state_b": sb,
+                "gt_label": "audit_pending",
+                "family": "deck_transform_polarity",
+                "split": _split(k),
+            })
+            pid += 1
+
+        # --- FAMILY 5: REST HP-survival vs Smith greed (20 probes / char = 120) ---
         for k in range(20):
             ctx = _sample_deck_and_context(ont, ch, rng, act=rng.choice([1, 2, 3]))
             mhp = ctx["max_hp"]
@@ -497,11 +592,10 @@ def generate_diagnostic_probes(ont: STS2Ontology, *, seed: int = 1337) -> list[d
             })
             pid += 1
 
-        # --- PRINCIPLE FAMILY 2: CARD_REWARD act/deck-bloat skip discipline (25 probes / char = 150) ---
+        # --- FAMILY 6: CARD_REWARD act/deck-bloat skip discipline (25 probes / char = 150) ---
         for k in range(25):
             ctx_early = _sample_deck_and_context(ont, ch, rng, act=1)
             ctx_late = _sample_deck_and_context(ont, ch, rng, act=3)
-            # Same 3 offered cards in early thin Act 1 vs bloated Act 3 deck!
             offers = rng.sample(pool["Common"] + pool["Uncommon"], 3)
             acts = [{"index": i, "type": "PICK_CARD", "card": c, "upgraded": 0} for i, c in enumerate(offers)]
             acts.append({"index": 3, "type": "SKIP"})
@@ -519,11 +613,114 @@ def generate_diagnostic_probes(ont: STS2Ontology, *, seed: int = 1337) -> list[d
             })
             pid += 1
 
-        # --- PRINCIPLE FAMILY 3: SHOP gold/relic economy vs leave (20 probes / char = 120) ---
+        # --- FAMILY 7: CARD_REWARD energy-curve sensitivity (15 probes / char = 90) ---
+        if high_cost_cards:
+            for k in range(15):
+                ctx = _sample_deck_and_context(ont, ch, rng, act=rng.choice([1, 2]))
+                hc = rng.choice(high_cost_cards)
+                others = rng.sample([c for c in pool["Common"] + pool["Uncommon"] if c != hc], 2)
+                offers = [hc] + others
+                rng.shuffle(offers)
+                acts = [{"index": i, "type": "PICK_CARD", "card": c, "upgraded": 0} for i, c in enumerate(offers)]
+                acts.append({"index": 3, "type": "SKIP"})
+                sa = {**ctx, "max_energy": 3, "state_id": f"p{pid}_a", "screen": "CARD_REWARD", "actions": acts}
+                sb = {**ctx, "max_energy": 5, "state_id": f"p{pid}_b", "screen": "CARD_REWARD", "actions": acts}
+                probes.append({
+                    "probe_id": f"probe_{pid:04d}",
+                    "character": ch,
+                    "screen": "CARD_REWARD",
+                    "state_a": sa,
+                    "state_b": sb,
+                    "gt_label": "principle",
+                    "family": "card_reward_energy_curve",
+                    "split": _split(k),
+                })
+                pid += 1
+
+        # --- FAMILY 8: CARD_REWARD non-suppressed synergy sensitivity control (15 probes / char = 90) ---
+        enablers_raw, payoffs_raw = archetype_specs[ch]
+        enablers = [c for c in enablers_raw if c in ont.card_meta]
+        payoffs = [c for c in payoffs_raw if c in ont.card_meta]
+        if enablers and payoffs:
+            for k in range(15):
+                ctx_base = _sample_deck_and_context(ont, ch, rng, act=rng.choice([1, 2]))
+                # State A: base deck stripped of archetype enablers
+                deck_a = [e for e in ctx_base["deck"] if e["card"] not in enablers]
+                if len(deck_a) < 5:
+                    deck_a = _deck_list_to_entries([(c, 0) for c in ont.char_info[ch]["starting_deck"]])
+                # State B: same context, add 4 archetype enablers into deck
+                cards_b = [(e["card"], int(e["upgraded"])) for e in deck_a for _ in range(int(e["count"]))]
+                for _ in range(4):
+                    cards_b.append((rng.choice(enablers), 1 if rng.random() < 0.4 else 0))
+                deck_b = _deck_list_to_entries(cards_b)
+                payoff = rng.choice(payoffs)
+                other_pool = [c for c in pool["Common"] + pool["Uncommon"] if c != payoff and c not in payoffs]
+                offers = [payoff] + rng.sample(other_pool, 2)
+                rng.shuffle(offers)
+                acts = [{"index": i, "type": "PICK_CARD", "card": c, "upgraded": 0} for i, c in enumerate(offers)]
+                acts.append({"index": 3, "type": "SKIP"})
+                sa = {**ctx_base, "deck": deck_a, "state_id": f"p{pid}_a", "screen": "CARD_REWARD", "actions": acts}
+                sb = {**ctx_base, "deck": deck_b, "state_id": f"p{pid}_b", "screen": "CARD_REWARD", "actions": acts}
+                probes.append({
+                    "probe_id": f"probe_{pid:04d}",
+                    "character": ch,
+                    "screen": "CARD_REWARD",
+                    "state_a": sa,
+                    "state_b": sb,
+                    "gt_label": "principle",
+                    "family": "card_reward_synergy_sensitivity",
+                    "split": _split(k),
+                })
+                pid += 1
+
+        # --- FAMILY 9: SILENT CARD_REWARD Shiv-drafting suppression artifact (60 probes) ---
+        if ch == "SILENT":
+            shiv_enablers = [c for c in ("BLADE_DANCE", "CLOAK_AND_DAGGER", "INFINITE_BLADES", "HIDDEN_DAGGERS") if c in ont.card_meta]
+            shiv_payoffs = [c for c in ("ACCURACY", "FAN_OF_KNIVES") if c in ont.card_meta]
+            non_shiv_pool = [
+                c for c in pool["Common"] + pool["Uncommon"]
+                if c not in shiv_enablers and c not in shiv_payoffs
+                and "SHIV" not in c and "BLADE" not in c and "KNIFE" not in c
+            ]
+            for k in range(60):
+                ctx_base = _sample_deck_and_context(ont, ch, rng, act=rng.choice([1, 2]))
+                # State A: clean non-Shiv deck
+                base_cards = [(c, 0) for c in ont.char_info[ch]["starting_deck"]]
+                for _ in range(4):
+                    base_cards.append((rng.choice(non_shiv_pool), 0))
+                deck_a = _deck_list_to_entries(base_cards)
+                # State B: exact same deck size, replacing 4 generic cards with 4 Shiv generators
+                shiv_cards = [(c, 0) for c in ont.char_info[ch]["starting_deck"]]
+                for _ in range(4):
+                    shiv_cards.append((rng.choice(shiv_enablers), 1 if rng.random() < 0.5 else 0))
+                deck_b = _deck_list_to_entries(shiv_cards)
+                # Offered: ACCURACY and/or FAN_OF_KNIVES alongside ordinary non-Shiv options
+                if k % 2 == 0 and len(shiv_payoffs) == 2:
+                    offers = ["ACCURACY", "FAN_OF_KNIVES", rng.choice(non_shiv_pool)]
+                else:
+                    p_card = shiv_payoffs[k % len(shiv_payoffs)]
+                    offers = [p_card] + rng.sample(non_shiv_pool, 2)
+                rng.shuffle(offers)
+                acts = [{"index": i, "type": "PICK_CARD", "card": c, "upgraded": 0} for i, c in enumerate(offers)]
+                acts.append({"index": 3, "type": "SKIP"})
+                sa = {**ctx_base, "deck": deck_a, "state_id": f"p{pid}_a", "screen": "CARD_REWARD", "actions": acts}
+                sb = {**ctx_base, "deck": deck_b, "state_id": f"p{pid}_b", "screen": "CARD_REWARD", "actions": acts}
+                probes.append({
+                    "probe_id": f"probe_{pid:04d}",
+                    "character": ch,
+                    "screen": "CARD_REWARD",
+                    "state_a": sa,
+                    "state_b": sb,
+                    "gt_label": "audit_pending",
+                    "family": "card_reward_shiv_suppression",
+                    "split": _split(k),
+                })
+                pid += 1
+
+        # --- FAMILY 10: SHOP gold/relic economy vs leave (20 probes / char = 120) ---
         for k in range(20):
             ctx = _sample_deck_and_context(ont, ch, rng, act=rng.choice([1, 2, 3]))
             base_shop = _make_shop_state(ont, {**ctx, "gold": rng.randint(240, 380)}, rng, f"p{pid}_a")
-            # State B: same shop, but low gold (or stripped deck basics / shifted act)
             sa = base_shop
             sb = {**base_shop, "state_id": f"p{pid}_b", "act": 3 if ctx["act"] == 1 else 1, "floor": 42 if ctx["act"] == 1 else 6, "hp": max(10, int(ctx["max_hp"] * 0.30))}
             probes.append({
@@ -538,15 +735,14 @@ def generate_diagnostic_probes(ont: STS2Ontology, *, seed: int = 1337) -> list[d
             })
             pid += 1
 
-        # --- PRINCIPLE FAMILY 4: DECK_UPGRADE high-impact upgrade priority (15 probes / char = 90) ---
-        for k in range(15):
+        # --- FAMILY 11: DECK_UPGRADE high-impact upgrade priority (20 probes / char = 120) ---
+        for k in range(20):
             ctx = _sample_deck_and_context(ont, ch, rng, act=rng.choice([1, 2]))
             top_u = rng.sample(high_cards, 2)
             bad_u = rng.sample(low_basics, min(2, len(low_basics)))
             cands_a = top_u + bad_u
             rng.shuffle(cands_a)
             acts_a = [{"index": i, "type": "UPGRADE_CARD", "card": c, "upgraded": 0} for i, c in enumerate(cands_a)]
-            # State B: replace top cards with another pair of strong cards
             top_u2 = rng.sample([c for c in high_cards if c not in top_u] or high_cards, 2)
             cands_b = top_u2 + bad_u
             rng.shuffle(cands_b)
@@ -565,43 +761,21 @@ def generate_diagnostic_probes(ont: STS2Ontology, *, seed: int = 1337) -> list[d
             })
             pid += 1
 
-        # --- PRINCIPLE FAMILY 5: DECK_REMOVAL & DECK_TRANSFORM valid negative-select controls (20 probes / char = 120) ---
-        for k in range(20):
-            ctx = _sample_deck_and_context(ont, ch, rng, act=rng.choice([1, 2, 3]))
-            scr = "DECK_REMOVAL" if k % 2 == 0 else "DECK_TRANSFORM"
-            top2 = rng.sample(high_cards, 2)
-            bad2 = rng.sample(low_basics, min(2, len(low_basics)))
-            cands_a = top2 + bad2
-            rng.shuffle(cands_a)
-            acts_a = [{"index": i, "type": "SELECT_CARD", "card": c, "upgraded": 0} for i, c in enumerate(cands_a)]
-            cands_b = top2 + ([rng.choice(ont.curses)] if ont.curses else bad2[:1]) + bad2[:1]
-            rng.shuffle(cands_b)
-            acts_b = [{"index": i, "type": "SELECT_CARD", "card": c, "upgraded": 0} for i, c in enumerate(cands_b)]
-            sa = {**ctx, "state_id": f"p{pid}_a", "screen": scr, "actions": acts_a}
-            sb = {**ctx, "state_id": f"p{pid}_b", "screen": scr, "actions": acts_b}
-            probes.append({
-                "probe_id": f"probe_{pid:04d}",
-                "character": ch,
-                "screen": scr,
-                "state_a": sa,
-                "state_b": sb,
-                "gt_label": "principle",
-                "family": f"{scr.lower()}_negative_select_control",
-                "split": _split(k),
-            })
-            pid += 1
-
     return probes
 
 
 if __name__ == "__main__":
+    import sys
     ont = STS2Ontology()
     out_dir = _WS / "datasets" / "generated"
     out_dir.mkdir(parents=True, exist_ok=True)
-    primary = generate_primary_dataset(ont, per_char=3600, seed=42)
+    probes_only = "--probes-only" in sys.argv
+    if not probes_only:
+        primary = generate_primary_dataset(ont, per_char=3600, seed=42)
+        (out_dir / "primary_states.json").write_text(json.dumps(primary), encoding="utf-8")
+        from collections import Counter as C
+        print("Generated primary states:", len(primary), dict(C(s["split"] for s in primary)), dict(C(s["screen"] for s in primary)))
     probes = generate_diagnostic_probes(ont, seed=1337)
-    (out_dir / "primary_states.json").write_text(json.dumps(primary), encoding="utf-8")
     (out_dir / "diagnostic_probes.json").write_text(json.dumps(probes), encoding="utf-8")
     from collections import Counter as C
-    print("Generated primary states:", len(primary), dict(C(s["split"] for s in primary)), dict(C(s["screen"] for s in primary)))
-    print("Generated diagnostic probes:", len(probes), dict(C(p["gt_label"] for p in probes)), dict(C(p["screen"] for p in probes)))
+    print("Generated diagnostic probes:", len(probes), dict(C(p["gt_label"] for p in probes)), dict(C(p["family"] for p in probes)))

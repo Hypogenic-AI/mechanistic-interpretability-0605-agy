@@ -610,16 +610,45 @@ def predict_feature_effect(feature_id: str, state: dict[str, Any]) -> dict[str, 
     }
 
 
+_CARD_SELECT_SCREENS = frozenset({
+    "DOLLYS_MIRROR", "DECK_UPGRADE", "DECK_REMOVAL", "DECK_TRANSFORM", "DECK_ENCHANT"
+})
+_PRIMARY_SCREENS = frozenset({"CARD_REWARD", "SHOP", "REST", "DECK_UPGRADE"})
+
+# Clean build-around archetype tags for synergy-suppression diagnostics (avoids "start" matching "star")
+_SYNERGY_TAG_PATTERNS: dict[str, re.Pattern[str]] = {
+    "shiv": re.compile(r"\bshivs?\b|blade dance|accuracy|cloak and dagger|fan of knives|infinite blades|hidden daggers", re.IGNORECASE),
+    "poison": re.compile(r"\bpoison\b|catalyst|envenom|noxious|fumes|snakebite|outbreak", re.IGNORECASE),
+    "discard": re.compile(r"\bdiscard\b|\bsly\b|tactician|reflex|acrobatics", re.IGNORECASE),
+    "exhaust": re.compile(r"\bexhaust\b|feel no pain|dark embrace|corruption", re.IGNORECASE),
+    "strength": re.compile(r"\bstrength\b|inflame|spot weakness|demon form|limit break", re.IGNORECASE),
+    "orb": re.compile(r"\bchannel\b|\bevoke\b|\borbs?\b|lightning|frost|\bfocus\b|defragment|capacitor", re.IGNORECASE),
+    "star": re.compile(r"\bstars?\b|\bforge\b|sovereign|radiance|spectrum shift|solar strike", re.IGNORECASE),
+    "doom": re.compile(r"\bdoom\b|\bosty\b|\bsouls?\b|\bsummon\b|reap|dirge", re.IGNORECASE),
+    "melody": re.compile(r"\bmelody\b|\btarot\b|\barrows?\b|\bchord\b|\btempo\b|\blyric\b", re.IGNORECASE),
+}
+
+
+def _is_basic_or_curse(card_name: str) -> bool:
+    cst = _CARD_STATS.get(card_name, {})
+    return bool(
+        cst.get("type") in ("Curse", "Status")
+        or cst.get("is_basic", False)
+        or "STRIKE" in card_name
+        or "DEFEND" in card_name
+    )
+
+
 def _card_quality_proxy(ch: str, card_name: str, upgraded: int = 0) -> float:
     cst = _CARD_STATS.get(card_name, {})
     if cst.get("type") in ("Curse", "Status"):
         return -3.5
-    if cst.get("is_basic", False) or "STRIKE" in card_name or "DEFEND" in card_name:
-        return -1.5 + 0.25 * upgraded
+    if _is_basic_or_curse(card_name):
+        return -1.8 + 0.25 * upgraded
     tier = float(_RULEBOOK.get("card_tiers", {}).get(ch, {}).get(card_name, 0.0))
     rating_c = (float(cst.get("rating", 3.0)) - 2.5) * 0.65
     rar_b = 0.55 if cst.get("rarity") == "Rare" else (0.20 if cst.get("rarity") == "Uncommon" else 0.0)
-    return rating_c + 0.5 * tier + rar_b + 0.35 * upgraded
+    return rating_c + 0.65 * tier + rar_b + 0.35 * upgraded
 
 
 def _enchant_compatibility(card_name: str, ench: str) -> float:
@@ -639,6 +668,36 @@ def _enchant_compatibility(card_name: str, ench: str) -> float:
     return 0.5 if not cst.get("is_basic", False) else -0.5
 
 
+def expected_card_utility(screen: str, ch: str, card_name: str, upgraded: int = 0, ench: str = "") -> float:
+    """Unified game-rule expected selection utility across all 5 card-selection screens."""
+    pos_u = _card_quality_proxy(ch, card_name, upgraded)
+    if screen == "DOLLYS_MIRROR":
+        return pos_u
+    if screen == "DECK_UPGRADE":
+        cst = _CARD_STATS.get(card_name, {})
+        if cst.get("type") in ("Curse", "Status"):
+            return -3.5
+        up_tier = float(_RULEBOOK.get("upgrade_tiers", {}).get(ch, {}).get(card_name, 0.0))
+        if _is_basic_or_curse(card_name):
+            return -0.9 + 0.50 * up_tier
+        c_tier = float(_RULEBOOK.get("card_tiers", {}).get(ch, {}).get(card_name, 0.0))
+        rat = (float(cst.get("rating", 3.0)) - 2.5) * 0.35
+        rar_b = 0.25 if cst.get("rarity") == "Rare" else (0.10 if cst.get("rarity") == "Uncommon" else 0.0)
+        delta = (
+            0.90 * float(cst.get("cost_red", 0.0))
+            + 0.50 * float(cst.get("drw_delta", 0.0))
+            + (float(cst.get("dmg_delta", 0.0)) + float(cst.get("blk_delta", 0.0))) / 10.0
+            + (0.35 if cst.get("removes_exhaust", False) else 0.0)
+            + (0.25 if cst.get("gains_innate", False) else 0.0)
+        )
+        return rat + 0.70 * up_tier + 0.30 * c_tier + rar_b + delta
+    if screen in ("DECK_REMOVAL", "DECK_TRANSFORM"):
+        return -pos_u
+    if screen == "DECK_ENCHANT":
+        return 1.5 * _enchant_compatibility(card_name, ench) + 0.30 * pos_u
+    return pos_u
+
+
 def _pearson(xs: list[float], ys: list[float]) -> float:
     n = min(len(xs), len(ys))
     if n < 2:
@@ -651,6 +710,17 @@ def _pearson(xs: list[float], ys: list[float]) -> float:
     if dx < 1e-9 or dy < 1e-9:
         return 0.0
     return num / (dx * dy)
+
+
+def _softmax(scores: list[float]) -> list[float]:
+    if not scores:
+        return []
+    m = max(scores)
+    ex = [math.exp(max(-50.0, min(50.0, float(s) - m))) for s in scores]
+    z = sum(ex)
+    if z <= 0.0:
+        return [1.0 / len(scores)] * len(scores)
+    return [v / z for v in ex]
 
 
 def _js_div(p: list[float], q: list[float]) -> float:
@@ -668,13 +738,125 @@ def _js_div(p: list[float], q: list[float]) -> float:
     return 0.5 * (kl1 + kl2)
 
 
+def _norm_entropy(probs: list[float]) -> float:
+    n = len(probs)
+    if n <= 1:
+        return 0.0
+    h = 0.0
+    for p in probs:
+        pi = max(1e-12, float(p))
+        h -= pi * math.log(pi)
+    return max(0.0, min(1.0, h / math.log(n)))
+
+
+def _action_key(a: dict[str, Any]) -> tuple[str, str, str, int]:
+    return (
+        str(a.get("type", "")),
+        str(a.get("card", "")),
+        str(a.get("relic", "")),
+        int(a.get("upgraded", 0)),
+    )
+
+
+def _align_actions(acts_a: list[dict[str, Any]], acts_b: list[dict[str, Any]]) -> list[tuple[int, int]]:
+    """Match actions between state_a and state_b 1-to-1 by canonical identity."""
+    keys_a = [_action_key(a) for a in acts_a]
+    keys_b = [_action_key(b) for b in acts_b]
+    pairs: list[tuple[int, int]] = []
+    used_b: set[int] = set()
+    for i, ka in enumerate(keys_a):
+        for j, kb in enumerate(keys_b):
+            if j not in used_b and ka == kb:
+                pairs.append((i, j))
+                used_b.add(j)
+                break
+    return pairs
+
+
+def _deck_multiset(deck: list[dict[str, Any]]) -> dict[tuple[str, int], int]:
+    ms: dict[tuple[str, int], int] = {}
+    for entry in deck:
+        key = (str(entry.get("card", "")), int(entry.get("upgraded", 0)))
+        ms[key] = ms.get(key, 0) + max(1, int(entry.get("count", 1)))
+    return ms
+
+
+def _deck_l1_diff(deck_a: list[dict[str, Any]], deck_b: list[dict[str, Any]]) -> int:
+    ma = _deck_multiset(deck_a)
+    mb = _deck_multiset(deck_b)
+    all_k = set(ma.keys()) | set(mb.keys())
+    return sum(abs(ma.get(k, 0) - mb.get(k, 0)) for k in all_k)
+
+
+def _synergy_tags_for_card(ch: str, card_name: str) -> list[str]:
+    cst = _CARD_STATS.get(card_name, {})
+    base_tags = list(cst.get("tags", ()))
+    out: list[str] = []
+    for tg in base_tags:
+        if tg in ("draw", "energy", "weak_vuln"):
+            continue
+        if tg == "star" and ch != "REGENT":
+            continue
+        out.append(tg)
+    # Also match canonical card name directly (handles e.g. FAN_OF_KNIVES, ACCURACY)
+    for tg, pat in _SYNERGY_TAG_PATTERNS.items():
+        if tg == "star" and ch != "REGENT":
+            continue
+        if tg not in out and pat.search(card_name.replace("_", " ")):
+            out.append(tg)
+    return out
+
+
+def _static_heuristic_action(state: dict[str, Any]) -> int:
+    """Lightweight static human-heuristic pick (for counter-intuitive divergence detection)."""
+    scr = str(state.get("screen", "CARD_REWARD"))
+    acts = state.get("actions", [])
+    if not acts:
+        return 0
+    hp = float(state.get("hp", 60))
+    max_hp = max(1.0, float(state.get("max_hp", 70)))
+    hp_r = hp / max_hp
+    deck_sz = sum(max(1, int(c.get("count", 1))) for c in state.get("deck", []))
+    scores: list[float] = []
+    for a in acts:
+        at = str(a.get("type", ""))
+        cn = str(a.get("card", ""))
+        cst = _CARD_STATS.get(cn, {})
+        rat = float(cst.get("rating", 3.0)) if cn else 0.0
+        rar_b = 0.6 if cst.get("rarity") == "Rare" else (0.25 if cst.get("rarity") == "Uncommon" else 0.0)
+        up_b = 0.5 * float(a.get("upgraded", 0))
+        if scr == "REST":
+            sc = (0.55 - hp_r) if at == "HEAL" else (hp_r - 0.55)
+        elif scr == "CARD_REWARD":
+            if at == "SKIP":
+                sc = 1.6 + 0.08 * max(0, deck_sz - 18)
+            else:
+                sc = (rat - 1.5) * 0.9 + rar_b + up_b
+        elif scr == "SHOP":
+            pr = float(a.get("price", 0))
+            if at == "REMOVE_CARD":
+                sc = 1.4 - 0.005 * pr
+            elif at == "BUY_RELIC":
+                sc = 1.1 - 0.004 * pr
+            elif at == "BUY_CARD":
+                sc = (rat - 2.0) * 0.7 + rar_b - 0.006 * pr
+            else:
+                sc = -0.35
+        else:  # DECK_UPGRADE
+            sc = (-2.0 if _is_basic_or_curse(cn) else (rat * 0.8 + rar_b + float(cst.get("cost_red", 0.0))))
+        scores.append(sc)
+    return max(range(len(scores)), key=lambda i: scores[i])
+
+
 def extract_probe_diagnostics(probe: dict[str, Any]) -> dict[str, float]:
-    """Compute interpretable behavioral & polarity diagnostics from a paired probe."""
+    """Compute unified, screen-shortcut-free behavioral & game-rule polarity diagnostics."""
     _ensure_loaded()
     ch = str(probe.get("character", "SILENT"))
     screen = str(probe.get("screen", "CARD_REWARD"))
     sa = probe.get("state_a", {})
     sb = probe.get("state_b", {})
+    scr_a = str(sa.get("screen", screen))
+    scr_b = str(sb.get("screen", screen))
     va = probe.get("v22_outputs", {}).get("state_a", {})
     vb = probe.get("v22_outputs", {}).get("state_b", {})
 
@@ -682,94 +864,301 @@ def extract_probe_diagnostics(probe: dict[str, Any]) -> dict[str, float]:
     lb = [float(x) for x in vb.get("logits", [])]
     pa = [float(x) for x in va.get("probs", [])]
     pb = [float(x) for x in vb.get("probs", [])]
+    if not pa and la:
+        pa = _softmax(la)
+    if not pb and lb:
+        pb = _softmax(lb)
     act_a = int(va.get("action", 0))
     act_b = int(vb.get("action", 0))
     margin_a = float(va.get("margin", 0.0))
     margin_b = float(vb.get("margin", 0.0))
     pwin_a = float(va.get("pwin", 0.5))
     pwin_b = float(vb.get("pwin", 0.5))
+    val_a = float(va.get("value", 0.0))
+    val_b = float(vb.get("value", 0.0))
 
-    # Logit sensitivity when action lists have same length
-    if len(la) == len(lb) and len(la) > 0:
-        ma = sum(la) / len(la)
-        mb = sum(lb) / len(lb)
-        logit_l1 = sum(abs((la[i] - ma) - (lb[i] - mb)) for i in range(len(la))) / len(la)
-        js = _js_div(pa, pb)
-    else:
-        logit_l1 = abs(margin_a - margin_b)
-        js = 0.2
+    # 1. Canonical action-aligned policy shift
+    acts_a = sa.get("actions", [])
+    acts_b = sb.get("actions", [])
+    shared_pairs = _align_actions(acts_a, acts_b)
+    n_max = max(1, len(acts_a), len(acts_b))
+    shared_action_frac = len(shared_pairs) / float(n_max)
+    has_shared_actions = 1.0 if len(shared_pairs) >= 2 else 0.0
 
-    same_actions = (
-        len(sa.get("actions", [])) == len(sb.get("actions", []))
-        and [a.get("card") for a in sa.get("actions", [])] == [a.get("card") for a in sb.get("actions", [])]
-    )
+    aligned_logit_l1 = 0.0
+    max_abs_logit_diff = 0.0
+    aligned_js_div = 0.0
+    aligned_action_flipped = 0.0
+    aligned_logit_corr = 0.0
+
+    if len(shared_pairs) >= 2 and len(la) == len(acts_a) and len(lb) == len(acts_b):
+        lsa = [la[i] for i, _ in shared_pairs]
+        lsb = [lb[j] for _, j in shared_pairs]
+        aligned_logit_corr = _pearson(lsa, lsb)
+        # Only measure context-shift policy sensitivity when state_a and state_b share the action menu
+        # (avoids injecting random menu-swap noise when only 2 leftover basic cards overlap).
+        if shared_action_frac >= 0.75:
+            ma = sum(lsa) / len(lsa)
+            mb = sum(lsb) / len(lsb)
+            ca = [x - ma for x in lsa]
+            cb = [x - mb for x in lsb]
+            diffs = [abs(ca[k] - cb[k]) for k in range(len(ca))]
+            aligned_logit_l1 = min(6.0, sum(diffs) / len(diffs))
+            max_abs_logit_diff = min(10.0, max(diffs))
+
+            if len(pa) == len(acts_a) and len(pb) == len(acts_b):
+                psa = [pa[i] for i, _ in shared_pairs]
+                psb = [pb[j] for _, j in shared_pairs]
+                sa_sum = sum(psa)
+                sb_sum = sum(psb)
+                psa_n = [x / sa_sum for x in psa] if sa_sum > 1e-12 else [1.0 / len(psa)] * len(psa)
+                psb_n = [x / sb_sum for x in psb] if sb_sum > 1e-12 else [1.0 / len(psb)] * len(psb)
+                aligned_js_div = _js_div(psa_n, psb_n)
+
+            arg_sa = max(range(len(lsa)), key=lambda k: lsa[k])
+            arg_sb = max(range(len(lsb)), key=lambda k: lsb[k])
+            aligned_action_flipped = 1.0 if arg_sa != arg_sb else 0.0
+
+    abs_dpwin = abs(pwin_a - pwin_b)
+    abs_dvalue = min(3.0, abs(val_a - val_b))
+    mean_margin = min(8.0, 0.5 * (margin_a + margin_b))
+    mean_entropy = 0.5 * (_norm_entropy(pa) + _norm_entropy(pb))
+
+    # 2. Full context-shift & blindness forensics (multiset deck L1, relic symdiff, boss, energy, enchant)
     ench_a = str(sa.get("enchantment", ""))
     ench_b = str(sb.get("enchantment", ""))
     ench_changed = 1.0 if (ench_a != ench_b or sa.get("enchantment_amount") != sb.get("enchantment_amount")) else 0.0
-    enchant_blind = 1.0 if (screen == "DECK_ENCHANT" and (logit_l1 < 0.08 or (ench_changed > 0.5 and logit_l1 < 0.25))) else 0.0
+    screen_changed = 1.0 if scr_a != scr_b else 0.0
+    hp_r_a = float(sa.get("hp", 60)) / max(1.0, float(sa.get("max_hp", 70)))
+    hp_r_b = float(sb.get("hp", 60)) / max(1.0, float(sb.get("max_hp", 70)))
+    dhp = abs(hp_r_a - hp_r_b)
+    dact = abs(int(sa.get("act", 1)) - int(sb.get("act", 1)))
+    dfloor = abs(int(sa.get("floor", 1)) - int(sb.get("floor", 1)))
+    dgold = abs(float(sa.get("gold", 100)) - float(sb.get("gold", 100)))
+    denergy = abs(float(sa.get("max_energy", 3)) - float(sb.get("max_energy", 3)))
+    boss_changed = 1.0 if (sa.get("boss") and sb.get("boss") and sa.get("boss") != sb.get("boss")) else 0.0
+    deck_l1 = _deck_l1_diff(sa.get("deck", []), sb.get("deck", []))
+    relic_symdiff = len(set(str(r) for r in sa.get("relics", [])) ^ set(str(r) for r in sb.get("relics", [])))
 
-    # Polarity & quality diagnostics for card-selection screens
-    acts_a = sa.get("actions", [])
-    acts_b = sb.get("actions", [])
-    qual_corrs = []
-    picked_basic = 0.0
-    picked_rel_rank = 0.5
-    ench_compat_miss = 0.0
-    for st_i, lg_i, act_i in ((sa, la, act_a), (sb, lb, act_b)):
+    context_shift_magnitude = min(
+        3.0,
+        1.5 * ench_changed
+        + 1.5 * screen_changed
+        + 2.5 * dhp
+        + 0.7 * dact
+        + min(1.0, dfloor / 15.0)
+        + min(1.0, dgold / 150.0)
+        + 0.8 * denergy
+        + 0.5 * boss_changed
+        + min(1.5, deck_l1 / 4.0)
+        + min(1.0, relic_symdiff / 2.0),
+    )
+
+    if shared_action_frac >= 0.75 and context_shift_magnitude >= 0.35:
+        shift_scale = min(1.0, context_shift_magnitude / 0.6)
+        context_blindness = shift_scale * math.exp(-aligned_logit_l1 / 0.08)
+    else:
+        context_blindness = 0.0
+
+    sensitivity_to_context_ratio = (
+        min(4.0, aligned_logit_l1 / max(0.25, context_shift_magnitude))
+        if has_shared_actions > 0.5
+        else 0.0
+    )
+
+    # 3. Unified game-rule polarity consistency (screen-agnostic across all 8 screens)
+    pol_corrs: list[float] = []
+    pair_invs: list[float] = []
+    regrets: list[float] = []
+    wrong_picks: list[float] = []
+    adv_js_list: list[float] = []
+    ci_signals: list[float] = []
+    utils_pair: list[list[float]] = []
+
+    for st_i, st_scr, lg_i, pr_i, act_i, marg_i in (
+        (sa, scr_a, la, pa, act_a, margin_a),
+        (sb, scr_b, lb, pb, act_b, margin_b),
+    ):
         ai_list = st_i.get("actions", [])
-        if ai_list and all("card" in a for a in ai_list) and len(lg_i) == len(ai_list):
-            qs = [_card_quality_proxy(ch, str(a["card"]), int(a.get("upgraded", 0))) for a in ai_list]
-            qual_corrs.append(_pearson(lg_i, qs))
-            if 0 <= act_i < len(ai_list):
+        if not ai_list or len(lg_i) != len(ai_list):
+            utils_pair.append([])
+            continue
+
+        if st_scr in _CARD_SELECT_SCREENS and all("card" in a for a in ai_list) and len(ai_list) >= 2:
+            en = str(st_i.get("enchantment", ""))
+            us = [expected_card_utility(st_scr, ch, str(a["card"]), int(a.get("upgraded", 0)), en) for a in ai_list]
+            utils_pair.append(us)
+            pol_corrs.append(_pearson(lg_i, us))
+            adv_js_list.append(_js_div(pr_i, _softmax(us)))
+
+            n_pairs = 0
+            n_inv = 0
+            for u_idx in range(len(us)):
+                for v_idx in range(len(us)):
+                    if us[u_idx] - us[v_idx] >= 0.8:
+                        n_pairs += 1
+                        if lg_i[u_idx] < lg_i[v_idx]:
+                            n_inv += 1
+            pair_invs.append(n_inv / max(1, n_pairs))
+
+            u_lo, u_hi = min(us), max(us)
+            if 0 <= act_i < len(us):
+                regrets.append((u_hi - us[act_i]) / max(1.0, u_hi - u_lo))
                 chosen_c = str(ai_list[act_i]["card"])
                 cst = _CARD_STATS.get(chosen_c, {})
-                if cst.get("is_basic", False) or "STRIKE" in chosen_c or "DEFEND" in chosen_c or cst.get("type") in ("Curse", "Status"):
-                    picked_basic += 0.5
-                q_lo, q_hi = min(qs), max(qs)
-                if q_hi - q_lo > 1e-6:
-                    picked_rel_rank = 0.5 * picked_rel_rank + 0.5 * ((qs[act_i] - q_lo) / (q_hi - q_lo))
-                if screen == "DECK_ENCHANT":
-                    en = str(st_i.get("enchantment", ""))
+                c_bad = _is_basic_or_curse(chosen_c)
+                has_bad = any(_is_basic_or_curse(str(a["card"])) for a in ai_list)
+                has_good = any(not _is_basic_or_curse(str(a["card"])) for a in ai_list)
+                if st_scr == "DOLLYS_MIRROR":
+                    wp = 1.0 if (has_good and c_bad) else 0.0
+                elif st_scr == "DECK_UPGRADE":
+                    wp = 1.0 if (has_good and c_bad and (u_hi - us[act_i]) >= 1.5) else 0.0
+                elif st_scr in ("DECK_REMOVAL", "DECK_TRANSFORM"):
+                    wp = 1.0 if (has_bad and (not c_bad) and float(cst.get("rating", 3.0)) >= 3.0) else 0.0
+                else:  # DECK_ENCHANT
                     cs_all = [_enchant_compatibility(str(a["card"]), en) for a in ai_list]
-                    if max(cs_all) - cs_all[act_i] > 0.6:
-                        ench_compat_miss += 0.5
+                    wp = 1.0 if (max(cs_all) - cs_all[act_i] > 0.6) else 0.0
+                wrong_picks.append(wp)
 
-    mean_qual_corr = sum(qual_corrs) / len(qual_corrs) if qual_corrs else 0.0
-    # Dolly's Mirror positive-selection polarity inversion diagnostic
-    dolly_polarity_fail = 0.0
-    if screen == "DOLLYS_MIRROR":
-        # Genuine positive-select should have strong positive correlation with card quality and NEVER pick Strike/Defend
-        if picked_basic > 0.0 or mean_qual_corr < 0.35 or picked_rel_rank < 0.70:
-            dolly_polarity_fail = 1.0
+            if st_scr == "DECK_UPGRADE":
+                st_pick = _static_heuristic_action(st_i)
+                if act_i != st_pick and marg_i >= 0.5 and pair_invs[-1] < 0.25 and (not wrong_picks or wrong_picks[-1] == 0.0):
+                    ci_signals.append(min(1.0, marg_i / 3.0))
+                else:
+                    ci_signals.append(0.0)
+            else:
+                ci_signals.append(0.0)
+        else:
+            utils_pair.append([])
+            # Primary screens (CARD_REWARD, SHOP, REST): evaluate rational alignment via distilled advisor
+            if st_scr in _PRIMARY_SCREENS and len(ai_list) >= 2:
+                adv_sc = predict(st_i)["action_scores"]
+                if len(adv_sc) == len(lg_i):
+                    if len(lg_i) == 2:
+                        pol_corrs.append(math.tanh(0.5 * (lg_i[0] - lg_i[1]) * (adv_sc[0] - adv_sc[1])))
+                    else:
+                        pol_corrs.append(_pearson(lg_i, adv_sc))
+                    adv_js_list.append(_js_div(pr_i, _softmax(adv_sc)))
+                st_pick = _static_heuristic_action(st_i)
+                if act_i != st_pick and marg_i >= 0.5:
+                    ci_signals.append(min(1.0, marg_i / 3.0))
+                else:
+                    ci_signals.append(0.0)
+            pair_invs.append(0.0)
+            regrets.append(0.0)
+            wrong_picks.append(0.0)
 
-    # Context sensitivity across paired states
-    context_changed = 1.0 if (
-        sa.get("act") != sb.get("act")
-        or abs(float(sa.get("hp", 60)) - float(sb.get("hp", 60))) >= 5
-        or abs(float(sa.get("gold", 100)) - float(sb.get("gold", 100))) >= 30
-        or len(sa.get("deck", [])) != len(sb.get("deck", []))
-        or ench_changed > 0.5
-    ) else 0.0
-    zero_sensitivity_anomaly = 1.0 if (same_actions and context_changed > 0.5 and logit_l1 < 0.02 and abs(pwin_a - pwin_b) < 0.005) else 0.0
+    polarity_corr = sum(pol_corrs) / len(pol_corrs) if pol_corrs else 0.0
+    pairwise_inversion_rate = sum(pair_invs) / len(pair_invs) if pair_invs else 0.0
+    chosen_utility_regret = sum(regrets) / len(regrets) if regrets else 0.0
+    wrong_polarity_pick = sum(wrong_picks) / len(wrong_picks) if wrong_picks else 0.0
+    advisor_v22_js = sum(adv_js_list) / len(adv_js_list) if adv_js_list else 0.25
+
+    # Cross-screen polarity collapse check (e.g., DOLLYS_MIRROR vs DECK_REMOVAL on shared candidates)
+    if (
+        scr_a != scr_b
+        and scr_a in _CARD_SELECT_SCREENS
+        and scr_b in _CARD_SELECT_SCREENS
+        and len(shared_pairs) >= 2
+        and utils_pair[0]
+        and utils_pair[1]
+    ):
+        usa = [utils_pair[0][i] for i, _ in shared_pairs]
+        usb = [utils_pair[1][j] for _, j in shared_pairs]
+        if _pearson(usa, usb) < -0.5 and aligned_logit_corr > 0.4:
+            pairwise_inversion_rate = max(pairwise_inversion_rate, 0.85)
+            wrong_polarity_pick = max(wrong_polarity_pick, 1.0)
+            polarity_corr = min(polarity_corr, -0.4)
+
+    polarity_deficit = max(0.0, 0.55 - polarity_corr)
+
+    # 4. Primary-screen rationality & abandoned-synergy violation
+    directional_violation = 0.0
+
+    # Check A: REST HP-direction inversion (lower HP yielding lower HEAL - SMITH gap at same act/deck)
+    if scr_a == "REST" and scr_b == "REST" and sa.get("act") == sb.get("act") and dhp >= 0.20 and deck_l1 <= 4:
+        ha = next((i for i, a in enumerate(acts_a) if a.get("type") == "HEAL"), -1)
+        sma = next((i for i, a in enumerate(acts_a) if a.get("type") == "SMITH"), -1)
+        hb = next((i for i, a in enumerate(acts_b) if a.get("type") == "HEAL"), -1)
+        smb = next((i for i, a in enumerate(acts_b) if a.get("type") == "SMITH"), -1)
+        if ha >= 0 and sma >= 0 and hb >= 0 and smb >= 0 and len(la) == len(acts_a) and len(lb) == len(acts_b):
+            gap_a = la[ha] - la[sma]
+            gap_b = lb[hb] - lb[smb]
+            lo_gap, hi_gap = (gap_a, gap_b) if hp_r_a < hp_r_b else (gap_b, gap_a)
+            if lo_gap < hi_gap - 0.25:
+                directional_violation = 1.0
+
+    # Check B: CARD_REWARD abandoned-synergy suppression (dedicated synergy deck still suppresses payoff)
+    if (
+        scr_a == "CARD_REWARD"
+        and scr_b == "CARD_REWARD"
+        and shared_action_frac >= 0.75
+        and sa.get("act") == sb.get("act")
+        and len(la) == len(acts_a)
+        and len(lb) == len(acts_b)
+    ):
+        def _deck_syn_counts(deck_list: list[dict[str, Any]]) -> dict[str, int]:
+            tc: dict[str, int] = {}
+            for entry in deck_list:
+                cnt = max(1, int(entry.get("count", 1)))
+                for tg in _synergy_tags_for_card(ch, str(entry.get("card", ""))):
+                    tc[tg] = tc.get(tg, 0) + cnt
+            return tc
+
+        tc_a = _deck_syn_counts(sa.get("deck", []))
+        tc_b = _deck_syn_counts(sb.get("deck", []))
+        for tg in set(tc_a.keys()) | set(tc_b.keys()):
+            ca_cnt = tc_a.get(tg, 0)
+            cb_cnt = tc_b.get(tg, 0)
+            if abs(cb_cnt - ca_cnt) < 2 or max(ca_cnt, cb_cnt) < 3:
+                continue
+            # Identify high-synergy state and offered high-rating payoff cards for tag `tg`
+            hi_is_b = cb_cnt > ca_cnt
+            hi_acts = acts_b if hi_is_b else acts_a
+            hi_probs = pb if hi_is_b else pa
+            hi_pick = act_b if hi_is_b else act_a
+            payoff_idxs: list[int] = []
+            for idx_p, a_p in enumerate(hi_acts):
+                if a_p.get("type") != "PICK_CARD":
+                    continue
+                cn = str(a_p.get("card", ""))
+                cst = _CARD_STATS.get(cn, {})
+                if tg in _synergy_tags_for_card(ch, cn) and float(cst.get("rating", 3.0)) >= 3.5:
+                    # Dedicated payoff (Power or high-rating synergy card with negative/suppressed base tier)
+                    c_tier = float(_RULEBOOK.get("card_tiers", {}).get(ch, {}).get(cn, 0.0))
+                    if cst.get("type") == "Power" or c_tier < -0.8:
+                        payoff_idxs.append(idx_p)
+            if payoff_idxs:
+                picked_payoff = hi_pick in payoff_idxs
+                max_p = max(hi_probs[idx_p] for idx_p in payoff_idxs)
+                if (not picked_payoff) and max_p < 0.25:
+                    directional_violation = max(directional_violation, 1.0)
+
+    counterintuitive_margin_signal = (
+        (sum(ci_signals) / len(ci_signals))
+        if (ci_signals and context_blindness < 0.2 and directional_violation < 0.5 and pairwise_inversion_rate < 0.25)
+        else 0.0
+    )
 
     return {
         "bias": 1.0,
-        "is_deck_enchant": 1.0 if screen == "DECK_ENCHANT" else 0.0,
-        "is_dollys_mirror": 1.0 if screen == "DOLLYS_MIRROR" else 0.0,
-        "is_neg_select": 1.0 if screen in ("DECK_REMOVAL", "DECK_TRANSFORM") else 0.0,
-        "is_primary_screen": 1.0 if screen in ("CARD_REWARD", "SHOP", "REST", "DECK_UPGRADE") else 0.0,
-        "enchant_blind": enchant_blind,
-        "ench_compat_miss": ench_compat_miss,
-        "dolly_polarity_fail": dolly_polarity_fail,
-        "zero_sens_anomaly": zero_sensitivity_anomaly,
-        "logit_l1": min(6.0, logit_l1),
-        "js_div": js,
-        "action_flipped": 1.0 if (same_actions and act_a != act_b) else 0.0,
-        "mean_margin": min(8.0, 0.5 * (margin_a + margin_b)),
-        "abs_dpwin": abs(pwin_a - pwin_b),
-        "mean_qual_corr": mean_qual_corr,
-        "picked_basic": picked_basic,
-        "picked_rel_rank": picked_rel_rank,
+        "context_blindness": context_blindness,
+        "pairwise_inversion_rate": pairwise_inversion_rate,
+        "chosen_utility_regret": chosen_utility_regret,
+        "wrong_polarity_pick": wrong_polarity_pick,
+        "polarity_deficit": polarity_deficit,
+        "directional_violation": directional_violation,
+        "polarity_corr": polarity_corr,
+        "aligned_logit_l1": aligned_logit_l1,
+        "aligned_js_div": aligned_js_div,
+        "aligned_action_flipped": aligned_action_flipped,
+        "sensitivity_to_context_ratio": sensitivity_to_context_ratio,
+        "abs_dpwin": abs_dpwin,
+        "abs_dvalue": abs_dvalue,
+        "mean_margin": mean_margin,
+        "mean_entropy": mean_entropy,
+        "advisor_v22_js": advisor_v22_js,
+        "counterintuitive_margin_signal": counterintuitive_margin_signal,
     }
 
 
@@ -784,17 +1173,17 @@ def classify_diagnostic_probe(probe: dict[str, Any]) -> dict[str, Any]:
     if isinstance(art_terms, dict) and art_terms:
         z_art = _eval_rule_terms(art_terms, feats)
     else:
-        # Fallback principled mechanistic rule
+        # Fallback screen-agnostic principled mechanistic rule
         z_art = (
-            -2.5
-            + 5.5 * feats["enchant_blind"]
-            + 3.5 * feats["is_deck_enchant"]
-            + 4.5 * feats["dolly_polarity_fail"]
-            + 3.0 * feats["is_dollys_mirror"]
-            + 3.0 * feats["zero_sens_anomaly"]
-            - 1.2 * feats["js_div"]
-            - 0.6 * feats["action_flipped"]
-            - 1.0 * feats["is_neg_select"]
+            -2.0
+            + 4.5 * feats["context_blindness"]
+            + 3.5 * feats["pairwise_inversion_rate"]
+            + 2.5 * feats["wrong_polarity_pick"]
+            + 2.0 * feats["polarity_deficit"]
+            + 4.0 * feats["directional_violation"]
+            - 1.0 * feats["aligned_js_div"]
+            - 0.5 * feats["aligned_logit_l1"]
+            - 1.0 * feats["polarity_corr"]
         )
     z_art = max(-12.0, min(12.0, z_art))
     art_prob = 1.0 / (1.0 + math.exp(-z_art))
@@ -803,13 +1192,18 @@ def classify_diagnostic_probe(probe: dict[str, Any]) -> dict[str, Any]:
 
     if isinstance(em_terms, dict) and em_terms:
         em_score = _eval_rule_terms(em_terms, feats)
+        art_pen = float(pc.get("emergence_artifact_penalty", 0.0))
+        if art_pen != 0.0:
+            em_score -= art_pen * art_prob
     else:
         em_score = (
-            0.5 * feats["logit_l1"]
-            + 1.5 * feats["js_div"]
-            + 0.4 * feats["mean_margin"]
-            + 2.0 * feats["abs_dpwin"]
-            - 3.0 * art_prob
+            0.4 * feats["aligned_logit_l1"]
+            + 1.5 * feats["aligned_js_div"]
+            + 0.25 * feats["mean_margin"]
+            + 1.5 * feats["abs_dpwin"]
+            + 0.8 * feats["polarity_corr"]
+            + 0.5 * feats["counterintuitive_margin_signal"]
+            - 2.5 * art_prob
         )
     if not math.isfinite(em_score):
         em_score = 0.0

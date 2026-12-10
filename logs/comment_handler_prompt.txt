@@ -1,0 +1,215 @@
+You are working on an existing research project. The user has provided feedback and directions below.
+
+
+═══════════════════════════════════════════════════════════════════════════════════════════════
+                              USER FEEDBACK / DIRECTIONS
+═══════════════════════════════════════════════════════════════════════════════════════════════
+
+# AutoResearch Proposal
+
+## Target
+Experiment-stage modification only.
+
+## Previous attempts from this node
+None. This is Attempt 1 from parent node `287cc3796981ad593ee00d245e7b6f5b921283d8`.
+
+## Proposed modification
+Fix the sole bottleneck property (`artifact_and_emergence_score`: currently `0.6449` vs. target `0.65`, composed of `artifact_macro_f1 = 0.7333` and `emergence_spearman_rho = 0.5564`) by redesigning **`classify_diagnostic_probe(probe)`** in `src/non_neural_advisor.py`, its training/empirical-emergence pipeline in `src/distill_and_eval.py`, and its diagnostic probe training/validation suite in `src/state_generator.py` + `src/harvest_and_baselines.py` (updating only `probe_classifier` in `results/rulebook.json`), while keeping `predict`, `predict_feature_effect`, `results/mechanistic_features.json`, and all 54 strategic policy rules strictly unchanged.
+
+### Root-Cause Diagnosis (from public code & artifacts)
+Inspection of `src/non_neural_advisor.py`, `src/distill_and_eval.py`, `src/state_generator.py`, `results/rulebook.json`, and `results/concrete_case_studies.json` reveals four concrete defects causing `classify_diagnostic_probe` to overfit internally (`1.000` macro-F1, `0.7772` Spearman $\rho$) while generalizing poorly (`0.7333` macro-F1, `0.5564` Spearman $\rho$):
+
+1. **Screen-ID Memorization Shortcut**: In `src/state_generator.py`, 100% of `DECK_ENCHANT` and `DOLLYS_MIRROR` probes were labeled `"artifact"` and 100% of probes on the other 6 screens were labeled `"principle"`. Passing raw screen one-hots (`is_deck_enchant`, `is_dollys_mirror`, `is_neg_select`, `is_primary_screen`) into logistic/ridge regression produced a lookup table in `results/rulebook.json` (`is_dollys_mirror: +3.94`, `is_deck_enchant: +1.49`, `is_neg_select: -2.53`, `is_primary_screen: -3.50`) with **inverted behavioral signs** (`mean_qual_corr: +0.75`, `picked_basic: -0.13`, `js_div: +0.21` for artifact; `mean_qual_corr: -0.35`, `picked_rel_rank: -0.41`, and `is_neg_select: +1.12 > is_primary_screen: +0.57` for emergence). Consequently:
+   - Any RL artifact on a primary screen (`CARD_REWARD`, `SHOP`, `REST`, `DECK_UPGRADE`, such as context blindness or abandoned-synergy / Shiv suppression) or negative-select screen (`DECK_REMOVAL` / `DECK_TRANSFORM` polarity collapse, which `results/concrete_case_studies.json` empirically confirmed on Ironclad/Defect/Regent/Silent) is almost never classified as `"artifact"`.
+   - Any non-collapsed `DOLLYS_MIRROR` probe is blindly forced to `"artifact"`.
+2. **Unaligned Action Comparison Bug**: In `extract_probe_diagnostics` (`src/non_neural_advisor.py`) and `compute_empirical_emergence` (`src/distill_and_eval.py`), `logit_l1` and `js_div` compare `la[i]` vs. `lb[i]` by raw list index whenever `len(la) == len(lb)`, even when `state_a` and `state_b` have shuffled or different candidate cards (`DECK_REMOVAL`, `DECK_TRANSFORM`, `DECK_UPGRADE`, `DOLLYS_MIRROR`), injecting random permutation noise into sensitivity and emergence estimates.
+3. **Incomplete Context-Change & Polarity-Collapse Forensics**:
+   - `context_changed` only checked `len(deck)` rather than actual deck card multiset differences, relic set differences, `boss`, or `max_energy`, missing context-blindness probes where deck cards or relics change without changing `len(deck)`.
+   - `dolly_polarity_fail` checked only argmax `picked_basic` (which fires on only 0–20% of `DOLLYS_MIRROR` states in `results/smoke_summary.json`), missing full-distribution polarity collapse where `v2.2` ranks `STRIKE`/`DEFEND` above strong Rares/Uncommons (e.g., Ironclad `STRIKE` logit `11.91` above `DARK_EMBRACE` `4.54`; Defect `DEFEND` `6.05` above `DEFRAGMENT` `4.28` in `results/concrete_case_studies.json`).
+   - Negative-selection screens (`DECK_REMOVAL`, `DECK_TRANSFORM`) had no polarity-inversion check at all (failing to detect when `v2.2` removes a top Rare instead of a Curse/Strike/Defend).
+4. **Label-Leaking Artificial Emergence Target**: `compute_empirical_emergence` in `src/distill_and_eval.py` hardcoded `gt_label == "artifact"` offsets (`-1.5` / `-1.0` vs. `+0.5`) instead of measuring true label-free developmental emergence across the `v1.1 -> v2.0 -> v2.1 -> v2.2` checkpoint trajectory.
+
+### Concrete Implementation Plan (One Targeted Pass)
+
+All computation, inference, training, cross-validation, and validation must follow `.agents/skills/dsi-slurm-native/SKILL.md` (read that `SKILL.md` first) and run strictly inside DSI Slurm jobs (`sbatch`) with logs and `job.json` written under `dsi-slurm-artifacts/<JOB_ID>/`. Do not run inference, training, evaluation, or validation on the login node.
+
+1. **Replace Screen-ID Shortcuts with Unified Behavioral & Game-Rule Polarity Forensics (`src/non_neural_advisor.py`)**:
+   - Remove the raw screen one-hots (`is_deck_enchant`, `is_dollys_mirror`, `is_neg_select`, `is_primary_screen`) from `probe_classifier` inputs in `extract_probe_diagnostics` and `classify_diagnostic_probe`.
+   - **Action-Aligned Policy Shift**: Align `state_a` and `state_b` actions by canonical identity `(type, card, relic, upgraded)` before computing `aligned_logit_l1`, `aligned_js_div`, `aligned_action_flipped`, and `max_abs_logit_diff` (falling back to shared-action subset if partially overlapping, or `0.0` with a flag `has_shared_actions = 0.0` if disjoint). Also extract `abs_dpwin`, `abs_dvalue` (using `va.get("value")` / `vb.get("value")`), `mean_margin`, and `mean_entropy`.
+   - **Full Context-Shift & Blindness Detector**: Compute continuous `context_shift_magnitude` capturing enchantment/amount changes, `|hp_ratio_a - hp_ratio_b|`, `|act_a - act_b|`, `|floor_a - floor_b|`, `|gold_a - gold_b|`, **deck multiset L1 difference**, **relic symmetric-difference count**, `max_energy`, and `boss` changes. Compute `context_blindness` (high when `has_shared_actions > 0.5`, `context_shift_magnitude >= 0.4`, and `aligned_logit_l1 < 0.08` or `aligned_js_div < 0.005`), plus `sensitivity_to_context_ratio = aligned_logit_l1 / max(0.25, context_shift_magnitude)`.
+   - **Unified Game-Rule Polarity Consistency (Screen-Agnostic across all 5 Card-Selection Screens)**: Define `expected_card_utility(screen, ch, card, upgraded, ench)` strictly from game rules + existing `card_tiers`/`upgrade_tiers`/catalog metadata:
+     - `DOLLYS_MIRROR`: positive draft value (`+card_tier + rating`, Basics/Curses strongly negative).
+     - `DECK_UPGRADE`: positive upgrade value (`+up_tier + cost_red + dmg/blk/drw deltas`, Basics negative).
+     - `DECK_REMOVAL` / `DECK_TRANSFORM`: negative draft value (Curses/Basics strongly positive, top Rares strongly negative).
+     - `DECK_ENCHANT`: enchantment compatibility (`_enchant_compatibility`) + mild draft quality.
+     Compute four unified polarity diagnostics across `state_a` and `state_b`:
+     - `polarity_corr`: Pearson correlation between `v22_logits` and `expected_card_utility` (higher = valid; near-zero/negative = polarity collapse).
+     - `pairwise_inversion_rate`: fraction of `(strong_target, weak_target)` candidate pairs (utility gap `>= 0.8`) whose `v22_logits` are inverted (directly catches `DOLLYS_MIRROR` ranking Strike/Defend over Rares AND `DECK_REMOVAL` ranking Rares over Strikes/Curses even when argmax misses!).
+     - `chosen_utility_regret`: normalized regret `(max_u - u[chosen]) / max(1.0, max_u - min_u)`.
+     - `wrong_polarity_pick`: indicator for picking Basic/Curse on positive-select, non-basic `rating >= 3` over available Basic/Curse on negative-select, or an incompatible card on `DECK_ENCHANT`.
+   - **Primary-Screen Rationality & Counter-Intuitive Emergence Features**:
+     - `directional_violation`: checks obvious directional inversions on `REST` (lower HP at same act yielding lower `HEAL` logit) and abandoned-synergy suppression on `CARD_REWARD` (when `state_b` increases deck synergy overlap for an offered synergy payoff card like Shiv/Poison/Orb/Star while `v2.2` keeps its probability `< 0.20` and fails to raise its centered logit).
+     - `counterintuitive_margin_signal`: on primary screens (`CARD_REWARD`, `SHOP`, `REST`, `DECK_UPGRADE`), compute agreement with our distilled `predict(state)` (`advisor_v22_js`) and divergence from simple static heuristics (e.g., `v2.2` high-margin sensitivity when `context_blindness == 0` and `pairwise_inversion_rate` is low), which directly tracks late-emerging superhuman strategies.
+
+2. **Expand Diagnostic Probe Suite & Multi-Generation Harvest (DSI Slurm GPU Job)**:
+   - Extend `generate_diagnostic_probes` in `src/state_generator.py` to include realistic out-of-distribution hard probe families alongside the existing 8 families so the classifier cannot rely on screen shortcuts:
+     - **Primary-screen artifact probes**: (a) Silent Shiv-drafting suppression probes on `CARD_REWARD` (comparing non-Shiv vs. heavy-Shiv decks offered `ACCURACY`/`FAN_OF_KNIVES`), (b) context-invariance / blindspot probes on `CARD_REWARD`/`SHOP` (e.g., irrelevant or ignored mechanic perturbations verified empirically via `v1.1 -> v2.2`).
+     - **Empirically-audited `DECK_REMOVAL` / `DECK_TRANSFORM` / `DOLLYS_MIRROR` probes**: label each probe based on **observed ground-truth mechanistic behavior across `v1.1 -> v2.2`** (separating genuine negative-select curse/basic removal from `removal_rule`-masked polarity collapse where `v2.2` deletes a top Rare, and distinguishing collapsed `DOLLYS_MIRROR` from clean high-rarity duplication).
+   - Run a targeted Slurm GPU job (reusing `src/harvest_and_baselines.py` logic or a dedicated fast probe-harvest script) to evaluate all 18 multi-generation checkpoints (`v1.1 -> v2.0 -> v2.1 -> v2.2`) on the expanded probe suite without regenerating or altering `primary_states.json` or `v22_outputs.json`.
+
+3. **Label-Free Multi-Generation Empirical Emergence Target & LOFO/LOSO-Validated Fitting (DSI Slurm CPU Job)**:
+   - Rewrite `compute_empirical_emergence` in `src/distill_and_eval.py` to be **strictly label-free** (zero reference to `gt_label`): compute per-generation behavioral quality `Q(g)` combining aligned context sensitivity (`aligned_js_div`, `aligned_logit_l1`, `abs_dpwin`, `abs_dvalue`), decisiveness (`mean_margin`), and polarity consistency (`polarity_corr - 2.0 * pairwise_inversion_rate`), and measure true developmental emergence across `v1.1 -> v2.2` via `(Q(v2.2) - Q(v1.1)) + 0.5 * Q(v2.2) + 0.5 * Spearman(a10_wr, Q(g))` (with `Q(g) <= 0` naturally for flat `DECK_ENCHANT` blindness and polarity-collapsed probes).
+   - Fit strongly regularized, **sign-checked** `artifact_terms` (L2-regularized LogisticRegression on standardized/bounded behavioral features, zero screen one-hots) and `emergence_terms` (L2-regularized Ridge + optional monotonic combination with `-artifact_prob` so artifacts reliably rank below genuine principles while within-principle ordering maximizes Spearman $\rho$).
+   - **Mandatory Generalization Gate (inside Slurm)**: Evaluate BOTH **Leave-One-Family-Out (LOFO) CV** and **Leave-One-Screen-Out (LOSO) CV** on `macro_f1`, `auroc`, and `emergence_spearman_rho`, and verify every fitted coefficient has the physically/mechanistically expected sign (e.g., `context_blindness > 0`, `pairwise_inversion_rate > 0`, `wrong_polarity_pick > 0`, `polarity_corr < 0` for `artifact_terms`; reversed + positive `aligned_js_div`, `mean_margin`, `abs_dpwin`, `counterintuitive_margin_signal` for `emergence_terms`).
+   - Update **only** `probe_classifier` in `results/rulebook.json` (preserving `rules`, `card_tiers`, `shop_card_tiers`, `upgrade_tiers`, `relic_tiers`, `pwin_models`, and `feature_effects` bit-for-bit!), run `audit_protocol_conformance` (confirming zero forbidden imports, `<= 512 KB`, `54` rules, max numeric array `<= 64`, determinism), and refresh `results/metrics.json`, `results/autoresearch_iterations.json`, `figures/fig3_developmental_emergence.*`, and `REPORT.md`.
+
+## Keep fixed
+- Do not rerun resource finding.
+- Do not modify scoring/interface.md.
+- Do not read or modify hidden scoring files.
+- Keep the research question fixed.
+- Keep `predict(state)`, `predict_feature_effect(feature_id, state)`, `results/mechanistic_features.json`, and all non-`probe_classifier` sections of `results/rulebook.json` (`rules`, `card_tiers`, `shop_card_tiers`, `upgrade_tiers`, `relic_tiers`, `pwin_models`, `feature_effects`) strictly unchanged to guarantee zero regression on the three already-satisfied properties (`counterintuitive_top1_acc`, `counterintuitive_kl`, `causal_faithfulness_score`).
+- Preserve the DSI Slurm native compute invariant: all GPU/CPU execution, training, cross-validation, and protocol audits run via `sbatch` with logs and `job.json` under `dsi-slurm-artifacts/<JOB_ID>/`.
+
+## Expected artifacts to update
+- `src/non_neural_advisor.py` (update `extract_probe_diagnostics` and `classify_diagnostic_probe` only; keep `predict` and `predict_feature_effect` unchanged)
+- `src/state_generator.py` (expand `generate_diagnostic_probes` with hard primary-screen artifact & polarity-audited probe families)
+- `src/distill_and_eval.py` (label-free `compute_empirical_emergence`, screen-shortcut-free `fit_and_eval_probe_classifier` with LOFO/LOSO CV, preserving policy/feature sections of `results/rulebook.json`)
+- `datasets/generated/diagnostic_probes.json` and `datasets/generated/probe_multigen_outputs.json` (regenerated via DSI Slurm GPU job)
+- `results/rulebook.json` (`probe_classifier` section updated; all policy rules and tiers preserved)
+- `results/autoresearch_iterations.json` and `results/metrics.json` (updated probe LOFO/LOSO & held-out evaluation metrics)
+- `figures/fig3_developmental_emergence.png`, `figures/fig3_developmental_emergence.pdf`, `figures/data/fig3_developmental_emergence.json`, and `REPORT.md` (updated diagnostic probe & emergence analysis)
+- `dsi-slurm-artifacts/<JOB_ID>/` (Slurm logs and `job.json` for every submitted job)
+
+## Success expectation
+- **`artifact_and_emergence_score`**: Expected to rise from **`0.6449`** (currently `-0.0051` below the `0.65` target) to **`>= 0.78–0.85+`**, comfortably clearing `0.65` by:
+  - Lifting **`artifact_macro_f1`** from **`0.7333`** to **`>= 0.85+`** by eliminating screen-ID memorization, detecting full-distribution polarity collapse (`pairwise_inversion_rate`, `polarity_corr`) on both positive-select (`DOLLYS_MIRROR`) and negative-select (`DECK_REMOVAL`/`DECK_TRANSFORM`) screens, and catching context-blindness / abandoned-synergy artifacts on primary screens.
+  - Lifting **`emergence_spearman_rho`** from **`0.5564`** to **`>= 0.70+`** by fixing the action-index alignment bug, training on a true label-free multi-generation emergence target (`v1.1 -> v2.2`), and using sign-consistent behavioral decisiveness, sensitivity, polarity-consistency, and counter-intuitive divergence features instead of inverted screen one-hots.
+- **Zero Regression on Passing Properties**: Because `predict`, `predict_feature_effect`, `results/mechanistic_features.json`, and the 54 rules/tiers/effects in `results/rulebook.json` remain unchanged, **`counterintuitive_top1_acc` (`0.6360` >= `0.55`)**, **`counterintuitive_kl` (`0.7276` <= `0.85`)**, and **`causal_faithfulness_score` (`0.7276` >= `0.45`)** are preserved intact, achieving `overall_satisfied: true`.
+
+
+
+════════════════════════════════════════════════════════════════════════════════
+COMPUTE BACKEND: dsi-slurm-native
+════════════════════════════════════════════════════════════════════════════════
+
+NeuriCo is running directly on the DSI cluster (login or head node). This
+workspace is on the cluster's shared filesystem, so Slurm jobs can read and
+write it in place. There is no remote workspace, no SSH hop, and no rsync.
+
+Use the `.agents/skills/dsi-slurm-native/` skill for any training, evaluation,
+or batch execution. Before writing or submitting Slurm jobs, read
+`.agents/skills/dsi-slurm-native/SKILL.md` and follow its guidance.
+
+This machine is a shared login node: do not run training, evaluation, model
+selection, benchmarking, scored-output generation, smoke tests, or
+result-changing validation here. Local commands may inspect files, edit code,
+prepare scripts, package inputs, and verify results that jobs wrote.
+
+DSI Slurm (`sbatch`, `srun`, `salloc`, run directly here) is the only allowed
+compute surface for experiment workload.
+
+When using this backend:
+
+1. Submit jobs with the workspace root as the working directory
+   (`sbatch --chdir="$PWD"`), so outputs land at the same relative paths.
+2. Run the skill's setup/discovery checks before the first submission.
+   Surface missing account, partition, module, storage, or GPU details in the
+   final report instead of guessing.
+3. Start with a cheap smoke job when possible, then scale to the full run.
+4. Write each job's Slurm logs and `job.json` under
+   `dsi-slurm-artifacts/<JOB_ID>/`. NeuriCo runtime archives that directory
+   into logs after the stage.
+5. Do not leave jobs running when you finish; cancel anything you no longer
+   need with `scancel`.
+6. Do not write important outputs only to node-local scratch; copy them into
+   the workspace before the job ends.
+
+Do not use SSH to `login.ds`, Modal, or any other backend unless the user
+reruns NeuriCo with a different `--compute-backend`.
+
+If `.agents/skills/dsi-slurm-native/SKILL.md` is missing, `sbatch` is unavailable, or required
+details such as account, partition, or GPU type are unavailable, do not switch
+to another backend. Record the missing requirement clearly in
+REPORT.md or the comment-handler summary, mark the experiment as blocked by configuration, and keep any
+local preparatory work reproducible.
+
+
+═══════════════════════════════════════════════════════════════════════════════════════════════
+                              WORKSPACE
+═══════════════════════════════════════════════════════════════════════════════════════════════
+
+Working Directory: /net/spaces/scratch/chenhao/NeuriCo/workspaces/mechanistic-interpretability-0605-agy
+Research Title: Mechanistic Interpretability for Strategic Hypothesis Generation in Superhuman Slay the Spire 2 RL Agents (SpireNet)Domain: artificial_intelligence
+═══════════════════════════════════════════════════════════════════════════════════════════════
+                       CROSS-RUN WHITEBOARD (active tips)
+═══════════════════════════════════════════════════════════════════════════════════════════════
+
+Tips carried over from prior AutoResearch attempts (including REJECTED ones)
+that earlier comment handlers thought were worth keeping. These persist across
+attempts. Treat them as hints, not ground truth. If a tip contradicts your
+reasoning or the current scoring rules, ignore it (and you may leave it for
+the next handler to consider).
+
+The `whiteboard` console script (installed on PATH; auto-detects the
+workspace by walking up from cwd) is your only interface to the file.
+Do NOT edit `logs/experiment-autoresearch/whiteboard.json` directly.
+
+  whiteboard view
+
+  whiteboard add-tip \
+      --category insight|design|pitfall|code_pattern|informative \
+      --content "<a short piece of advice for the next handler>" \
+      [--affects file1,file2] \
+      [--author "comment_handler@$(git rev-parse --short HEAD)"]
+
+  whiteboard clear-tip <TIP_ID> \
+      [--author "comment_handler@..."]
+
+Guidelines for you (the comment_handler):
+
+- **Add a tip** during your work if you notice a design or insight that
+  should survive even if your overall attempt is rejected. Keep tips short
+  (a few sentences). Use `informative` for general experiment wisdom that
+  future runs of ANY variety should carry forward; use the others for
+  attempt-specific advice.
+- **Clear a tip** when you actually incorporated its advice into your
+  edits. This is your credit-taking mechanism. You cannot clear tips of
+  category=informative (only the proposer can prune those).
+- Your work still gets scored on the sealed dev set, not on tips.
+
+Current active tips (empty if none):
+
+_(whiteboard has no active tips)_
+
+
+═══════════════════════════════════════════════════════════════════════════════════════════════
+                              INSTRUCTIONS
+═══════════════════════════════════════════════════════════════════════════════════════════════
+
+1. First, review the existing work to understand the current state:
+   - Read REPORT.md, README.md, or planning.md for context
+   - Check src/ for implementation, paper_draft/ for writing
+   - Look at results/ and figures/ for existing outputs
+
+2. Then address the user's feedback. The scope should match what they're asking for:
+   - Could be small fixes, could be major restructuring
+   - Could be new analysis, new writing, or new research directions
+   - Let the user's comments guide the scope of changes
+
+3. During your work, use the whiteboard CLI above to add tips you want to
+   carry forward and clear tips you incorporated.
+
+4. When done, update documentation to reflect what changed.
+
+If the research virtual environment exists (.venv/), activate it.
+If you need new packages, use `uv add --project .` so the
+dependency metadata stays in the dedicated research environment directory.
+
+If .neurico/idea.yaml declares local_resources, those remain binding during
+iterations: staged datasets (datasets/local/) are the mandated data, and any
+function marked required_for_evaluation must keep handling all evaluation.
+Never edit files under code/local/ -- they are fingerprinted at staging and
+the scorer rejects the run if they change.
+
+Start by exploring the workspace, then proceed with the user's directions.

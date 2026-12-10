@@ -15,22 +15,22 @@
       "gap": -0.12244984910659029
     },
     "causal_faithfulness_score": {
-      "value": 0.7276045252058623,
+      "value": 0.7276045723336485,
       "direction": "max",
       "target": 0.45,
       "satisfied": true,
-      "gap": 0.27760452520586226
+      "gap": 0.2776045723336485
     },
     "artifact_and_emergence_score": {
-      "value": 0.6448825733867563,
+      "value": 0.8499562930418882,
       "direction": "max",
       "target": 0.65,
-      "satisfied": false,
-      "gap": -0.00511742661324377
+      "satisfied": true,
+      "gap": 0.19995629304188822
     }
   },
-  "overall_satisfied": false,
-  "bottleneck": "artifact_and_emergence_score",
+  "overall_satisfied": true,
+  "bottleneck": null,
   "eval_meta": {
     "eval_version": 1,
     "generated_by": "rule_maker",
@@ -52,8 +52,8 @@
     ],
     "causal_mean_snr": 5.2313,
     "causal_mean_alignment": 0.6644,
-    "artifact_macro_f1": 0.7333,
-    "emergence_spearman_rho": 0.5564,
-    "eval_runtime_s": 131.1
+    "artifact_macro_f1": 0.9792,
+    "emergence_spearman_rho": 0.7208,
+    "eval_runtime_s": 27.08
   }
 }

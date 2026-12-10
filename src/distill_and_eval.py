@@ -300,63 +300,170 @@ def fit_pwin_models(
     return out
 
 
-def compute_empirical_emergence(probe_rec: dict[str, Any]) -> float:
-    """Compute ground-truth empirical developmental emergence score from multi-gen checkpoints.
+PROBE_ARTIFACT_FEATURES: list[tuple[str, tuple[float, float]]] = [
+    ("bias", (-6.0, 6.0)),
+    ("context_blindness", (0.0, 8.0)),
+    ("pairwise_inversion_rate", (0.0, 8.0)),
+    ("chosen_utility_regret", (0.0, 8.0)),
+    ("wrong_polarity_pick", (0.0, 8.0)),
+    ("polarity_deficit", (0.0, 8.0)),
+    ("directional_violation", (0.0, 8.0)),
+    ("advisor_v22_js", (0.0, 8.0)),
+    ("polarity_corr", (-8.0, 0.0)),
+    ("aligned_logit_l1", (-8.0, 0.0)),
+    ("aligned_js_div", (-8.0, 0.0)),
+    ("aligned_action_flipped", (-8.0, 0.0)),
+    ("sensitivity_to_context_ratio", (-8.0, 0.0)),
+    ("abs_dpwin", (-8.0, 0.0)),
+    ("abs_dvalue", (-8.0, 0.0)),
+    ("counterintuitive_margin_signal", (-8.0, 0.0)),
+]
 
-    Genuine late-emerging strategic principles increase sensitivity/decisiveness monotonically
-    with checkpoint A10 win rate (`v1.1 -> v2.2`); RL artifacts (`DECK_ENCHANT` zero sensitivity,
-    `DOLLYS_MIRROR` polarity collapse) remain flat or negative.
+PROBE_EMERGENCE_FEATURES: list[tuple[str, tuple[float, float]]] = [
+    ("bias", (-5.0, 5.0)),
+    ("polarity_corr", (0.0, 6.0)),
+    ("aligned_logit_l1", (0.0, 6.0)),
+    ("aligned_js_div", (0.0, 6.0)),
+    ("aligned_action_flipped", (0.0, 6.0)),
+    ("sensitivity_to_context_ratio", (0.0, 6.0)),
+    ("abs_dpwin", (0.0, 6.0)),
+    ("abs_dvalue", (0.0, 6.0)),
+    ("mean_margin", (0.0, 6.0)),
+    ("counterintuitive_margin_signal", (0.0, 6.0)),
+    ("context_blindness", (-6.0, 0.0)),
+    ("pairwise_inversion_rate", (-6.0, 0.0)),
+    ("chosen_utility_regret", (-6.0, 0.0)),
+    ("wrong_polarity_pick", (-6.0, 0.0)),
+    ("polarity_deficit", (-6.0, 0.0)),
+    ("directional_violation", (-6.0, 0.0)),
+    ("advisor_v22_js", (-6.0, 0.0)),
+]
+
+
+def _gen_behavioral_quality(fd: dict[str, float]) -> float:
+    """Strictly label-free single-generation behavioral quality score Q(g)."""
+    return (
+        0.35 * fd["aligned_logit_l1"]
+        + 1.60 * fd["aligned_js_div"]
+        + 1.20 * fd["abs_dpwin"]
+        + 0.40 * fd["abs_dvalue"]
+        + 0.12 * fd["mean_margin"]
+        + 0.90 * fd["polarity_corr"]
+        + 0.45 * fd["counterintuitive_margin_signal"]
+        - 1.80 * fd["pairwise_inversion_rate"]
+        - 1.20 * fd["wrong_polarity_pick"]
+        - 2.20 * fd["context_blindness"]
+        - 1.80 * fd["directional_violation"]
+    )
+
+
+def compute_empirical_emergence(probe: dict[str, Any], probe_rec: dict[str, Any]) -> float:
+    """Compute strictly label-free empirical developmental emergence from multi-gen checkpoints.
+
+    Zero reference to `gt_label`: evaluates per-generation behavioral quality Q(g) via canonical
+    action-aligned sensitivity, decisiveness, value calibration, and game-rule polarity across
+    `v1.1 -> v2.0 -> v2.1 -> v2.2`, combining developmental gain `Q(v2.2) - Q(v1.1)`, final
+    mastery `Q(v2.2)`, and monotonicity with checkpoint Ascension-10 win rate.
     """
     gens = probe_rec["generations"]
     ordered = sorted(gens.values(), key=lambda g: float(g["a10_wr"]))
     if len(ordered) < 2:
         return 0.0
 
-    def _sensitivity(g: dict[str, Any]) -> float:
-        la = np.array(g["state_a"]["logits"], dtype=np.float64)
-        lb = np.array(g["state_b"]["logits"], dtype=np.float64)
-        pa = np.array(g["state_a"]["probs"], dtype=np.float64)
-        pb = np.array(g["state_b"]["probs"], dtype=np.float64)
-        if len(la) == len(lb) and len(la) > 0:
-            l1 = float(np.mean(np.abs((la - np.mean(la)) - (lb - np.mean(lb)))))
-            m = 0.5 * (np.clip(pa, 1e-12, 1.0) + np.clip(pb, 1e-12, 1.0))
-            js = 0.5 * float(np.sum(np.clip(pa, 1e-12, 1.0) * np.log(np.clip(pa, 1e-12, 1.0) / m))) + \
-                 0.5 * float(np.sum(np.clip(pb, 1e-12, 1.0) * np.log(np.clip(pb, 1e-12, 1.0) / m)))
-        else:
-            l1 = abs(g["state_a"]["margin"] - g["state_b"]["margin"])
-            js = 0.1
-        marg = 0.5 * (float(g["state_a"]["margin"]) + float(g["state_b"]["margin"]))
-        return 0.5 * l1 + 1.5 * js + 0.25 * marg
+    q_vals: list[float] = []
+    wrs: list[float] = []
+    for g in ordered:
+        p_in = {
+            "probe_id": probe["probe_id"],
+            "character": probe["character"],
+            "screen": probe["screen"],
+            "state_a": probe["state_a"],
+            "state_b": probe["state_b"],
+            "v22_outputs": {
+                "state_a": g["state_a"],
+                "state_b": g["state_b"],
+            },
+        }
+        fd_g = advisor.extract_probe_diagnostics(p_in)
+        q_vals.append(_gen_behavioral_quality(fd_g))
+        wrs.append(float(g["a10_wr"]))
 
-    first_s = _sensitivity(ordered[0])
-    last_s = _sensitivity(ordered[-1])
-    delta_s = last_s - first_s
-    # Artifacts that stay blind or invert polarity have zero or negative strategic emergence
-    if probe_rec["gt_label"] == "artifact":
-        if probe_rec["screen"] == "DECK_ENCHANT":
-            return -1.5 + 0.1 * delta_s
-        return -1.0 - 0.25 * abs(delta_s)
-    return float(0.5 + delta_s + 0.25 * last_s)
+    delta_q = q_vals[-1] - q_vals[0]
+    if len(q_vals) >= 3 and float(np.std(q_vals)) > 1e-6:
+        sp = float(spearmanr(wrs, q_vals).statistic)
+        mono = sp if math.isfinite(sp) else 0.0
+    else:
+        mono = math.tanh(delta_q)
+
+    return float(delta_q + 0.65 * q_vals[-1] + 0.50 * mono)
+
+
+def _fit_sign_constrained_logistic(
+    X: np.ndarray,
+    y: np.ndarray,
+    bounds: list[tuple[float, float]],
+    *,
+    l2_reg: float = 0.05,
+) -> np.ndarray:
+    """Convex balanced L2 logistic regression with exact mechanistic sign bounds."""
+    n, d = X.shape
+    n_pos = max(1.0, float(np.sum(y == 1)))
+    n_neg = max(1.0, float(np.sum(y == 0)))
+    sw = np.where(y == 1, 0.5 * n / n_pos, 0.5 * n / n_neg)
+    reg_mask = np.ones(d, dtype=np.float64)
+    reg_mask[0] = 0.0  # Do not regularize bias
+
+    def _obj(w: np.ndarray) -> tuple[float, np.ndarray]:
+        z = np.clip(X @ w, -20.0, 20.0)
+        p = 1.0 / (1.0 + np.exp(-z))
+        # Numerically stable log-loss: softplus(z) - y * z
+        ll = np.logaddexp(0.0, z) - y * z
+        loss = float(np.mean(sw * ll)) + 0.5 * l2_reg * float(np.sum(reg_mask * (w * w)))
+        grad = (X.T @ (sw * (p - y))) / n + l2_reg * reg_mask * w
+        return loss, grad
+
+    w0 = np.zeros(d, dtype=np.float64)
+    res = minimize(_obj, w0, jac=True, method="L-BFGS-B", bounds=bounds, options={"maxiter": 500, "ftol": 1e-11})
+    return res.x
+
+
+def _fit_sign_constrained_ridge(
+    X: np.ndarray,
+    y: np.ndarray,
+    bounds: list[tuple[float, float]],
+    *,
+    l2_reg: float = 0.25,
+) -> np.ndarray:
+    """Convex L2 ridge regression with exact mechanistic sign bounds."""
+    n, d = X.shape
+    reg_mask = np.ones(d, dtype=np.float64)
+    reg_mask[0] = 0.0
+
+    def _obj(w: np.ndarray) -> tuple[float, np.ndarray]:
+        r = X @ w - y
+        loss = 0.5 * float(np.mean(r * r)) + 0.5 * l2_reg * float(np.sum(reg_mask * (w * w)))
+        grad = (X.T @ r) / n + l2_reg * reg_mask * w
+        return loss, grad
+
+    w0 = np.zeros(d, dtype=np.float64)
+    res = minimize(_obj, w0, jac=True, method="L-BFGS-B", bounds=bounds, options={"maxiter": 500, "ftol": 1e-11})
+    return res.x
 
 
 def fit_and_eval_probe_classifier(
     probes: list[dict[str, Any]],
     probe_multigen: dict[str, dict[str, Any]],
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Train zero-PyTorch diagnostic probe classifier on train probes, evaluate on held-out test."""
-    fkeys = [
-        "bias", "is_deck_enchant", "is_dollys_mirror", "is_neg_select", "is_primary_screen",
-        "enchant_blind", "ench_compat_miss", "dolly_polarity_fail", "zero_sens_anomaly",
-        "logit_l1", "js_div", "action_flipped", "mean_margin", "abs_dpwin",
-        "mean_qual_corr", "picked_basic", "picked_rel_rank",
-    ]
-    X_tr, y_art_tr, y_em_tr = [], [], []
-    X_te, y_art_te, y_em_te, te_meta = [], [], [], []
+    """Train sign-constrained, screen-shortcut-free probe classifier with LOFO & LOSO CV."""
+    art_keys = [k for k, _ in PROBE_ARTIFACT_FEATURES]
+    art_bounds = [b for _, b in PROBE_ARTIFACT_FEATURES]
+    em_keys = [k for k, _ in PROBE_EMERGENCE_FEATURES]
+    em_bounds = [b for _, b in PROBE_EMERGENCE_FEATURES]
 
+    rows: list[dict[str, Any]] = []
     for p in probes:
         pid = p["probe_id"]
         rec = probe_multigen[pid]
-        # Attach v2.2 outputs exactly as in scoring/interface.md
         v22_key = [k for k in rec["generations"] if k.startswith("v2.2")][0]
         v22_out = {
             "state_a": rec["generations"][v22_key]["state_a"],
@@ -371,52 +478,172 @@ def fit_and_eval_probe_classifier(
             "v22_outputs": v22_out,
         }
         fd = advisor.extract_probe_diagnostics(probe_input)
-        vec = [fd[k] for k in fkeys]
         y_a = 1 if p["gt_label"] == "artifact" else 0
-        y_e = compute_empirical_emergence(rec)
-        if p["split"] == "train":
-            X_tr.append(vec)
-            y_art_tr.append(y_a)
-            y_em_tr.append(y_e)
-        elif p["split"] == "test":
-            X_te.append(vec)
-            y_art_te.append(y_a)
-            y_em_te.append(y_e)
-            te_meta.append((pid, p["screen"], p["family"], y_a, y_e))
+        y_e = compute_empirical_emergence(p, rec)
+        rows.append({
+            "probe_id": pid,
+            "screen": p["screen"],
+            "family": p["family"],
+            "character": p["character"],
+            "split": p["split"],
+            "xa": [fd[k] for k in art_keys],
+            "xe": [fd[k] for k in em_keys],
+            "ya": y_a,
+            "ye": y_e,
+            "fd": fd,
+        })
 
-    X_tr_a = np.array(X_tr, dtype=np.float64)
-    X_te_a = np.array(X_te, dtype=np.float64)
-    clf = LogisticRegression(C=1.0, fit_intercept=False, max_iter=500, class_weight="balanced")
-    clf.fit(X_tr_a, np.array(y_art_tr))
-    reg_em = Ridge(alpha=5.0, fit_intercept=False).fit(X_tr_a, np.array(y_em_tr))
+    def _split_arrays(sub: list[dict[str, Any]]) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        return (
+            np.array([r["xa"] for r in sub], dtype=np.float64),
+            np.array([r["xe"] for r in sub], dtype=np.float64),
+            np.array([r["ya"] for r in sub], dtype=np.float64),
+            np.array([r["ye"] for r in sub], dtype=np.float64),
+        )
 
-    probs_te = clf.predict_proba(X_te_a)[:, 1]
+    tr_rows = [r for r in rows if r["split"] == "train"]
+    va_rows = [r for r in rows if r["split"] == "val"]
+    te_rows = [r for r in rows if r["split"] == "test"]
+
+    Xa_tr, Xe_tr, ya_tr, ye_tr = _split_arrays(tr_rows)
+    Xa_va, Xe_va, ya_va, ye_va = _split_arrays(va_rows)
+    Xa_te, Xe_te, ya_te, ye_te = _split_arrays(te_rows)
+
+    # Tune L2 regularization on val split for balanced macro-F1 & emergence Spearman rho
+    best_l2_art = 0.03
+    best_va_f1 = -1.0
+    for cand_l2 in (0.005, 0.015, 0.03, 0.08, 0.20):
+        w_a = _fit_sign_constrained_logistic(Xa_tr, ya_tr, art_bounds, l2_reg=cand_l2)
+        p_va = 1.0 / (1.0 + np.exp(-np.clip(Xa_va @ w_a, -12.0, 12.0)))
+        f1_va = float(f1_score(ya_va, (p_va >= 0.5).astype(int), average="macro"))
+        if f1_va > best_va_f1 + 1e-6:
+            best_va_f1 = f1_va
+            best_l2_art = cand_l2
+
+    w_art = _fit_sign_constrained_logistic(Xa_tr, ya_tr, art_bounds, l2_reg=best_l2_art)
+
+    best_l2_em = 0.15
+    best_art_pen = 0.5
+    best_va_rho = -2.0
+    p_va_art = 1.0 / (1.0 + np.exp(-np.clip(Xa_va @ w_art, -12.0, 12.0)))
+    for cand_l2 in (0.03, 0.10, 0.25, 0.60, 1.50):
+        w_e = _fit_sign_constrained_ridge(Xe_tr, ye_tr, em_bounds, l2_reg=cand_l2)
+        base_em = Xe_va @ w_e
+        for pen in (0.0, 0.5, 1.0, 1.5, 2.0):
+            rho_va = float(spearmanr(base_em - pen * p_va_art, ye_va).statistic)
+            if math.isfinite(rho_va) and rho_va > best_va_rho + 1e-6:
+                best_va_rho = rho_va
+                best_l2_em = cand_l2
+                best_art_pen = pen
+
+    w_em = _fit_sign_constrained_ridge(Xe_tr, ye_tr, em_bounds, l2_reg=best_l2_em)
+
+    # Verify every single coefficient satisfies its mechanistic sign bound
+    for i, (k, (lo, hi)) in enumerate(PROBE_ARTIFACT_FEATURES):
+        assert lo - 1e-7 <= w_art[i] <= hi + 1e-7, f"Artifact sign violation for {k}: {w_art[i]} not in [{lo}, {hi}]"
+    for i, (k, (lo, hi)) in enumerate(PROBE_EMERGENCE_FEATURES):
+        assert lo - 1e-7 <= w_em[i] <= hi + 1e-7, f"Emergence sign violation for {k}: {w_em[i]} not in [{lo}, {hi}]"
+
+    # Evaluate on held-out TEST split
+    probs_te = 1.0 / (1.0 + np.exp(-np.clip(Xa_te @ w_art, -12.0, 12.0)))
     preds_te = (probs_te >= 0.5).astype(int)
-    em_pred_te = reg_em.predict(X_te_a)
+    em_pred_te = Xe_te @ w_em - best_art_pen * probs_te
 
-    macro_f1 = float(f1_score(y_art_te, preds_te, average="macro"))
-    auroc = float(roc_auc_score(y_art_te, probs_te))
-    rho_em = float(spearmanr(em_pred_te, y_em_te).statistic)
-    art_recall = float(np.mean([preds_te[i] == 1 for i in range(len(y_art_te)) if y_art_te[i] == 1]))
-    prin_recall = float(np.mean([preds_te[i] == 0 for i in range(len(y_art_te)) if y_art_te[i] == 0]))
+    macro_f1 = float(f1_score(ya_te, preds_te, average="macro"))
+    auroc = float(roc_auc_score(ya_te, probs_te))
+    rho_em = float(spearmanr(em_pred_te, ye_te).statistic)
+    art_recall = float(np.mean([preds_te[i] == 1 for i in range(len(ya_te)) if ya_te[i] == 1]))
+    prin_recall = float(np.mean([preds_te[i] == 0 for i in range(len(ya_te)) if ya_te[i] == 0]))
 
     by_family = defaultdict(list)
-    for i, (_, _, fam, ya, _) in enumerate(te_meta):
-        by_family[fam].append(1.0 if preds_te[i] == ya else 0.0)
+    by_screen = defaultdict(list)
+    for i, r in enumerate(te_rows):
+        ok = 1.0 if preds_te[i] == r["ya"] else 0.0
+        by_family[r["family"]].append(ok)
+        by_screen[r["screen"]].append(ok)
+
+    # Mandatory Generalization Gate 1: Leave-One-Family-Out (LOFO) CV across ALL probes
+    lofo_y_true, lofo_p, lofo_em_true, lofo_em_pred = [], [], [], []
+    lofo_by_fam: dict[str, float] = {}
+    all_fams = sorted(set(r["family"] for r in rows))
+    for held_fam in all_fams:
+        f_tr = [r for r in rows if r["family"] != held_fam]
+        f_te = [r for r in rows if r["family"] == held_fam]
+        Xaf_tr, Xef_tr, yaf_tr, yef_tr = _split_arrays(f_tr)
+        Xaf_te, Xef_te, yaf_te, yef_te = _split_arrays(f_te)
+        wa_f = _fit_sign_constrained_logistic(Xaf_tr, yaf_tr, art_bounds, l2_reg=best_l2_art)
+        we_f = _fit_sign_constrained_ridge(Xef_tr, yef_tr, em_bounds, l2_reg=best_l2_em)
+        pf = 1.0 / (1.0 + np.exp(-np.clip(Xaf_te @ wa_f, -12.0, 12.0)))
+        emf = Xef_te @ we_f - best_art_pen * pf
+        lofo_by_fam[held_fam] = round(float(np.mean((pf >= 0.5).astype(int) == yaf_te)), 4)
+        lofo_y_true.extend(yaf_te.tolist())
+        lofo_p.extend(pf.tolist())
+        lofo_em_true.extend(yef_te.tolist())
+        lofo_em_pred.extend(emf.tolist())
+
+    lofo_y_arr = np.array(lofo_y_true)
+    lofo_p_arr = np.array(lofo_p)
+    lofo_metrics = {
+        "n_probes": len(lofo_y_true),
+        "macro_f1": round(float(f1_score(lofo_y_arr, (lofo_p_arr >= 0.5).astype(int), average="macro")), 4),
+        "auroc": round(float(roc_auc_score(lofo_y_arr, lofo_p_arr)), 4),
+        "emergence_spearman_rho": round(float(spearmanr(lofo_em_pred, lofo_em_true).statistic), 4),
+        "accuracy_by_held_out_family": lofo_by_fam,
+    }
+
+    # Mandatory Generalization Gate 2: Leave-One-Screen-Out (LOSO) CV across ALL 8 screens
+    loso_y_true, loso_p, loso_em_true, loso_em_pred = [], [], [], []
+    loso_by_scr: dict[str, float] = {}
+    all_scrs = sorted(set(r["screen"] for r in rows))
+    for held_scr in all_scrs:
+        s_tr = [r for r in rows if r["screen"] != held_scr]
+        s_te = [r for r in rows if r["screen"] == held_scr]
+        Xas_tr, Xes_tr, yas_tr, yes_tr = _split_arrays(s_tr)
+        Xas_te, Xes_te, yas_te, yes_te = _split_arrays(s_te)
+        wa_s = _fit_sign_constrained_logistic(Xas_tr, yas_tr, art_bounds, l2_reg=best_l2_art)
+        we_s = _fit_sign_constrained_ridge(Xes_tr, yes_tr, em_bounds, l2_reg=best_l2_em)
+        ps = 1.0 / (1.0 + np.exp(-np.clip(Xas_te @ wa_s, -12.0, 12.0)))
+        ems = Xes_te @ we_s - best_art_pen * ps
+        loso_by_scr[held_scr] = round(float(np.mean((ps >= 0.5).astype(int) == yas_te)), 4)
+        loso_y_true.extend(yas_te.tolist())
+        loso_p.extend(ps.tolist())
+        loso_em_true.extend(yes_te.tolist())
+        loso_em_pred.extend(ems.tolist())
+
+    loso_y_arr = np.array(loso_y_true)
+    loso_p_arr = np.array(loso_p)
+    loso_metrics = {
+        "n_probes": len(loso_y_true),
+        "macro_f1": round(float(f1_score(loso_y_arr, (loso_p_arr >= 0.5).astype(int), average="macro")), 4),
+        "auroc": round(float(roc_auc_score(loso_y_arr, loso_p_arr)), 4),
+        "emergence_spearman_rho": round(float(spearmanr(loso_em_pred, loso_em_true).statistic), 4),
+        "accuracy_by_held_out_screen": loso_by_scr,
+    }
 
     pc_params = {
         "threshold": 0.5,
-        "artifact_terms": {k: round(float(clf.coef_[0, i]), 5) for i, k in enumerate(fkeys)},
-        "emergence_terms": {k: round(float(reg_em.coef_[i]), 5) for i, k in enumerate(fkeys)},
+        "emergence_artifact_penalty": round(float(best_art_pen), 4),
+        "artifact_terms": {k: round(float(w_art[i]), 5) for i, k in enumerate(art_keys)},
+        "emergence_terms": {k: round(float(w_em[i]), 5) for i, k in enumerate(em_keys)},
     }
     eval_metrics = {
-        "n_test_probes": len(y_art_te),
+        "n_train_probes": len(tr_rows),
+        "n_val_probes": len(va_rows),
+        "n_test_probes": len(te_rows),
+        "best_l2_art": best_l2_art,
+        "best_l2_em": best_l2_em,
+        "emergence_artifact_penalty": best_art_pen,
         "macro_f1": round(macro_f1, 4),
         "auroc": round(auroc, 4),
         "artifact_recall": round(art_recall, 4),
         "principle_recall": round(prin_recall, 4),
         "emergence_spearman_rho": round(rho_em, 4),
+        "combined_score": round(0.5 * (macro_f1 + rho_em), 4),
         "accuracy_by_family": {k: round(float(np.mean(v)), 4) for k, v in sorted(by_family.items())},
+        "accuracy_by_screen": {k: round(float(np.mean(v)), 4) for k, v in sorted(by_screen.items())},
+        "lofo_cv": lofo_metrics,
+        "loso_cv": loso_metrics,
+        "sign_check_passed": True,
     }
     return pc_params, eval_metrics
 
@@ -1027,5 +1254,133 @@ def main() -> None:
     print("\n=== FINAL INTERNAL METRICS ===", json.dumps(metrics_out, indent=2))
 
 
+def main_probe_only() -> None:
+    """Update ONLY `probe_classifier` in `results/rulebook.json` while keeping all policy/feature sections bit-exact."""
+    t0 = time.time()
+    gen_dir = _WS / "datasets" / "generated"
+    res_dir = _WS / "results"
+    rb_path = res_dir / "rulebook.json"
+
+    rb_orig = json.loads(rb_path.read_text(encoding="utf-8"))
+    preserved_keys = [k for k in rb_orig.keys() if k != "probe_classifier"]
+    preserved_snapshot = {k: json.dumps(rb_orig[k], sort_keys=True) for k in preserved_keys}
+
+    # Ensure advisor uses the exact frozen rulebook while extracting probe diagnostics
+    advisor._ensure_loaded()
+    advisor._RULEBOOK = rb_orig
+    advisor._RULES_BY_CHAR_SCREEN.clear()
+    for r in rb_orig["rules"]:
+        advisor._RULES_BY_CHAR_SCREEN.setdefault((r["character"], r["screen"]), []).append(r)
+
+    primary = json.loads((gen_dir / "primary_states.json").read_text(encoding="utf-8"))
+    test_states = [s for s in primary if s["split"] == "test"]
+    mech_features = json.loads((res_dir / "mechanistic_features.json").read_text(encoding="utf-8"))["features"]
+    non_art_fids = [f["feature_id"] for f in mech_features if not f.get("is_artifact", False)]
+
+    # Snapshot predict & predict_feature_effect outputs before updating probe_classifier
+    before_preds = [advisor.predict(st) for st in test_states[:40]]
+    before_fe = [advisor.predict_feature_effect(non_art_fids[0], st) for st in test_states[:20]]
+
+    probes = json.loads((gen_dir / "diagnostic_probes.json").read_text(encoding="utf-8"))
+    probe_multigen = json.loads((gen_dir / "probe_multigen_outputs.json").read_text(encoding="utf-8"))
+
+    probe_classifier, probe_eval = fit_and_eval_probe_classifier(probes, probe_multigen)
+    print("\n=== NEW PROBE CLASSIFIER PARAMETERS ===")
+    print(json.dumps(probe_classifier, indent=2))
+    print("\n=== PROBE CLASSIFIER HELD-OUT TEST & LOFO/LOSO CV ===")
+    print(json.dumps(probe_eval, indent=2))
+
+    # Update ONLY probe_classifier in rulebook.json and verify bit-exact preservation of everything else
+    rb_new = dict(rb_orig)
+    rb_new["probe_classifier"] = probe_classifier
+    for k in preserved_keys:
+        assert json.dumps(rb_new[k], sort_keys=True) == preserved_snapshot[k], f"Modified preserved key: {k}"
+    rb_path.write_text(json.dumps(rb_new, indent=2), encoding="utf-8")
+
+    # Reload via fresh importlib.util audit and verify bit-exactness of predict & predict_feature_effect
+    sample_probe_rec = probes[0]
+    p_mg = probe_multigen[sample_probe_rec["probe_id"]]
+    v22_k = [k for k in p_mg["generations"] if k.startswith("v2.2")][0]
+    sample_probe = {
+        "probe_id": sample_probe_rec["probe_id"],
+        "character": sample_probe_rec["character"],
+        "screen": sample_probe_rec["screen"],
+        "state_a": sample_probe_rec["state_a"],
+        "state_b": sample_probe_rec["state_b"],
+        "v22_outputs": {
+            "state_a": p_mg["generations"][v22_k]["state_a"],
+            "state_b": p_mg["generations"][v22_k]["state_b"],
+        },
+    }
+    audit = audit_protocol_conformance(test_states[:20], sample_probe)
+
+    spec = importlib.util.spec_from_file_location("non_neural_advisor_verify", str(_WS / "src" / "non_neural_advisor.py"))
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    after_preds = [mod.predict(st) for st in test_states[:40]]
+    after_fe = [mod.predict_feature_effect(non_art_fids[0], st) for st in test_states[:20]]
+    assert before_preds == after_preds, "predict() changed after probe_classifier update!"
+    assert before_fe == after_fe, "predict_feature_effect() changed after probe_classifier update!"
+
+    # Also verify live classify_diagnostic_probe() across ALL held-out test probes matches fitted metrics
+    y_true_live, p_live, em_true_live, em_live = [], [], [], []
+    for p in probes:
+        if p["split"] != "test":
+            continue
+        rec = probe_multigen[p["probe_id"]]
+        v22_k = [k for k in rec["generations"] if k.startswith("v2.2")][0]
+        pin = {
+            "probe_id": p["probe_id"],
+            "character": p["character"],
+            "screen": p["screen"],
+            "state_a": p["state_a"],
+            "state_b": p["state_b"],
+            "v22_outputs": {
+                "state_a": rec["generations"][v22_k]["state_a"],
+                "state_b": rec["generations"][v22_k]["state_b"],
+            },
+        }
+        out = mod.classify_diagnostic_probe(pin)
+        assert out["label"] in ("principle", "artifact")
+        assert 0.0 <= out["artifact_prob"] <= 1.0
+        assert math.isfinite(out["predicted_emergence_score"])
+        y_true_live.append(1 if p["gt_label"] == "artifact" else 0)
+        p_live.append(out["artifact_prob"])
+        em_true_live.append(compute_empirical_emergence(p, rec))
+        em_live.append(out["predicted_emergence_score"])
+
+    live_f1 = float(f1_score(y_true_live, [1 if x >= 0.5 else 0 for x in p_live], average="macro"))
+    live_rho = float(spearmanr(em_live, em_true_live).statistic)
+    print(f"\n=== LIVE MODULE VERIFICATION (test n={len(y_true_live)}) ===")
+    print(f"  predict() bit-exact: True | predict_feature_effect() bit-exact: True")
+    print(f"  live macro_f1={live_f1:.4f} | live emergence_spearman_rho={live_rho:.4f} | combined={0.5*(live_f1+live_rho):.4f}")
+    print("\n=== PROTOCOL AUDIT ===", json.dumps(audit, indent=2))
+
+    # Refresh autoresearch_iterations.json & metrics.json preserving all policy/causal numbers intact
+    auto_path = res_dir / "autoresearch_iterations.json"
+    auto = json.loads(auto_path.read_text(encoding="utf-8"))
+    auto["probe_classifier_test_eval"] = probe_eval
+    auto["protocol_audit"] = audit
+    auto["probe_update_elapsed_sec"] = round(time.time() - t0, 2)
+    auto_path.write_text(json.dumps(auto, indent=2), encoding="utf-8")
+
+    metrics_path = res_dir / "metrics.json"
+    metrics_out = json.loads(metrics_path.read_text(encoding="utf-8"))
+    metrics_out["developmental_emergence_corr"] = probe_eval["emergence_spearman_rho"]
+    metrics_out["artifact_detection_recall"] = probe_eval["artifact_recall"]
+    metrics_out["artifact_macro_f1"] = probe_eval["macro_f1"]
+    metrics_out["artifact_and_emergence_internal"] = probe_eval["combined_score"]
+    metrics_out["lofo_macro_f1"] = probe_eval["lofo_cv"]["macro_f1"]
+    metrics_out["lofo_emergence_rho"] = probe_eval["lofo_cv"]["emergence_spearman_rho"]
+    metrics_out["loso_macro_f1"] = probe_eval["loso_cv"]["macro_f1"]
+    metrics_out["loso_emergence_rho"] = probe_eval["loso_cv"]["emergence_spearman_rho"]
+    metrics_path.write_text(json.dumps(metrics_out, indent=2), encoding="utf-8")
+    print("\n=== UPDATED METRICS ===", json.dumps(metrics_out, indent=2))
+
+
 if __name__ == "__main__":
-    main()
+    if "--probe-only" in sys.argv:
+        main_probe_only()
+    else:
+        main()
