@@ -1,0 +1,10 @@
+PDF: papers/2611.37737_spirezero_patched_world.pdf
+Total pages: 14
+Pages per chunk: 3
+
+Chunks:
+  2611.37737_spirezero_patched_world_chunk_001.pdf: pages 1-3
+  2611.37737_spirezero_patched_world_chunk_002.pdf: pages 4-6
+  2611.37737_spirezero_patched_world_chunk_003.pdf: pages 7-9
+  2611.37737_spirezero_patched_world_chunk_004.pdf: pages 10-12
+  2611.37737_spirezero_patched_world_chunk_005.pdf: pages 13-14

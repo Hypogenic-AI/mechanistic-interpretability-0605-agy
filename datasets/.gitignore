@@ -1,0 +1,10 @@
+# Exclude all data files and checkpoints (can be large)
+*
+
+# Include documentation, download scripts, and small samples
+!.gitignore
+!README.md
+!**/README.md
+!**/samples/
+!**/download.sh
+!**/download_instructions.txt

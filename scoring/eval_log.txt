@@ -1,0 +1,2 @@
+srun: job 2377021 queued and waiting for resources
+srun: job 2377021 has been allocated resources

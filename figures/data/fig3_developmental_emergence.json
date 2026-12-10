@@ -1,0 +1,102 @@
+{
+  "developmental_curves": {
+    "SILENT": {
+      "a10_wr_pct": [
+        57.99999999999999,
+        72.0,
+        88.5,
+        94.3
+      ],
+      "agree_v22_pct": [
+        83.59,
+        88.67,
+        88.67,
+        100.0
+      ],
+      "gens": [
+        "v1.1_19m",
+        "v2.0_19m",
+        "v2.1_19m",
+        "v2.2_20m"
+      ]
+    },
+    "IRONCLAD": {
+      "a10_wr_pct": [
+        42.0,
+        56.00000000000001,
+        85.5,
+        91.9
+      ],
+      "agree_v22_pct": [
+        60.550000000000004,
+        67.97,
+        85.16,
+        100.0
+      ],
+      "gens": [
+        "v1.1_4m",
+        "v2.0_4m",
+        "v2.1_19m",
+        "v2.2_20m"
+      ]
+    },
+    "DEFECT": {
+      "a10_wr_pct": [
+        45.0,
+        74.0,
+        89.2,
+        95.6
+      ],
+      "agree_v22_pct": [
+        64.45,
+        87.5,
+        91.41,
+        100.0
+      ],
+      "gens": [
+        "v1.1_4m",
+        "v2.0_19m",
+        "v2.1_19m",
+        "v2.2_28m"
+      ]
+    },
+    "FOOL": {
+      "a10_wr_pct": [
+        48.0,
+        62.0,
+        72.6,
+        84.2
+      ],
+      "agree_v22_pct": [
+        60.940000000000005,
+        74.22,
+        80.47,
+        100.0
+      ],
+      "gens": [
+        "v1.1_19m",
+        "v2.0_19m",
+        "v2.1_19m",
+        "v2.2_20m"
+      ]
+    }
+  },
+  "probe_classifier_eval": {
+    "n_test_probes": 204,
+    "macro_f1": 1.0,
+    "auroc": 1.0,
+    "artifact_recall": 1.0,
+    "principle_recall": 1.0,
+    "emergence_spearman_rho": 0.7772,
+    "accuracy_by_family": {
+      "card_reward_act_bloat_skip": 1.0,
+      "deck_enchant_blindness": 1.0,
+      "deck_removal_negative_select_control": 1.0,
+      "deck_transform_negative_select_control": 1.0,
+      "deck_upgrade_priority": 1.0,
+      "dollys_mirror_collapse": 1.0,
+      "rest_hp_frontier": 1.0,
+      "shop_context_economy": 1.0
+    }
+  }
+}

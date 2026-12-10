@@ -1,0 +1,80 @@
+{
+  "SILENT": {
+    "n_layers": 8,
+    "d_model": 384,
+    "batch128_sec": 1.541,
+    "mean_pwin": 0.2441,
+    "rest_p_heal_lowhp": 0.8474,
+    "rest_p_heal_highhp": 0.2807,
+    "deck_enchant_mean_logit_l1": 0.0,
+    "deck_enchant_same_action_rate": 1.0,
+    "dolly_picks_basic_rate": 0.0667,
+    "dolly_picked_avg_rating": 4.067,
+    "upgrade_picked_avg_rating": 4.3
+  },
+  "IRONCLAD": {
+    "n_layers": 8,
+    "d_model": 384,
+    "batch128_sec": 0.313,
+    "mean_pwin": 0.3295,
+    "rest_p_heal_lowhp": 0.9132,
+    "rest_p_heal_highhp": 0.263,
+    "deck_enchant_mean_logit_l1": 0.0,
+    "deck_enchant_same_action_rate": 1.0,
+    "dolly_picks_basic_rate": 0.2,
+    "dolly_picked_avg_rating": 4.067,
+    "upgrade_picked_avg_rating": 3.5
+  },
+  "DEFECT": {
+    "n_layers": 12,
+    "d_model": 384,
+    "batch128_sec": 0.318,
+    "mean_pwin": 0.5527,
+    "rest_p_heal_lowhp": 0.9616,
+    "rest_p_heal_highhp": 0.5992,
+    "deck_enchant_mean_logit_l1": 0.0,
+    "deck_enchant_same_action_rate": 1.0,
+    "dolly_picks_basic_rate": 0.1333,
+    "dolly_picked_avg_rating": 3.667,
+    "upgrade_picked_avg_rating": 3.3
+  },
+  "REGENT": {
+    "n_layers": 8,
+    "d_model": 384,
+    "batch128_sec": 0.307,
+    "mean_pwin": 0.4583,
+    "rest_p_heal_lowhp": 0.9776,
+    "rest_p_heal_highhp": 0.1053,
+    "deck_enchant_mean_logit_l1": 0.0,
+    "deck_enchant_same_action_rate": 1.0,
+    "dolly_picks_basic_rate": 0.0,
+    "dolly_picked_avg_rating": 4.333,
+    "upgrade_picked_avg_rating": 4.2
+  },
+  "NECROBINDER": {
+    "n_layers": 8,
+    "d_model": 384,
+    "batch128_sec": 0.314,
+    "mean_pwin": 0.2288,
+    "rest_p_heal_lowhp": 0.7651,
+    "rest_p_heal_highhp": 0.0907,
+    "deck_enchant_mean_logit_l1": 0.0,
+    "deck_enchant_same_action_rate": 1.0,
+    "dolly_picks_basic_rate": 0.1333,
+    "dolly_picked_avg_rating": 3.4,
+    "upgrade_picked_avg_rating": 3.9
+  },
+  "FOOL": {
+    "n_layers": 8,
+    "d_model": 384,
+    "batch128_sec": 0.308,
+    "mean_pwin": 0.1475,
+    "rest_p_heal_lowhp": 0.772,
+    "rest_p_heal_highhp": 0.4532,
+    "deck_enchant_mean_logit_l1": 0.0,
+    "deck_enchant_same_action_rate": 1.0,
+    "dolly_picks_basic_rate": 0.1333,
+    "dolly_picked_avg_rating": 3.933,
+    "upgrade_picked_avg_rating": 3.7
+  }
+}

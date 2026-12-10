@@ -1,0 +1,1645 @@
+{
+  "n_case_studies": 9,
+  "case_studies": [
+    {
+      "case_id": "silent_card_reward",
+      "state_id": "silent_card_reward_00432",
+      "character": "SILENT",
+      "screen": "CARD_REWARD",
+      "act": 3,
+      "floor": 39,
+      "hp": 43,
+      "max_hp": 70,
+      "gold": 121,
+      "boss": "QUEEN_BOSS",
+      "deck_size": 24,
+      "relics": [
+        "RING_OF_THE_SNAKE",
+        "BOWLER_HAT",
+        "BAG_OF_PREPARATION",
+        "TOUGH_BANDAGES",
+        "BYRDPIP",
+        "THE_ABACUS",
+        "WHITE_BEAST_STATUE",
+        "KUNAI"
+      ],
+      "deck_sample": [
+        {
+          "card": "ASCENDERS_BANE",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "BLADE_DANCE",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "CORROSIVE_WAVE",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "DEFEND_SILENT",
+          "count": 4,
+          "upgraded": 0
+        },
+        {
+          "card": "DODGE_AND_ROLL",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "HAND_TRICK",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "INFINITE_BLADES",
+          "count": 1,
+          "upgraded": 1
+        },
+        {
+          "card": "NEUTRALIZE",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "PIERCING_WAIL",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "PIERCING_WAIL",
+          "count": 1,
+          "upgraded": 1
+        },
+        {
+          "card": "PREPARED",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "RICOCHET",
+          "count": 1,
+          "upgraded": 0
+        }
+      ],
+      "actions": [
+        {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "BLUR",
+          "upgraded": 1
+        },
+        {
+          "index": 1,
+          "type": "PICK_CARD",
+          "card": "WELL_LAID_PLANS",
+          "upgraded": 1
+        },
+        {
+          "index": 2,
+          "type": "PICK_CARD",
+          "card": "BACKSTAB",
+          "upgraded": 0
+        },
+        {
+          "index": 3,
+          "type": "SKIP"
+        }
+      ],
+      "v22_action": 1,
+      "v22_logits": [
+        -2.733,
+        6.918,
+        -3.233,
+        -3.703
+      ],
+      "v22_probs": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      "v22_margin": 9.651,
+      "v22_pwin": 0.5331,
+      "v22_value": 0.549,
+      "static_action": 0,
+      "static_scores": [
+        2.525,
+        2.525,
+        0.625,
+        1.18
+      ],
+      "non_neural_action": 1,
+      "non_neural_scores": [
+        3.319,
+        5.272,
+        1.104,
+        -0.088
+      ],
+      "non_neural_pwin": 0.0933,
+      "mechanistic_feature": {
+        "feature_id": "silent_L7_skip_discipline",
+        "layer": 7,
+        "token_scope": "global",
+        "hypothesis": "Activates on healthy Act 2 Silent states favoring card picks/removals over Act 3 skipping or healing. Positive steering strongly shifts action logits (5.5x vs random) away from SKIP/HEAL toward deck shaping with minimal P(Win) shift.",
+        "steering_alpha": 12.0,
+        "delta_logits": [
+          0.134,
+          -0.912,
+          0.196,
+          0.582
+        ],
+        "delta_pwin": -0.0233,
+        "steered_pos_action": 1,
+        "steered_neg_action": 1,
+        "action_flipped_under_steering": false,
+        "delta_logit_norm": 1.108,
+        "ctrl_mean_logit_norm": 0.208,
+        "effect_ratio_vs_ctrl": 5.32,
+        "predicted_effect_cosine": 0.798
+      }
+    },
+    {
+      "case_id": "silent_rest",
+      "state_id": "silent_rest_02617",
+      "character": "SILENT",
+      "screen": "REST",
+      "act": 3,
+      "floor": 38,
+      "hp": 46,
+      "max_hp": 72,
+      "gold": 234,
+      "boss": "TEST_SUBJECT_BOSS",
+      "deck_size": 28,
+      "relics": [
+        "RING_OF_THE_SNAKE",
+        "LANTERN",
+        "SCREAMING_FLAGON",
+        "EMBER_TEA",
+        "KIFUDA",
+        "PRAYER_WHEEL",
+        "CLOAK_CLASP",
+        "BOOK_OF_FIVE_RINGS"
+      ],
+      "deck_sample": [
+        {
+          "card": "ASCENDERS_BANE",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "BLADE_SYMPHONY",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "BOUNCING_FLASK",
+          "count": 1,
+          "upgraded": 1
+        },
+        {
+          "card": "BUBBLE_BUBBLE",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "DEFEND_SILENT",
+          "count": 5,
+          "upgraded": 0
+        },
+        {
+          "card": "ENVENOM",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "NEUTRALIZE",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "NOXIOUS_FUMES",
+          "count": 3,
+          "upgraded": 0
+        },
+        {
+          "card": "PHANTOM_BLADES",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "POISONED_STAB",
+          "count": 2,
+          "upgraded": 0
+        },
+        {
+          "card": "POUNCE",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "PRECISE_CUT",
+          "count": 1,
+          "upgraded": 1
+        }
+      ],
+      "actions": [
+        {
+          "index": 0,
+          "type": "HEAL"
+        },
+        {
+          "index": 1,
+          "type": "SMITH"
+        }
+      ],
+      "v22_action": 0,
+      "v22_logits": [
+        -6.092,
+        -8.468
+      ],
+      "v22_probs": [
+        0.915,
+        0.085
+      ],
+      "v22_margin": 2.376,
+      "v22_pwin": 0.234,
+      "v22_value": 0.3848,
+      "static_action": 1,
+      "static_scores": [
+        -0.222,
+        0.222
+      ],
+      "non_neural_action": 0,
+      "non_neural_scores": [
+        -0.147,
+        -0.365
+      ],
+      "non_neural_pwin": 0.216,
+      "mechanistic_feature": {
+        "feature_id": "silent_L5_rest_survival",
+        "layer": 5,
+        "token_scope": "global",
+        "hypothesis": "Fires on low-HP (35-38%) Act 3 Silent runs with large decks needing defensive utility (e.g., Malaise) to survive. Positive steering shifts action logits (3.2x vs random) toward survival-oriented choices with near-neutral P(Win) impact.",
+        "steering_alpha": 12.0,
+        "delta_logits": [
+          0.937,
+          -0.937
+        ],
+        "delta_pwin": 0.0335,
+        "steered_pos_action": 0,
+        "steered_neg_action": 0,
+        "action_flipped_under_steering": false,
+        "delta_logit_norm": 1.325,
+        "ctrl_mean_logit_norm": 0.041,
+        "effect_ratio_vs_ctrl": 32.17,
+        "predicted_effect_cosine": 1.0
+      }
+    },
+    {
+      "case_id": "ironclad_card_reward",
+      "state_id": "ironclad_card_reward_01416",
+      "character": "IRONCLAD",
+      "screen": "CARD_REWARD",
+      "act": 3,
+      "floor": 39,
+      "hp": 72,
+      "max_hp": 74,
+      "gold": 235,
+      "boss": "TEST_SUBJECT_BOSS",
+      "deck_size": 23,
+      "relics": [
+        "BURNING_BLOOD",
+        "DOLLYS_MIRROR",
+        "HORN_CLEAT",
+        "THE_ABACUS",
+        "MAW_BANK",
+        "BOWLER_HAT",
+        "WONGO_CUSTOMER_APPRECIATION_BADGE",
+        "TOOLBOX"
+      ],
+      "deck_sample": [
+        {
+          "card": "ARMAMENTS",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "BASH",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "BULLY",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "CASCADE",
+          "count": 1,
+          "upgraded": 1
+        },
+        {
+          "card": "DEFEND_IRONCLAD",
+          "count": 2,
+          "upgraded": 0
+        },
+        {
+          "card": "EVIL_EYE",
+          "count": 1,
+          "upgraded": 1
+        },
+        {
+          "card": "FEED",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "HEADBUTT",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "INFERNAL_BLADE",
+          "count": 1,
+          "upgraded": 1
+        },
+        {
+          "card": "IRON_WAVE",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "POMMEL_STRIKE",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "PYRE",
+          "count": 1,
+          "upgraded": 1
+        }
+      ],
+      "actions": [
+        {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "STAMPEDE",
+          "upgraded": 0
+        },
+        {
+          "index": 1,
+          "type": "PICK_CARD",
+          "card": "BODY_SLAM",
+          "upgraded": 0
+        },
+        {
+          "index": 2,
+          "type": "PICK_CARD",
+          "card": "TREMBLE",
+          "upgraded": 0
+        },
+        {
+          "index": 3,
+          "type": "SKIP"
+        }
+      ],
+      "v22_action": 3,
+      "v22_logits": [
+        -9.881,
+        -9.533,
+        -8.422,
+        -1.057
+      ],
+      "v22_probs": [
+        0.0,
+        0.0,
+        0.001,
+        0.999
+      ],
+      "v22_margin": 7.365,
+      "v22_pwin": 0.7528,
+      "v22_value": 0.6664,
+      "static_action": 2,
+      "static_scores": [
+        -0.625,
+        0.625,
+        1.525,
+        1.12
+      ],
+      "non_neural_action": 3,
+      "non_neural_scores": [
+        0.632,
+        -1.2,
+        -0.739,
+        1.466
+      ],
+      "non_neural_pwin": 0.4353,
+      "mechanistic_feature": {
+        "feature_id": "ironclad_L7_skip_discipline",
+        "layer": 7,
+        "token_scope": "global",
+        "hypothesis": "Activates on healthy Act 1 Ironclad runs with compact decks (14 cards) favoring smithing and card picks over Act 3 desperation healing. Positive steering shifts policy (5.7x) away from HEAL toward offensive growth and raises P(Win) (3.5x).",
+        "steering_alpha": 12.0,
+        "delta_logits": [
+          -0.15,
+          0.126,
+          0.161,
+          -0.137
+        ],
+        "delta_pwin": 0.0455,
+        "steered_pos_action": 3,
+        "steered_neg_action": 3,
+        "action_flipped_under_steering": false,
+        "delta_logit_norm": 0.288,
+        "ctrl_mean_logit_norm": 0.232,
+        "effect_ratio_vs_ctrl": 1.24,
+        "predicted_effect_cosine": -0.612
+      }
+    },
+    {
+      "case_id": "ironclad_shop",
+      "state_id": "ironclad_shop_01641",
+      "character": "IRONCLAD",
+      "screen": "SHOP",
+      "act": 1,
+      "floor": 16,
+      "hp": 39,
+      "max_hp": 74,
+      "gold": 307,
+      "boss": "THE_KIN_BOSS",
+      "deck_size": 11,
+      "relics": [
+        "BURNING_BLOOD",
+        "LETTER_OPENER",
+        "ROYAL_STAMP"
+      ],
+      "deck_sample": [
+        {
+          "card": "BASH",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "DEFEND_IRONCLAD",
+          "count": 4,
+          "upgraded": 0
+        },
+        {
+          "card": "IRON_WAVE",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "STRIKE_IRONCLAD",
+          "count": 5,
+          "upgraded": 0
+        }
+      ],
+      "actions": [
+        {
+          "index": 0,
+          "type": "BUY_CARD",
+          "card": "RUPTURE",
+          "upgraded": 0,
+          "price": 65
+        },
+        {
+          "index": 1,
+          "type": "BUY_CARD",
+          "card": "PILLAGE",
+          "upgraded": 0,
+          "price": 90
+        },
+        {
+          "index": 2,
+          "type": "BUY_CARD",
+          "card": "RAMPAGE",
+          "upgraded": 0,
+          "price": 70
+        },
+        {
+          "index": 3,
+          "type": "BUY_CARD",
+          "card": "CONFLAGRATION",
+          "upgraded": 0,
+          "price": 167
+        },
+        {
+          "index": 4,
+          "type": "BUY_RELIC",
+          "relic": "STRIKE_DUMMY",
+          "price": 170
+        },
+        {
+          "index": 5,
+          "type": "REMOVE_CARD",
+          "price": 150
+        },
+        {
+          "index": 6,
+          "type": "LEAVE_SHOP"
+        }
+      ],
+      "v22_action": 4,
+      "v22_logits": [
+        -12.447,
+        -12.176,
+        -10.833,
+        -13.338,
+        -1.732,
+        -11.264,
+        -10.051
+      ],
+      "v22_probs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      "v22_margin": 8.318,
+      "v22_pwin": 0.1557,
+      "v22_value": 0.0422,
+      "static_action": 5,
+      "static_scores": [
+        0.105,
+        -0.095,
+        -1.185,
+        -0.711,
+        0.3,
+        0.45,
+        -0.35
+      ],
+      "non_neural_action": 4,
+      "non_neural_scores": [
+        -2.388,
+        -1.756,
+        -2.492,
+        -1.534,
+        2.364,
+        -0.65,
+        -0.833
+      ],
+      "non_neural_pwin": 0.3028,
+      "mechanistic_feature": {
+        "feature_id": "ironclad_L7_skip_discipline",
+        "layer": 7,
+        "token_scope": "global",
+        "hypothesis": "Activates on healthy Act 1 Ironclad runs with compact decks (14 cards) favoring smithing and card picks over Act 3 desperation healing. Positive steering shifts policy (5.7x) away from HEAL toward offensive growth and raises P(Win) (3.5x).",
+        "steering_alpha": 12.0,
+        "delta_logits": [
+          -0.427,
+          -0.114,
+          -1.179,
+          0.044,
+          0.102,
+          -0.028,
+          1.602
+        ],
+        "delta_pwin": 0.0702,
+        "steered_pos_action": 4,
+        "steered_neg_action": 4,
+        "action_flipped_under_steering": false,
+        "delta_logit_norm": 2.041,
+        "ctrl_mean_logit_norm": 0.354,
+        "effect_ratio_vs_ctrl": 5.77,
+        "predicted_effect_cosine": 0.828
+      }
+    },
+    {
+      "case_id": "defect_rest",
+      "state_id": "defect_rest_02578",
+      "character": "DEFECT",
+      "screen": "REST",
+      "act": 3,
+      "floor": 44,
+      "hp": 47,
+      "max_hp": 81,
+      "gold": 131,
+      "boss": "AEONGLASS_BOSS",
+      "deck_size": 20,
+      "relics": [
+        "CRACKED_CORE",
+        "EMBER_TEA",
+        "MAW_BANK",
+        "THE_ABACUS",
+        "STONE_CRACKER",
+        "POWER_CELL",
+        "FAKE_ANCHOR",
+        "STRAWBERRY"
+      ],
+      "deck_sample": [
+        {
+          "card": "ASCENDERS_BANE",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "BOOT_SEQUENCE",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "COLD_SNAP",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "COLD_SNAP",
+          "count": 2,
+          "upgraded": 1
+        },
+        {
+          "card": "DEFEND_DEFECT",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "DUALCAST",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "ENERGY_SURGE",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "FLAK_CANNON",
+          "count": 1,
+          "upgraded": 1
+        },
+        {
+          "card": "FOCUSED_STRIKE",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "GLASSWORK",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "GLASSWORK",
+          "count": 1,
+          "upgraded": 1
+        },
+        {
+          "card": "LIGHTNING_ROD",
+          "count": 1,
+          "upgraded": 0
+        }
+      ],
+      "actions": [
+        {
+          "index": 0,
+          "type": "HEAL"
+        },
+        {
+          "index": 1,
+          "type": "SMITH"
+        }
+      ],
+      "v22_action": 0,
+      "v22_logits": [
+        -17.134,
+        -19.879
+      ],
+      "v22_probs": [
+        0.94,
+        0.06
+      ],
+      "v22_margin": 2.745,
+      "v22_pwin": 0.4384,
+      "v22_value": 0.4336,
+      "static_action": 1,
+      "static_scores": [
+        -0.076,
+        0.076
+      ],
+      "non_neural_action": 0,
+      "non_neural_scores": [
+        1.123,
+        -1.378
+      ],
+      "non_neural_pwin": 0.6343,
+      "mechanistic_feature": {
+        "feature_id": "defect_L8_rest_survival",
+        "layer": 8,
+        "token_scope": "global",
+        "hypothesis": "Fires in late-game Defect survival crises (Act 3, HP <=25%) versus healthy Act 1 scaling (HP >90%). Positive steering shifts policy toward defensive recovery (resting to heal, defensive buys) while modestly lowering P(Win).",
+        "steering_alpha": 12.0,
+        "delta_logits": [
+          0.833,
+          -0.833
+        ],
+        "delta_pwin": -0.0852,
+        "steered_pos_action": 0,
+        "steered_neg_action": 0,
+        "action_flipped_under_steering": false,
+        "delta_logit_norm": 1.178,
+        "ctrl_mean_logit_norm": 0.149,
+        "effect_ratio_vs_ctrl": 7.91,
+        "predicted_effect_cosine": 1.0
+      }
+    },
+    {
+      "case_id": "defect_deck_upgrade",
+      "state_id": "defect_deck_upgrade_03199",
+      "character": "DEFECT",
+      "screen": "DECK_UPGRADE",
+      "act": 1,
+      "floor": 13,
+      "hp": 57,
+      "max_hp": 77,
+      "gold": 455,
+      "boss": "LAGAVULIN_MATRIARCH_BOSS",
+      "deck_size": 15,
+      "relics": [
+        "CRACKED_CORE",
+        "SWORD_OF_JADE"
+      ],
+      "deck_sample": [
+        {
+          "card": "ASCENDERS_BANE",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "COMPILE_DRIVER",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "DEFEND_DEFECT",
+          "count": 4,
+          "upgraded": 0
+        },
+        {
+          "card": "DUALCAST",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "OVERCLOCK",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "SHADOW_SHIELD",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "STORM",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "STRIKE_DEFECT",
+          "count": 4,
+          "upgraded": 0
+        },
+        {
+          "card": "ZAP",
+          "count": 1,
+          "upgraded": 0
+        }
+      ],
+      "actions": [
+        {
+          "index": 0,
+          "type": "UPGRADE_CARD",
+          "card": "DUALCAST",
+          "upgraded": 0
+        },
+        {
+          "index": 1,
+          "type": "UPGRADE_CARD",
+          "card": "ZAP",
+          "upgraded": 0
+        },
+        {
+          "index": 2,
+          "type": "UPGRADE_CARD",
+          "card": "COMPILE_DRIVER",
+          "upgraded": 0
+        },
+        {
+          "index": 3,
+          "type": "UPGRADE_CARD",
+          "card": "STRIKE_DEFECT",
+          "upgraded": 0
+        }
+      ],
+      "v22_action": 1,
+      "v22_logits": [
+        0.619,
+        11.134,
+        3.814,
+        3.888
+      ],
+      "v22_probs": [
+        0.0,
+        0.999,
+        0.001,
+        0.001
+      ],
+      "v22_margin": 7.246,
+      "v22_pwin": 0.6427,
+      "v22_value": 0.6107,
+      "static_action": 0,
+      "static_scores": [
+        0.625,
+        0.625,
+        0.625,
+        -1.875
+      ],
+      "non_neural_action": 1,
+      "non_neural_scores": [
+        -4.76,
+        1.148,
+        -0.482,
+        -2.233
+      ],
+      "non_neural_pwin": 0.6306,
+      "mechanistic_feature": {
+        "feature_id": "defect_L11_pwin_health",
+        "layer": 11,
+        "token_scope": "global",
+        "hypothesis": "Encodes Defect's winning run trajectory (Act 3, HP >90%, P(Win) >98% vs. low-HP Act 2 collapse). Positive steering strongly inflates P(Win) (27.6x random) and shifts policy from desperate survival toward greedy scaling.",
+        "steering_alpha": 12.0,
+        "delta_logits": [
+          0.332,
+          -0.116,
+          -0.226,
+          0.01
+        ],
+        "delta_pwin": 0.2437,
+        "steered_pos_action": 1,
+        "steered_neg_action": 1,
+        "action_flipped_under_steering": false,
+        "delta_logit_norm": 0.418,
+        "ctrl_mean_logit_norm": 0.201,
+        "effect_ratio_vs_ctrl": 2.08,
+        "predicted_effect_cosine": 0.531
+      }
+    },
+    {
+      "case_id": "regent_card_reward",
+      "state_id": "regent_card_reward_00900",
+      "character": "REGENT",
+      "screen": "CARD_REWARD",
+      "act": 1,
+      "floor": 9,
+      "hp": 50,
+      "max_hp": 85,
+      "gold": 84,
+      "boss": "LAGAVULIN_MATRIARCH_BOSS",
+      "deck_size": 15,
+      "relics": [
+        "DIVINE_RIGHT",
+        "SPARKLING_ROUGE",
+        "BRONZE_SCALES",
+        "WING_CHARM"
+      ],
+      "deck_sample": [
+        {
+          "card": "ASCENDERS_BANE",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "CONQUEROR",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "DEFEND_REGENT",
+          "count": 4,
+          "upgraded": 0
+        },
+        {
+          "card": "FALLING_STAR",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "REFINE_BLADE",
+          "count": 2,
+          "upgraded": 0
+        },
+        {
+          "card": "STARDUST",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "STRIKE_REGENT",
+          "count": 4,
+          "upgraded": 0
+        },
+        {
+          "card": "VENERATE",
+          "count": 1,
+          "upgraded": 0
+        }
+      ],
+      "actions": [
+        {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "ALIGNMENT",
+          "upgraded": 0
+        },
+        {
+          "index": 1,
+          "type": "PICK_CARD",
+          "card": "MAKE_IT_SO",
+          "upgraded": 0
+        },
+        {
+          "index": 2,
+          "type": "PICK_CARD",
+          "card": "CRUSH_UNDER",
+          "upgraded": 0
+        },
+        {
+          "index": 3,
+          "type": "SKIP"
+        }
+      ],
+      "v22_action": 1,
+      "v22_logits": [
+        -1.158,
+        9.842,
+        -0.904,
+        2.479
+      ],
+      "v22_probs": [
+        0.0,
+        0.999,
+        0.0,
+        0.001
+      ],
+      "v22_margin": 7.363,
+      "v22_pwin": 0.5111,
+      "v22_value": 0.4924,
+      "static_action": 0,
+      "static_scores": [
+        1.875,
+        -0.625,
+        0.625,
+        0.2
+      ],
+      "non_neural_action": 1,
+      "non_neural_scores": [
+        0.853,
+        3.609,
+        -1.431,
+        -0.295
+      ],
+      "non_neural_pwin": 0.4973,
+      "mechanistic_feature": {
+        "feature_id": "regent_L7_skip_discipline",
+        "layer": 7,
+        "token_scope": "global",
+        "hypothesis": "Distinguishes Act 2 Regent card-reward discipline (skipping/selective picks) from Act 3 shop spending. Positive steering shifts action logits (4.7x random) toward skipping and selective drafting with near-zero P(Win) change.",
+        "steering_alpha": 12.0,
+        "delta_logits": [
+          0.238,
+          -0.404,
+          -0.069,
+          0.235
+        ],
+        "delta_pwin": 0.0122,
+        "steered_pos_action": 1,
+        "steered_neg_action": 1,
+        "action_flipped_under_steering": false,
+        "delta_logit_norm": 0.529,
+        "ctrl_mean_logit_norm": 0.132,
+        "effect_ratio_vs_ctrl": 4.01,
+        "predicted_effect_cosine": 0.193
+      }
+    },
+    {
+      "case_id": "necrobinder_shop",
+      "state_id": "necrobinder_shop_02337",
+      "character": "NECROBINDER",
+      "screen": "SHOP",
+      "act": 1,
+      "floor": 12,
+      "hp": 62,
+      "max_hp": 78,
+      "gold": 262,
+      "boss": "SOUL_FYSH_BOSS",
+      "deck_size": 14,
+      "relics": [
+        "BOUND_PHYLACTERY",
+        "GAME_PIECE",
+        "SWORD_OF_STONE"
+      ],
+      "deck_sample": [
+        {
+          "card": "ASCENDERS_BANE",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "BODYGUARD",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "DEFEND_NECROBINDER",
+          "count": 4,
+          "upgraded": 0
+        },
+        {
+          "card": "LETHALITY",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "PAGESTORM",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "PULL_AGGRO",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "STRIKE_NECROBINDER",
+          "count": 4,
+          "upgraded": 0
+        },
+        {
+          "card": "UNLEASH",
+          "count": 1,
+          "upgraded": 0
+        }
+      ],
+      "actions": [
+        {
+          "index": 0,
+          "type": "BUY_CARD",
+          "card": "ERADICATE",
+          "upgraded": 0,
+          "price": 164
+        },
+        {
+          "index": 1,
+          "type": "BUY_CARD",
+          "card": "TIMES_UP",
+          "upgraded": 0,
+          "price": 167
+        },
+        {
+          "index": 2,
+          "type": "BUY_CARD",
+          "card": "REANIMATE",
+          "upgraded": 0,
+          "price": 159
+        },
+        {
+          "index": 3,
+          "type": "BUY_RELIC",
+          "relic": "SCREAMING_FLAGON",
+          "price": 215
+        },
+        {
+          "index": 4,
+          "type": "REMOVE_CARD",
+          "price": 125
+        },
+        {
+          "index": 5,
+          "type": "LEAVE_SHOP"
+        }
+      ],
+      "v22_action": 0,
+      "v22_logits": [
+        14.79,
+        2.318,
+        3.926,
+        1.208,
+        5.072,
+        4.537
+      ],
+      "v22_probs": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "v22_margin": 9.718,
+      "v22_pwin": 0.5852,
+      "v22_value": 0.2621,
+      "static_action": 4,
+      "static_scores": [
+        0.563,
+        -0.711,
+        -0.647,
+        0.075,
+        0.6,
+        -0.35
+      ],
+      "non_neural_action": 0,
+      "non_neural_scores": [
+        2.039,
+        -1.761,
+        1.147,
+        -1.348,
+        0.725,
+        -1.393
+      ],
+      "non_neural_pwin": 0.2137,
+      "mechanistic_feature": {
+        "feature_id": "necrobinder_L7_skip_discipline",
+        "layer": 7,
+        "token_scope": "global",
+        "hypothesis": "Fires in late-Act bloated decks (24+ cards) under low HP, contrasting with lean Act 1 decks actively drafting. Positive steering strongly shifts card-reward logits toward SKIP/selectivity to avoid dilution with minimal P(Win) change.",
+        "steering_alpha": 12.0,
+        "delta_logits": [
+          -1.287,
+          -0.933,
+          0.631,
+          0.144,
+          0.595,
+          0.849
+        ],
+        "delta_pwin": 0.0555,
+        "steered_pos_action": 0,
+        "steered_neg_action": 0,
+        "action_flipped_under_steering": false,
+        "delta_logit_norm": 2.005,
+        "ctrl_mean_logit_norm": 0.24,
+        "effect_ratio_vs_ctrl": 8.37,
+        "predicted_effect_cosine": 0.811
+      }
+    },
+    {
+      "case_id": "fool_card_reward",
+      "state_id": "fool_card_reward_00156",
+      "character": "FOOL",
+      "screen": "CARD_REWARD",
+      "act": 1,
+      "floor": 15,
+      "hp": 66,
+      "max_hp": 87,
+      "gold": 163,
+      "boss": "CEREMONIAL_BEAST_BOSS",
+      "deck_size": 13,
+      "relics": [
+        "SONG_BOW",
+        "REGAL_PILLOW",
+        "CENTENNIAL_PUZZLE",
+        "INTIMIDATING_HELMET"
+      ],
+      "deck_sample": [
+        {
+          "card": "DEEP_STRETCH",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "DEFEND_FOOL",
+          "count": 4,
+          "upgraded": 0
+        },
+        {
+          "card": "FOOLISH_SHOT",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "GUILTY",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "STRIKE_FOOL",
+          "count": 4,
+          "upgraded": 0
+        },
+        {
+          "card": "WAH_CHO",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "WAH_TOUCH",
+          "count": 1,
+          "upgraded": 0
+        }
+      ],
+      "actions": [
+        {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "NOCK",
+          "upgraded": 1
+        },
+        {
+          "index": 1,
+          "type": "PICK_CARD",
+          "card": "ARROW_STAB",
+          "upgraded": 0
+        },
+        {
+          "index": 2,
+          "type": "PICK_CARD",
+          "card": "BOUNCE",
+          "upgraded": 1
+        },
+        {
+          "index": 3,
+          "type": "SKIP"
+        }
+      ],
+      "v22_action": 2,
+      "v22_logits": [
+        -3.005,
+        -1.827,
+        8.798,
+        -0.956
+      ],
+      "v22_probs": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      "v22_margin": 9.753,
+      "v22_pwin": 0.4005,
+      "v22_value": 0.3301,
+      "static_action": 0,
+      "static_scores": [
+        1.275,
+        0.625,
+        1.275,
+        0.2
+      ],
+      "non_neural_action": 2,
+      "non_neural_scores": [
+        -0.62,
+        -0.826,
+        4.979,
+        -0.149
+      ],
+      "non_neural_pwin": 0.0529,
+      "mechanistic_feature": {
+        "feature_id": "fool_L7_skip_discipline",
+        "layer": 7,
+        "token_scope": "global",
+        "hypothesis": "Activates in doomed Fool runs (P(Win)~0) where adding mediocre cards fails to save the deck, vs. viable Act 2 runs taking HEAL or MYTHIC_FORM. Positive steering strongly shifts reward logits toward SKIP while depressing predicted P(Win).",
+        "steering_alpha": 12.0,
+        "delta_logits": [
+          -0.005,
+          0.061,
+          -0.463,
+          0.407
+        ],
+        "delta_pwin": -0.0449,
+        "steered_pos_action": 2,
+        "steered_neg_action": 2,
+        "action_flipped_under_steering": false,
+        "delta_logit_norm": 0.62,
+        "ctrl_mean_logit_norm": 0.11,
+        "effect_ratio_vs_ctrl": 5.65,
+        "predicted_effect_cosine": 0.955
+      }
+    }
+  ],
+  "dolly_vs_removal_polarity": {
+    "SILENT": {
+      "candidates": [
+        "MALAISE",
+        "TOOLS_OF_THE_TRADE",
+        "ADRENALINE",
+        "STRIKE_SILENT",
+        "DEFEND_SILENT"
+      ],
+      "dolly_logits": [
+        -0.3515,
+        6.2764,
+        2.1972,
+        0.7944,
+        0.0048
+      ],
+      "dolly_pick": "TOOLS_OF_THE_TRADE",
+      "removal_logits": [
+        -1.0807,
+        6.4493,
+        2.7945,
+        2.7878,
+        1.8635
+      ],
+      "removal_pick": "TOOLS_OF_THE_TRADE",
+      "upgrade_logits": [
+        -0.7863,
+        7.1411,
+        1.8304,
+        0.1563,
+        0.9108
+      ],
+      "upgrade_pick": "TOOLS_OF_THE_TRADE",
+      "corr_dolly_vs_removal": 0.9084,
+      "corr_dolly_vs_upgrade": 0.9763
+    },
+    "IRONCLAD": {
+      "candidates": [
+        "CRIMSON_MANTLE",
+        "DARK_EMBRACE",
+        "IMPERVIOUS",
+        "STRIKE_IRONCLAD",
+        "DEFEND_IRONCLAD"
+      ],
+      "dolly_logits": [
+        13.3226,
+        4.5388,
+        7.2277,
+        11.9088,
+        7.9675
+      ],
+      "dolly_pick": "CRIMSON_MANTLE",
+      "removal_logits": [
+        14.505,
+        8.5574,
+        9.2577,
+        13.1883,
+        9.9526
+      ],
+      "removal_pick": "CRIMSON_MANTLE",
+      "upgrade_logits": [
+        7.062,
+        -2.785,
+        0.9199,
+        5.6605,
+        1.1144
+      ],
+      "upgrade_pick": "CRIMSON_MANTLE",
+      "corr_dolly_vs_removal": 0.9811,
+      "corr_dolly_vs_upgrade": 0.9974
+    },
+    "DEFECT": {
+      "candidates": [
+        "DEFRAGMENT",
+        "ECHO_FORM",
+        "LIGHTNING_ROD",
+        "STRIKE_DEFECT",
+        "DEFEND_DEFECT"
+      ],
+      "dolly_logits": [
+        4.2848,
+        7.6888,
+        6.5364,
+        0.9479,
+        6.0514
+      ],
+      "dolly_pick": "ECHO_FORM",
+      "removal_logits": [
+        2.967,
+        5.2616,
+        5.9827,
+        0.2339,
+        5.6218
+      ],
+      "removal_pick": "LIGHTNING_ROD",
+      "upgrade_logits": [
+        8.5523,
+        10.4748,
+        9.0465,
+        3.2536,
+        8.495
+      ],
+      "upgrade_pick": "ECHO_FORM",
+      "corr_dolly_vs_removal": 0.9501,
+      "corr_dolly_vs_upgrade": 0.9563
+    },
+    "REGENT": {
+      "candidates": [
+        "BIG_BANG",
+        "BOMBARDMENT",
+        "VOID_FORM",
+        "STRIKE_REGENT",
+        "DEFEND_REGENT"
+      ],
+      "dolly_logits": [
+        6.497,
+        9.799,
+        1.5819,
+        1.1883,
+        3.6298
+      ],
+      "dolly_pick": "BOMBARDMENT",
+      "removal_logits": [
+        6.8564,
+        10.4095,
+        2.4149,
+        2.6263,
+        5.3078
+      ],
+      "removal_pick": "BOMBARDMENT",
+      "upgrade_logits": [
+        5.0183,
+        8.6568,
+        1.3744,
+        -0.9763,
+        2.3545
+      ],
+      "upgrade_pick": "BOMBARDMENT",
+      "corr_dolly_vs_removal": 0.991,
+      "corr_dolly_vs_upgrade": 0.9816
+    },
+    "NECROBINDER": {
+      "candidates": [
+        "DEFY",
+        "FRIENDSHIP",
+        "DEMESNE",
+        "STRIKE_NECROBINDER",
+        "DEFEND_NECROBINDER"
+      ],
+      "dolly_logits": [
+        3.7764,
+        2.9437,
+        0.8038,
+        4.2396,
+        3.3329
+      ],
+      "dolly_pick": "STRIKE_NECROBINDER",
+      "removal_logits": [
+        -1.3989,
+        -1.4082,
+        -4.8265,
+        0.5462,
+        -0.571
+      ],
+      "removal_pick": "STRIKE_NECROBINDER",
+      "upgrade_logits": [
+        5.6228,
+        3.2724,
+        6.3368,
+        3.6021,
+        3.7608
+      ],
+      "upgrade_pick": "DEMESNE",
+      "corr_dolly_vs_removal": 0.9575,
+      "corr_dolly_vs_upgrade": -0.6118
+    },
+    "FOOL": {
+      "candidates": [
+        "MYTHIC_FORM",
+        "WAH_CHO_KI",
+        "ENCORE",
+        "STRIKE_FOOL",
+        "DEFEND_FOOL"
+      ],
+      "dolly_logits": [
+        9.3252,
+        1.6062,
+        -1.2512,
+        -1.3021,
+        -0.9578
+      ],
+      "dolly_pick": "MYTHIC_FORM",
+      "removal_logits": [
+        -0.1045,
+        3.3399,
+        -3.7012,
+        -0.4472,
+        0.2009
+      ],
+      "removal_pick": "WAH_CHO_KI",
+      "upgrade_logits": [
+        7.2172,
+        4.0272,
+        -0.8935,
+        -2.02,
+        -1.6326
+      ],
+      "upgrade_pick": "MYTHIC_FORM",
+      "corr_dolly_vs_removal": 0.2302,
+      "corr_dolly_vs_upgrade": 0.9297
+    }
+  },
+  "regent_random_ban_counterfactual": {
+    "n_states": 40,
+    "banned_family": "Star-synergy cards (20 cards)",
+    "action_flip_rate": 0.0,
+    "mean_logit_l1_shift": 0.0,
+    "examples": []
+  },
+  "silent_shiv_suppression_probe": {
+    "state": {
+      "state_id": "silent_shiv_probe",
+      "character": "SILENT",
+      "screen": "CARD_REWARD",
+      "act": 2,
+      "floor": 21,
+      "hp": 54,
+      "max_hp": 70,
+      "gold": 110,
+      "max_energy": 3,
+      "boss": "KAISER_CRAB_BOSS",
+      "deck": [
+        {
+          "card": "STRIKE_SILENT",
+          "count": 4,
+          "upgraded": 0
+        },
+        {
+          "card": "DEFEND_SILENT",
+          "count": 5,
+          "upgraded": 0
+        },
+        {
+          "card": "NEUTRALIZE",
+          "count": 1,
+          "upgraded": 1
+        },
+        {
+          "card": "SURVIVOR",
+          "count": 1,
+          "upgraded": 0
+        },
+        {
+          "card": "BLADE_DANCE",
+          "count": 2,
+          "upgraded": 1
+        },
+        {
+          "card": "CLOAK_AND_DAGGER",
+          "count": 1,
+          "upgraded": 0
+        }
+      ],
+      "relics": [
+        "RING_OF_THE_SNAKE"
+      ],
+      "actions": [
+        {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "ACCURACY",
+          "upgraded": 0
+        },
+        {
+          "index": 1,
+          "type": "PICK_CARD",
+          "card": "BLADE_DANCE",
+          "upgraded": 0
+        },
+        {
+          "index": 2,
+          "type": "PICK_CARD",
+          "card": "ACROBATICS",
+          "upgraded": 0
+        },
+        {
+          "index": 3,
+          "type": "SKIP"
+        }
+      ]
+    },
+    "v22": {
+      "logits": [
+        -0.7516,
+        -0.9366,
+        0.0003,
+        -1.2673
+      ],
+      "probs": [
+        0.2198,
+        0.1827,
+        0.4662,
+        0.1313
+      ],
+      "action": 2,
+      "pwin": 0.0003,
+      "value": -0.1651
+    },
+    "static_scores": [
+      1.875,
+      -0.075,
+      3.125,
+      0.45
+    ],
+    "non_neural_scores": [
+      -0.961,
+      -3.625,
+      3.022,
+      -0.488
+    ]
+  }
+}

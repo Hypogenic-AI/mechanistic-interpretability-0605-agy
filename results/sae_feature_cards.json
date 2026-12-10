@@ -1,0 +1,2624 @@
+[
+  {
+    "feature_id": "silent_L7_pwin_health",
+    "rule_id": "silent_run_health_win_axis",
+    "character": "SILENT",
+    "layer": 7,
+    "top_sae_latents": [
+      580,
+      578,
+      322,
+      971
+    ],
+    "logit_effect_ratio_vs_rand": 2.088,
+    "pwin_effect_ratio_vs_rand": 17.187,
+    "val_action_cosine": 0.5104,
+    "val_pwin_sign_acc": 1.0,
+    "top_activating_examples": [
+      {
+        "screen": "REST",
+        "act": 1,
+        "hp_ratio": 0.39,
+        "deck_size": 17,
+        "v22_action": {
+          "index": 1,
+          "type": "SMITH"
+        },
+        "v22_pwin": 0.897
+      },
+      {
+        "screen": "REST",
+        "act": 1,
+        "hp_ratio": 0.96,
+        "deck_size": 17,
+        "v22_action": {
+          "index": 1,
+          "type": "SMITH"
+        },
+        "v22_pwin": 0.909
+      },
+      {
+        "screen": "SHOP",
+        "act": 1,
+        "hp_ratio": 0.24,
+        "deck_size": 15,
+        "v22_action": {
+          "index": 3,
+          "type": "BUY_CARD",
+          "card": "ACCELERANT",
+          "upgraded": 0,
+          "price": 83
+        },
+        "v22_pwin": 0.849
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 1,
+        "hp_ratio": 0.55,
+        "deck_size": 15,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "SNAKEBITE",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.865
+      },
+      {
+        "screen": "SHOP",
+        "act": 1,
+        "hp_ratio": 0.25,
+        "deck_size": 17,
+        "v22_action": {
+          "index": 4,
+          "type": "REMOVE_CARD",
+          "price": 125
+        },
+        "v22_pwin": 0.889
+      }
+    ],
+    "low_activating_examples": [
+      {
+        "screen": "SHOP",
+        "act": 2,
+        "hp_ratio": 0.96,
+        "deck_size": 24,
+        "v22_action": {
+          "index": 5,
+          "type": "REMOVE_CARD",
+          "price": 150
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 2,
+        "hp_ratio": 0.6,
+        "deck_size": 23,
+        "v22_action": {
+          "index": 5,
+          "type": "UPGRADE_CARD",
+          "card": "POISONED_STAB",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 2,
+        "hp_ratio": 0.9,
+        "deck_size": 23,
+        "v22_action": {
+          "index": 3,
+          "type": "UPGRADE_CARD",
+          "card": "SURVIVOR",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "REST",
+        "act": 2,
+        "hp_ratio": 0.78,
+        "deck_size": 23,
+        "v22_action": {
+          "index": 1,
+          "type": "SMITH"
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 2,
+        "hp_ratio": 0.55,
+        "deck_size": 24,
+        "v22_action": {
+          "index": 2,
+          "type": "UPGRADE_CARD",
+          "card": "FAN_OF_KNIVES",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.0
+      }
+    ]
+  },
+  {
+    "feature_id": "silent_L7_skip_discipline",
+    "rule_id": "silent_draft_skip_discipline",
+    "character": "SILENT",
+    "layer": 7,
+    "top_sae_latents": [
+      749,
+      228,
+      748,
+      739
+    ],
+    "logit_effect_ratio_vs_rand": 5.534,
+    "pwin_effect_ratio_vs_rand": 0.935,
+    "val_action_cosine": 0.4747,
+    "val_pwin_sign_acc": 0.75,
+    "top_activating_examples": [
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.81,
+        "deck_size": 24,
+        "v22_action": {
+          "index": 1,
+          "type": "PICK_CARD",
+          "card": "BUBBLE_BUBBLE",
+          "upgraded": 1
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "SHOP",
+        "act": 2,
+        "hp_ratio": 0.96,
+        "deck_size": 24,
+        "v22_action": {
+          "index": 5,
+          "type": "REMOVE_CARD",
+          "price": 150
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.68,
+        "deck_size": 24,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "CALCULATED_GAMBLE",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.21,
+        "deck_size": 24,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "BACKFLIP",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.62,
+        "deck_size": 24,
+        "v22_action": {
+          "index": 1,
+          "type": "PICK_CARD",
+          "card": "PREDATOR",
+          "upgraded": 1
+        },
+        "v22_pwin": 0.0
+      }
+    ],
+    "low_activating_examples": [
+      {
+        "screen": "REST",
+        "act": 3,
+        "hp_ratio": 0.41,
+        "deck_size": 33,
+        "v22_action": {
+          "index": 0,
+          "type": "HEAL"
+        },
+        "v22_pwin": 0.515
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 3,
+        "hp_ratio": 0.32,
+        "deck_size": 33,
+        "v22_action": {
+          "index": 3,
+          "type": "SKIP"
+        },
+        "v22_pwin": 0.541
+      },
+      {
+        "screen": "REST",
+        "act": 3,
+        "hp_ratio": 0.19,
+        "deck_size": 19,
+        "v22_action": {
+          "index": 0,
+          "type": "HEAL"
+        },
+        "v22_pwin": 0.52
+      },
+      {
+        "screen": "REST",
+        "act": 3,
+        "hp_ratio": 0.24,
+        "deck_size": 32,
+        "v22_action": {
+          "index": 0,
+          "type": "HEAL"
+        },
+        "v22_pwin": 0.267
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 3,
+        "hp_ratio": 0.28,
+        "deck_size": 32,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "PIERCING_WAIL",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.305
+      }
+    ]
+  },
+  {
+    "feature_id": "silent_L5_rest_survival",
+    "rule_id": "silent_campfire_survival_frontier",
+    "character": "SILENT",
+    "layer": 5,
+    "top_sae_latents": [
+      649,
+      34,
+      253,
+      944
+    ],
+    "logit_effect_ratio_vs_rand": 3.246,
+    "pwin_effect_ratio_vs_rand": 1.081,
+    "val_action_cosine": 0.61,
+    "val_pwin_sign_acc": 0.625,
+    "top_activating_examples": [
+      {
+        "screen": "SHOP",
+        "act": 3,
+        "hp_ratio": 0.35,
+        "deck_size": 37,
+        "v22_action": {
+          "index": 0,
+          "type": "BUY_CARD",
+          "card": "MALAISE",
+          "upgraded": 0,
+          "price": 149
+        },
+        "v22_pwin": 0.741
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 3,
+        "hp_ratio": 0.36,
+        "deck_size": 37,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "EXPERTISE",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.807
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 3,
+        "hp_ratio": 0.38,
+        "deck_size": 37,
+        "v22_action": {
+          "index": 0,
+          "type": "UPGRADE_CARD",
+          "card": "BLADE_OF_INK",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.659
+      },
+      {
+        "screen": "REST",
+        "act": 3,
+        "hp_ratio": 0.19,
+        "deck_size": 19,
+        "v22_action": {
+          "index": 0,
+          "type": "HEAL"
+        },
+        "v22_pwin": 0.52
+      },
+      {
+        "screen": "SHOP",
+        "act": 3,
+        "hp_ratio": 0.25,
+        "deck_size": 21,
+        "v22_action": {
+          "index": 5,
+          "type": "BUY_RELIC",
+          "relic": "TOOLBOX",
+          "price": 199
+        },
+        "v22_pwin": 0.657
+      }
+    ],
+    "low_activating_examples": [
+      {
+        "screen": "SHOP",
+        "act": 2,
+        "hp_ratio": 0.96,
+        "deck_size": 24,
+        "v22_action": {
+          "index": 5,
+          "type": "REMOVE_CARD",
+          "price": 150
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "REST",
+        "act": 2,
+        "hp_ratio": 0.92,
+        "deck_size": 24,
+        "v22_action": {
+          "index": 1,
+          "type": "SMITH"
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.81,
+        "deck_size": 24,
+        "v22_action": {
+          "index": 1,
+          "type": "PICK_CARD",
+          "card": "BUBBLE_BUBBLE",
+          "upgraded": 1
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.68,
+        "deck_size": 24,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "CALCULATED_GAMBLE",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.89,
+        "deck_size": 16,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "HAZE",
+          "upgraded": 1
+        },
+        "v22_pwin": 0.0
+      }
+    ]
+  },
+  {
+    "feature_id": "ironclad_L7_pwin_health",
+    "rule_id": "ironclad_run_health_win_axis",
+    "character": "IRONCLAD",
+    "layer": 7,
+    "top_sae_latents": [
+      918,
+      223,
+      234,
+      1008
+    ],
+    "logit_effect_ratio_vs_rand": 1.438,
+    "pwin_effect_ratio_vs_rand": 23.919,
+    "val_action_cosine": 0.6046,
+    "val_pwin_sign_acc": 1.0,
+    "top_activating_examples": [
+      {
+        "screen": "SHOP",
+        "act": 2,
+        "hp_ratio": 0.92,
+        "deck_size": 25,
+        "v22_action": {
+          "index": 2,
+          "type": "BUY_RELIC",
+          "relic": "TOOLBOX",
+          "price": 212
+        },
+        "v22_pwin": 0.876
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 3,
+        "hp_ratio": 0.97,
+        "deck_size": 23,
+        "v22_action": {
+          "index": 1,
+          "type": "UPGRADE_CARD",
+          "card": "DEMON_FORM",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.986
+      },
+      {
+        "screen": "REST",
+        "act": 2,
+        "hp_ratio": 0.66,
+        "deck_size": 25,
+        "v22_action": {
+          "index": 1,
+          "type": "SMITH"
+        },
+        "v22_pwin": 0.861
+      },
+      {
+        "screen": "SHOP",
+        "act": 2,
+        "hp_ratio": 0.66,
+        "deck_size": 25,
+        "v22_action": {
+          "index": 4,
+          "type": "REMOVE_CARD",
+          "price": 150
+        },
+        "v22_pwin": 0.828
+      },
+      {
+        "screen": "SHOP",
+        "act": 3,
+        "hp_ratio": 0.66,
+        "deck_size": 23,
+        "v22_action": {
+          "index": 2,
+          "type": "BUY_CARD",
+          "card": "AGGRESSION",
+          "upgraded": 0,
+          "price": 157
+        },
+        "v22_pwin": 0.987
+      }
+    ],
+    "low_activating_examples": [
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 2,
+        "hp_ratio": 0.49,
+        "deck_size": 25,
+        "v22_action": {
+          "index": 5,
+          "type": "UPGRADE_CARD",
+          "card": "INFLAME",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.001
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 2,
+        "hp_ratio": 0.49,
+        "deck_size": 25,
+        "v22_action": {
+          "index": 4,
+          "type": "UPGRADE_CARD",
+          "card": "BLAZE",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.001
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.76,
+        "deck_size": 25,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "SHRUG_IT_OFF",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.001
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.42,
+        "deck_size": 25,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "SHRUG_IT_OFF",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.001
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.39,
+        "deck_size": 25,
+        "v22_action": {
+          "index": 1,
+          "type": "PICK_CARD",
+          "card": "SHRUG_IT_OFF",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.001
+      }
+    ]
+  },
+  {
+    "feature_id": "ironclad_L7_skip_discipline",
+    "rule_id": "ironclad_draft_skip_discipline",
+    "character": "IRONCLAD",
+    "layer": 7,
+    "top_sae_latents": [
+      38,
+      412,
+      820,
+      98
+    ],
+    "logit_effect_ratio_vs_rand": 5.703,
+    "pwin_effect_ratio_vs_rand": 3.536,
+    "val_action_cosine": 0.6877,
+    "val_pwin_sign_acc": 0.9938,
+    "top_activating_examples": [
+      {
+        "screen": "REST",
+        "act": 1,
+        "hp_ratio": 0.93,
+        "deck_size": 14,
+        "v22_action": {
+          "index": 1,
+          "type": "SMITH"
+        },
+        "v22_pwin": 0.614
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 1,
+        "hp_ratio": 0.94,
+        "deck_size": 14,
+        "v22_action": {
+          "index": 1,
+          "type": "PICK_CARD",
+          "card": "PYRE",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.562
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 1,
+        "hp_ratio": 0.72,
+        "deck_size": 14,
+        "v22_action": {
+          "index": 2,
+          "type": "UPGRADE_CARD",
+          "card": "PRIMAL_FORCE",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.538
+      },
+      {
+        "screen": "REST",
+        "act": 2,
+        "hp_ratio": 0.73,
+        "deck_size": 20,
+        "v22_action": {
+          "index": 1,
+          "type": "SMITH"
+        },
+        "v22_pwin": 0.607
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 1,
+        "hp_ratio": 0.92,
+        "deck_size": 16,
+        "v22_action": {
+          "index": 0,
+          "type": "UPGRADE_CARD",
+          "card": "POMMEL_STRIKE",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.564
+      }
+    ],
+    "low_activating_examples": [
+      {
+        "screen": "REST",
+        "act": 3,
+        "hp_ratio": 0.4,
+        "deck_size": 18,
+        "v22_action": {
+          "index": 0,
+          "type": "HEAL"
+        },
+        "v22_pwin": 0.03
+      },
+      {
+        "screen": "REST",
+        "act": 3,
+        "hp_ratio": 0.44,
+        "deck_size": 19,
+        "v22_action": {
+          "index": 0,
+          "type": "HEAL"
+        },
+        "v22_pwin": 0.005
+      },
+      {
+        "screen": "REST",
+        "act": 3,
+        "hp_ratio": 0.57,
+        "deck_size": 19,
+        "v22_action": {
+          "index": 0,
+          "type": "HEAL"
+        },
+        "v22_pwin": 0.004
+      },
+      {
+        "screen": "REST",
+        "act": 3,
+        "hp_ratio": 0.21,
+        "deck_size": 18,
+        "v22_action": {
+          "index": 0,
+          "type": "HEAL"
+        },
+        "v22_pwin": 0.034
+      },
+      {
+        "screen": "SHOP",
+        "act": 3,
+        "hp_ratio": 0.87,
+        "deck_size": 31,
+        "v22_action": {
+          "index": 2,
+          "type": "BUY_RELIC",
+          "relic": "ORNAMENTAL_FAN",
+          "price": 220
+        },
+        "v22_pwin": 0.014
+      }
+    ]
+  },
+  {
+    "feature_id": "ironclad_L5_rest_survival",
+    "rule_id": "ironclad_campfire_survival_frontier",
+    "character": "IRONCLAD",
+    "layer": 5,
+    "top_sae_latents": [
+      872,
+      191,
+      1019,
+      705
+    ],
+    "logit_effect_ratio_vs_rand": 4.639,
+    "pwin_effect_ratio_vs_rand": 7.593,
+    "val_action_cosine": 0.6095,
+    "val_pwin_sign_acc": 0.9938,
+    "top_activating_examples": [
+      {
+        "screen": "SHOP",
+        "act": 3,
+        "hp_ratio": 0.74,
+        "deck_size": 30,
+        "v22_action": {
+          "index": 3,
+          "type": "BUY_RELIC",
+          "relic": "FAKE_VENERABLE_TEA_SET",
+          "price": 100
+        },
+        "v22_pwin": 0.012
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 3,
+        "hp_ratio": 0.24,
+        "deck_size": 30,
+        "v22_action": {
+          "index": 2,
+          "type": "PICK_CARD",
+          "card": "POMMEL_STRIKE",
+          "upgraded": 1
+        },
+        "v22_pwin": 0.004
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 3,
+        "hp_ratio": 0.71,
+        "deck_size": 30,
+        "v22_action": {
+          "index": 2,
+          "type": "PICK_CARD",
+          "card": "INFERNAL_BLADE",
+          "upgraded": 1
+        },
+        "v22_pwin": 0.005
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 3,
+        "hp_ratio": 0.23,
+        "deck_size": 30,
+        "v22_action": {
+          "index": 2,
+          "type": "PICK_CARD",
+          "card": "BRAND",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.004
+      },
+      {
+        "screen": "REST",
+        "act": 3,
+        "hp_ratio": 0.71,
+        "deck_size": 30,
+        "v22_action": {
+          "index": 0,
+          "type": "HEAL"
+        },
+        "v22_pwin": 0.009
+      }
+    ],
+    "low_activating_examples": [
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 1,
+        "hp_ratio": 0.87,
+        "deck_size": 14,
+        "v22_action": {
+          "index": 3,
+          "type": "UPGRADE_CARD",
+          "card": "BASH",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.767
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 1,
+        "hp_ratio": 0.77,
+        "deck_size": 9,
+        "v22_action": {
+          "index": 0,
+          "type": "UPGRADE_CARD",
+          "card": "AGGRESSION",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.813
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 1,
+        "hp_ratio": 0.96,
+        "deck_size": 16,
+        "v22_action": {
+          "index": 5,
+          "type": "UPGRADE_CARD",
+          "card": "POMMEL_STRIKE",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.742
+      },
+      {
+        "screen": "REST",
+        "act": 1,
+        "hp_ratio": 0.55,
+        "deck_size": 14,
+        "v22_action": {
+          "index": 1,
+          "type": "SMITH"
+        },
+        "v22_pwin": 0.803
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 1,
+        "hp_ratio": 0.54,
+        "deck_size": 14,
+        "v22_action": {
+          "index": 2,
+          "type": "UPGRADE_CARD",
+          "card": "EXPECT_A_FIGHT",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.734
+      }
+    ]
+  },
+  {
+    "feature_id": "defect_L11_pwin_health",
+    "rule_id": "defect_run_health_win_axis",
+    "character": "DEFECT",
+    "layer": 11,
+    "top_sae_latents": [
+      542,
+      984,
+      273,
+      720
+    ],
+    "logit_effect_ratio_vs_rand": 2.535,
+    "pwin_effect_ratio_vs_rand": 27.551,
+    "val_action_cosine": 0.6169,
+    "val_pwin_sign_acc": 1.0,
+    "top_activating_examples": [
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 3,
+        "hp_ratio": 0.93,
+        "deck_size": 28,
+        "v22_action": {
+          "index": 0,
+          "type": "UPGRADE_CARD",
+          "card": "MACHINE_LEARNING",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.989
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 3,
+        "hp_ratio": 0.94,
+        "deck_size": 20,
+        "v22_action": {
+          "index": 2,
+          "type": "PICK_CARD",
+          "card": "SHADOW_SHIELD",
+          "upgraded": 1
+        },
+        "v22_pwin": 0.984
+      },
+      {
+        "screen": "SHOP",
+        "act": 3,
+        "hp_ratio": 0.97,
+        "deck_size": 28,
+        "v22_action": {
+          "index": 2,
+          "type": "BUY_RELIC",
+          "relic": "VEXING_PUZZLEBOX",
+          "price": 285
+        },
+        "v22_pwin": 0.986
+      },
+      {
+        "screen": "REST",
+        "act": 3,
+        "hp_ratio": 0.72,
+        "deck_size": 20,
+        "v22_action": {
+          "index": 0,
+          "type": "HEAL"
+        },
+        "v22_pwin": 0.975
+      },
+      {
+        "screen": "SHOP",
+        "act": 3,
+        "hp_ratio": 0.78,
+        "deck_size": 20,
+        "v22_action": {
+          "index": 0,
+          "type": "BUY_CARD",
+          "card": "SPINNER",
+          "upgraded": 0,
+          "price": 152
+        },
+        "v22_pwin": 0.983
+      }
+    ],
+    "low_activating_examples": [
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.29,
+        "deck_size": 16,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "BEAM_CELL",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.011
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 2,
+        "hp_ratio": 0.52,
+        "deck_size": 16,
+        "v22_action": {
+          "index": 2,
+          "type": "UPGRADE_CARD",
+          "card": "LOOP",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.031
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.2,
+        "deck_size": 16,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "SHATTER",
+          "upgraded": 1
+        },
+        "v22_pwin": 0.016
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 2,
+        "hp_ratio": 0.2,
+        "deck_size": 13,
+        "v22_action": {
+          "index": 3,
+          "type": "UPGRADE_CARD",
+          "card": "MOMENTUM_STRIKE",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.024
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 2,
+        "hp_ratio": 0.31,
+        "deck_size": 14,
+        "v22_action": {
+          "index": 0,
+          "type": "UPGRADE_CARD",
+          "card": "OVERCLOCK",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.038
+      }
+    ]
+  },
+  {
+    "feature_id": "defect_L11_skip_discipline",
+    "rule_id": "defect_draft_skip_discipline",
+    "character": "DEFECT",
+    "layer": 11,
+    "top_sae_latents": [
+      765,
+      438,
+      19,
+      655
+    ],
+    "logit_effect_ratio_vs_rand": 8.803,
+    "pwin_effect_ratio_vs_rand": 4.789,
+    "val_action_cosine": 0.5133,
+    "val_pwin_sign_acc": 1.0,
+    "top_activating_examples": [
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 1,
+        "hp_ratio": 0.94,
+        "deck_size": 17,
+        "v22_action": {
+          "index": 6,
+          "type": "UPGRADE_CARD",
+          "card": "ZAP",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.431
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 2,
+        "hp_ratio": 0.69,
+        "deck_size": 19,
+        "v22_action": {
+          "index": 5,
+          "type": "UPGRADE_CARD",
+          "card": "ZAP",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.119
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 2,
+        "hp_ratio": 0.82,
+        "deck_size": 13,
+        "v22_action": {
+          "index": 6,
+          "type": "UPGRADE_CARD",
+          "card": "THUNDER",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.151
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 2,
+        "hp_ratio": 0.76,
+        "deck_size": 20,
+        "v22_action": {
+          "index": 2,
+          "type": "UPGRADE_CARD",
+          "card": "FTL",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.288
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 2,
+        "hp_ratio": 0.84,
+        "deck_size": 12,
+        "v22_action": {
+          "index": 2,
+          "type": "UPGRADE_CARD",
+          "card": "ZAP",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.318
+      }
+    ],
+    "low_activating_examples": [
+      {
+        "screen": "REST",
+        "act": 1,
+        "hp_ratio": 0.64,
+        "deck_size": 13,
+        "v22_action": {
+          "index": 1,
+          "type": "SMITH"
+        },
+        "v22_pwin": 0.965
+      },
+      {
+        "screen": "REST",
+        "act": 1,
+        "hp_ratio": 0.36,
+        "deck_size": 11,
+        "v22_action": {
+          "index": 0,
+          "type": "HEAL"
+        },
+        "v22_pwin": 0.837
+      },
+      {
+        "screen": "REST",
+        "act": 1,
+        "hp_ratio": 0.72,
+        "deck_size": 14,
+        "v22_action": {
+          "index": 0,
+          "type": "HEAL"
+        },
+        "v22_pwin": 0.888
+      },
+      {
+        "screen": "REST",
+        "act": 1,
+        "hp_ratio": 0.28,
+        "deck_size": 11,
+        "v22_action": {
+          "index": 0,
+          "type": "HEAL"
+        },
+        "v22_pwin": 0.811
+      },
+      {
+        "screen": "REST",
+        "act": 1,
+        "hp_ratio": 0.55,
+        "deck_size": 14,
+        "v22_action": {
+          "index": 0,
+          "type": "HEAL"
+        },
+        "v22_pwin": 0.904
+      }
+    ]
+  },
+  {
+    "feature_id": "defect_L8_rest_survival",
+    "rule_id": "defect_campfire_survival_frontier",
+    "character": "DEFECT",
+    "layer": 8,
+    "top_sae_latents": [
+      348,
+      72,
+      899,
+      670
+    ],
+    "logit_effect_ratio_vs_rand": 5.329,
+    "pwin_effect_ratio_vs_rand": 2.299,
+    "val_action_cosine": 0.4926,
+    "val_pwin_sign_acc": 0.975,
+    "top_activating_examples": [
+      {
+        "screen": "REST",
+        "act": 3,
+        "hp_ratio": 0.25,
+        "deck_size": 20,
+        "v22_action": {
+          "index": 0,
+          "type": "HEAL"
+        },
+        "v22_pwin": 0.304
+      },
+      {
+        "screen": "SHOP",
+        "act": 3,
+        "hp_ratio": 0.15,
+        "deck_size": 18,
+        "v22_action": {
+          "index": 2,
+          "type": "BUY_CARD",
+          "card": "HOLOGRAM",
+          "upgraded": 0,
+          "price": 51
+        },
+        "v22_pwin": 0.64
+      },
+      {
+        "screen": "REST",
+        "act": 3,
+        "hp_ratio": 0.2,
+        "deck_size": 22,
+        "v22_action": {
+          "index": 0,
+          "type": "HEAL"
+        },
+        "v22_pwin": 0.624
+      },
+      {
+        "screen": "SHOP",
+        "act": 3,
+        "hp_ratio": 0.24,
+        "deck_size": 25,
+        "v22_action": {
+          "index": 2,
+          "type": "BUY_RELIC",
+          "relic": "CANDELABRA",
+          "price": 222
+        },
+        "v22_pwin": 0.774
+      },
+      {
+        "screen": "REST",
+        "act": 3,
+        "hp_ratio": 0.37,
+        "deck_size": 18,
+        "v22_action": {
+          "index": 0,
+          "type": "HEAL"
+        },
+        "v22_pwin": 0.314
+      }
+    ],
+    "low_activating_examples": [
+      {
+        "screen": "CARD_REWARD",
+        "act": 1,
+        "hp_ratio": 0.97,
+        "deck_size": 15,
+        "v22_action": {
+          "index": 2,
+          "type": "PICK_CARD",
+          "card": "COMPILE_DRIVER",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.671
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 1,
+        "hp_ratio": 0.91,
+        "deck_size": 15,
+        "v22_action": {
+          "index": 1,
+          "type": "UPGRADE_CARD",
+          "card": "GO_FOR_THE_EYES",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.694
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 1,
+        "hp_ratio": 0.91,
+        "deck_size": 15,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "COLD_SNAP",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.735
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 1,
+        "hp_ratio": 0.89,
+        "deck_size": 15,
+        "v22_action": {
+          "index": 2,
+          "type": "PICK_CARD",
+          "card": "CHARGE_BATTERY",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.741
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 1,
+        "hp_ratio": 0.96,
+        "deck_size": 14,
+        "v22_action": {
+          "index": 2,
+          "type": "PICK_CARD",
+          "card": "BARRAGE",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.567
+      }
+    ]
+  },
+  {
+    "feature_id": "regent_L7_pwin_health",
+    "rule_id": "regent_run_health_win_axis",
+    "character": "REGENT",
+    "layer": 7,
+    "top_sae_latents": [
+      279,
+      355,
+      35,
+      318
+    ],
+    "logit_effect_ratio_vs_rand": 1.665,
+    "pwin_effect_ratio_vs_rand": 24.897,
+    "val_action_cosine": 0.5214,
+    "val_pwin_sign_acc": 1.0,
+    "top_activating_examples": [
+      {
+        "screen": "SHOP",
+        "act": 1,
+        "hp_ratio": 0.79,
+        "deck_size": 17,
+        "v22_action": {
+          "index": 2,
+          "type": "BUY_CARD",
+          "card": "BOMBARDMENT",
+          "upgraded": 0,
+          "price": 152
+        },
+        "v22_pwin": 0.949
+      },
+      {
+        "screen": "SHOP",
+        "act": 1,
+        "hp_ratio": 0.84,
+        "deck_size": 17,
+        "v22_action": {
+          "index": 2,
+          "type": "BUY_CARD",
+          "card": "KNOW_THY_PLACE",
+          "upgraded": 0,
+          "price": 44
+        },
+        "v22_pwin": 0.948
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 3,
+        "hp_ratio": 0.89,
+        "deck_size": 26,
+        "v22_action": {
+          "index": 1,
+          "type": "UPGRADE_CARD",
+          "card": "ARSENAL",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.992
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 1,
+        "hp_ratio": 0.96,
+        "deck_size": 12,
+        "v22_action": {
+          "index": 1,
+          "type": "PICK_CARD",
+          "card": "TYRANNY",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.942
+      },
+      {
+        "screen": "REST",
+        "act": 3,
+        "hp_ratio": 0.78,
+        "deck_size": 27,
+        "v22_action": {
+          "index": 1,
+          "type": "SMITH"
+        },
+        "v22_pwin": 0.995
+      }
+    ],
+    "low_activating_examples": [
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.18,
+        "deck_size": 21,
+        "v22_action": {
+          "index": 3,
+          "type": "SKIP"
+        },
+        "v22_pwin": 0.005
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 2,
+        "hp_ratio": 0.27,
+        "deck_size": 21,
+        "v22_action": {
+          "index": 2,
+          "type": "UPGRADE_CARD",
+          "card": "FALLING_STAR",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.006
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.2,
+        "deck_size": 21,
+        "v22_action": {
+          "index": 2,
+          "type": "PICK_CARD",
+          "card": "GATHER_LIGHT",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.007
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 2,
+        "hp_ratio": 0.2,
+        "deck_size": 21,
+        "v22_action": {
+          "index": 3,
+          "type": "UPGRADE_CARD",
+          "card": "FALLING_STAR",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.008
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.21,
+        "deck_size": 20,
+        "v22_action": {
+          "index": 2,
+          "type": "PICK_CARD",
+          "card": "PATTER",
+          "upgraded": 1
+        },
+        "v22_pwin": 0.01
+      }
+    ]
+  },
+  {
+    "feature_id": "regent_L7_skip_discipline",
+    "rule_id": "regent_draft_skip_discipline",
+    "character": "REGENT",
+    "layer": 7,
+    "top_sae_latents": [
+      563,
+      300,
+      743,
+      402
+    ],
+    "logit_effect_ratio_vs_rand": 4.689,
+    "pwin_effect_ratio_vs_rand": 1.051,
+    "val_action_cosine": 0.609,
+    "val_pwin_sign_acc": 0.6937,
+    "top_activating_examples": [
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.26,
+        "deck_size": 23,
+        "v22_action": {
+          "index": 3,
+          "type": "SKIP"
+        },
+        "v22_pwin": 0.419
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.47,
+        "deck_size": 16,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "MAKE_IT_SO",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.56
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.61,
+        "deck_size": 16,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "LUNAR_BLAST",
+          "upgraded": 1
+        },
+        "v22_pwin": 0.652
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.16,
+        "deck_size": 16,
+        "v22_action": {
+          "index": 2,
+          "type": "PICK_CARD",
+          "card": "MAKE_IT_SO",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.468
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 2,
+        "hp_ratio": 0.49,
+        "deck_size": 16,
+        "v22_action": {
+          "index": 3,
+          "type": "UPGRADE_CARD",
+          "card": "FALLING_STAR",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.588
+      }
+    ],
+    "low_activating_examples": [
+      {
+        "screen": "SHOP",
+        "act": 3,
+        "hp_ratio": 0.45,
+        "deck_size": 16,
+        "v22_action": {
+          "index": 1,
+          "type": "BUY_CARD",
+          "card": "BOMBARDMENT",
+          "upgraded": 0,
+          "price": 144
+        },
+        "v22_pwin": 0.764
+      },
+      {
+        "screen": "SHOP",
+        "act": 3,
+        "hp_ratio": 0.27,
+        "deck_size": 16,
+        "v22_action": {
+          "index": 1,
+          "type": "BUY_CARD",
+          "card": "GENESIS",
+          "upgraded": 0,
+          "price": 156
+        },
+        "v22_pwin": 0.458
+      },
+      {
+        "screen": "SHOP",
+        "act": 3,
+        "hp_ratio": 0.97,
+        "deck_size": 25,
+        "v22_action": {
+          "index": 1,
+          "type": "BUY_CARD",
+          "card": "BUNDLE_OF_JOY",
+          "upgraded": 0,
+          "price": 147
+        },
+        "v22_pwin": 0.992
+      },
+      {
+        "screen": "SHOP",
+        "act": 3,
+        "hp_ratio": 0.62,
+        "deck_size": 28,
+        "v22_action": {
+          "index": 5,
+          "type": "BUY_RELIC",
+          "relic": "CLOAK_CLASP",
+          "price": 279
+        },
+        "v22_pwin": 0.995
+      },
+      {
+        "screen": "SHOP",
+        "act": 3,
+        "hp_ratio": 0.92,
+        "deck_size": 29,
+        "v22_action": {
+          "index": 3,
+          "type": "BUY_RELIC",
+          "relic": "ODDLY_SMOOTH_STONE",
+          "price": 168
+        },
+        "v22_pwin": 0.982
+      }
+    ]
+  },
+  {
+    "feature_id": "regent_L5_rest_survival",
+    "rule_id": "regent_campfire_survival_frontier",
+    "character": "REGENT",
+    "layer": 5,
+    "top_sae_latents": [
+      665,
+      324,
+      922,
+      161
+    ],
+    "logit_effect_ratio_vs_rand": 6.358,
+    "pwin_effect_ratio_vs_rand": 5.969,
+    "val_action_cosine": 0.5289,
+    "val_pwin_sign_acc": 1.0,
+    "top_activating_examples": [
+      {
+        "screen": "SHOP",
+        "act": 3,
+        "hp_ratio": 0.21,
+        "deck_size": 16,
+        "v22_action": {
+          "index": 3,
+          "type": "BUY_RELIC",
+          "relic": "VENERABLE_TEA_SET",
+          "price": 171
+        },
+        "v22_pwin": 0.123
+      },
+      {
+        "screen": "SHOP",
+        "act": 3,
+        "hp_ratio": 0.19,
+        "deck_size": 18,
+        "v22_action": {
+          "index": 2,
+          "type": "BUY_CARD",
+          "card": "MANIFEST_AUTHORITY",
+          "upgraded": 0,
+          "price": 89
+        },
+        "v22_pwin": 0.211
+      },
+      {
+        "screen": "REST",
+        "act": 3,
+        "hp_ratio": 0.24,
+        "deck_size": 22,
+        "v22_action": {
+          "index": 0,
+          "type": "HEAL"
+        },
+        "v22_pwin": 0.021
+      },
+      {
+        "screen": "REST",
+        "act": 3,
+        "hp_ratio": 0.29,
+        "deck_size": 24,
+        "v22_action": {
+          "index": 0,
+          "type": "HEAL"
+        },
+        "v22_pwin": 0.289
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 3,
+        "hp_ratio": 0.16,
+        "deck_size": 18,
+        "v22_action": {
+          "index": 3,
+          "type": "UPGRADE_CARD",
+          "card": "SOLAR_STRIKE",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.104
+      }
+    ],
+    "low_activating_examples": [
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 1,
+        "hp_ratio": 0.93,
+        "deck_size": 16,
+        "v22_action": {
+          "index": 0,
+          "type": "UPGRADE_CARD",
+          "card": "FALLING_STAR",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.818
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 1,
+        "hp_ratio": 0.91,
+        "deck_size": 16,
+        "v22_action": {
+          "index": 4,
+          "type": "UPGRADE_CARD",
+          "card": "SHINING_STRIKE",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.819
+      },
+      {
+        "screen": "SHOP",
+        "act": 1,
+        "hp_ratio": 0.97,
+        "deck_size": 16,
+        "v22_action": {
+          "index": 0,
+          "type": "BUY_CARD",
+          "card": "BOMBARDMENT",
+          "upgraded": 0,
+          "price": 161
+        },
+        "v22_pwin": 0.876
+      },
+      {
+        "screen": "REST",
+        "act": 1,
+        "hp_ratio": 0.92,
+        "deck_size": 16,
+        "v22_action": {
+          "index": 1,
+          "type": "SMITH"
+        },
+        "v22_pwin": 0.819
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 1,
+        "hp_ratio": 0.79,
+        "deck_size": 16,
+        "v22_action": {
+          "index": 4,
+          "type": "UPGRADE_CARD",
+          "card": "TYRANNY",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.834
+      }
+    ]
+  },
+  {
+    "feature_id": "necrobinder_L7_pwin_health",
+    "rule_id": "necrobinder_run_health_win_axis",
+    "character": "NECROBINDER",
+    "layer": 7,
+    "top_sae_latents": [
+      700,
+      1016,
+      352,
+      274
+    ],
+    "logit_effect_ratio_vs_rand": 2.699,
+    "pwin_effect_ratio_vs_rand": 26.014,
+    "val_action_cosine": 0.551,
+    "val_pwin_sign_acc": 1.0,
+    "top_activating_examples": [
+      {
+        "screen": "CARD_REWARD",
+        "act": 3,
+        "hp_ratio": 0.93,
+        "deck_size": 21,
+        "v22_action": {
+          "index": 1,
+          "type": "PICK_CARD",
+          "card": "SEVERANCE",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.986
+      },
+      {
+        "screen": "REST",
+        "act": 3,
+        "hp_ratio": 0.81,
+        "deck_size": 21,
+        "v22_action": {
+          "index": 1,
+          "type": "SMITH"
+        },
+        "v22_pwin": 0.984
+      },
+      {
+        "screen": "REST",
+        "act": 3,
+        "hp_ratio": 0.74,
+        "deck_size": 21,
+        "v22_action": {
+          "index": 1,
+          "type": "SMITH"
+        },
+        "v22_pwin": 0.986
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 3,
+        "hp_ratio": 0.73,
+        "deck_size": 21,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "DREDGE",
+          "upgraded": 1
+        },
+        "v22_pwin": 0.988
+      },
+      {
+        "screen": "SHOP",
+        "act": 3,
+        "hp_ratio": 0.76,
+        "deck_size": 21,
+        "v22_action": {
+          "index": 2,
+          "type": "BUY_RELIC",
+          "relic": "POTION_BELT",
+          "price": 182
+        },
+        "v22_pwin": 0.989
+      }
+    ],
+    "low_activating_examples": [
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.26,
+        "deck_size": 19,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "SCULPTING_STRIKE",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 2,
+        "hp_ratio": 0.17,
+        "deck_size": 19,
+        "v22_action": {
+          "index": 0,
+          "type": "UPGRADE_CARD",
+          "card": "SIC_EM",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.16,
+        "deck_size": 14,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "POKE",
+          "upgraded": 1
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.21,
+        "deck_size": 18,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "FLATTEN",
+          "upgraded": 1
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.36,
+        "deck_size": 18,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "UNDEATH",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.0
+      }
+    ]
+  },
+  {
+    "feature_id": "necrobinder_L7_skip_discipline",
+    "rule_id": "necrobinder_draft_skip_discipline",
+    "character": "NECROBINDER",
+    "layer": 7,
+    "top_sae_latents": [
+      186,
+      892,
+      698,
+      51
+    ],
+    "logit_effect_ratio_vs_rand": 7.586,
+    "pwin_effect_ratio_vs_rand": 1.368,
+    "val_action_cosine": 0.5981,
+    "val_pwin_sign_acc": 0.8125,
+    "top_activating_examples": [
+      {
+        "screen": "SHOP",
+        "act": 3,
+        "hp_ratio": 0.25,
+        "deck_size": 24,
+        "v22_action": {
+          "index": 1,
+          "type": "BUY_CARD",
+          "card": "FRIENDSHIP",
+          "upgraded": 0,
+          "price": 93
+        },
+        "v22_pwin": 0.001
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 3,
+        "hp_ratio": 0.25,
+        "deck_size": 24,
+        "v22_action": {
+          "index": 2,
+          "type": "UPGRADE_CARD",
+          "card": "DRAIN_POWER",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.001
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 3,
+        "hp_ratio": 0.35,
+        "deck_size": 24,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "BLIGHT_STRIKE",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.001
+      },
+      {
+        "screen": "REST",
+        "act": 3,
+        "hp_ratio": 0.25,
+        "deck_size": 26,
+        "v22_action": {
+          "index": 0,
+          "type": "HEAL"
+        },
+        "v22_pwin": 0.001
+      },
+      {
+        "screen": "SHOP",
+        "act": 3,
+        "hp_ratio": 0.37,
+        "deck_size": 24,
+        "v22_action": {
+          "index": 2,
+          "type": "BUY_RELIC",
+          "relic": "ICE_CREAM",
+          "price": 281
+        },
+        "v22_pwin": 0.001
+      }
+    ],
+    "low_activating_examples": [
+      {
+        "screen": "CARD_REWARD",
+        "act": 1,
+        "hp_ratio": 0.88,
+        "deck_size": 14,
+        "v22_action": {
+          "index": 1,
+          "type": "PICK_CARD",
+          "card": "HANG",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.081
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 1,
+        "hp_ratio": 0.98,
+        "deck_size": 13,
+        "v22_action": {
+          "index": 2,
+          "type": "PICK_CARD",
+          "card": "ENFEEBLING_TOUCH",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.41
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 1,
+        "hp_ratio": 0.82,
+        "deck_size": 13,
+        "v22_action": {
+          "index": 1,
+          "type": "PICK_CARD",
+          "card": "DEFY",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.376
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 1,
+        "hp_ratio": 0.75,
+        "deck_size": 11,
+        "v22_action": {
+          "index": 1,
+          "type": "PICK_CARD",
+          "card": "REAP",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.259
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 1,
+        "hp_ratio": 0.81,
+        "deck_size": 11,
+        "v22_action": {
+          "index": 1,
+          "type": "PICK_CARD",
+          "card": "REAVE",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.208
+      }
+    ]
+  },
+  {
+    "feature_id": "necrobinder_L5_rest_survival",
+    "rule_id": "necrobinder_campfire_survival_frontier",
+    "character": "NECROBINDER",
+    "layer": 5,
+    "top_sae_latents": [
+      1023,
+      99,
+      916,
+      1000
+    ],
+    "logit_effect_ratio_vs_rand": 3.955,
+    "pwin_effect_ratio_vs_rand": 5.494,
+    "val_action_cosine": 0.6009,
+    "val_pwin_sign_acc": 1.0,
+    "top_activating_examples": [
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.21,
+        "deck_size": 18,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "FLATTEN",
+          "upgraded": 1
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.36,
+        "deck_size": 18,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "UNDEATH",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 2,
+        "hp_ratio": 0.15,
+        "deck_size": 18,
+        "v22_action": {
+          "index": 0,
+          "type": "UPGRADE_CARD",
+          "card": "SIC_EM",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 3,
+        "hp_ratio": 0.19,
+        "deck_size": 21,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "HANG",
+          "upgraded": 1
+        },
+        "v22_pwin": 0.001
+      },
+      {
+        "screen": "SHOP",
+        "act": 2,
+        "hp_ratio": 0.22,
+        "deck_size": 18,
+        "v22_action": {
+          "index": 3,
+          "type": "REMOVE_CARD",
+          "price": 100
+        },
+        "v22_pwin": 0.001
+      }
+    ],
+    "low_activating_examples": [
+      {
+        "screen": "SHOP",
+        "act": 1,
+        "hp_ratio": 0.9,
+        "deck_size": 13,
+        "v22_action": {
+          "index": 2,
+          "type": "BUY_CARD",
+          "card": "PARSE",
+          "upgraded": 0,
+          "price": 68
+        },
+        "v22_pwin": 0.742
+      },
+      {
+        "screen": "REST",
+        "act": 1,
+        "hp_ratio": 0.72,
+        "deck_size": 13,
+        "v22_action": {
+          "index": 1,
+          "type": "SMITH"
+        },
+        "v22_pwin": 0.75
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 1,
+        "hp_ratio": 0.61,
+        "deck_size": 13,
+        "v22_action": {
+          "index": 1,
+          "type": "UPGRADE_CARD",
+          "card": "BODYGUARD",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.748
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 1,
+        "hp_ratio": 0.73,
+        "deck_size": 14,
+        "v22_action": {
+          "index": 0,
+          "type": "UPGRADE_CARD",
+          "card": "BODYGUARD",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.758
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 1,
+        "hp_ratio": 0.78,
+        "deck_size": 13,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "ENFEEBLING_TOUCH",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.749
+      }
+    ]
+  },
+  {
+    "feature_id": "fool_L7_pwin_health",
+    "rule_id": "fool_run_health_win_axis",
+    "character": "FOOL",
+    "layer": 7,
+    "top_sae_latents": [
+      526,
+      710,
+      327,
+      800
+    ],
+    "logit_effect_ratio_vs_rand": 5.246,
+    "pwin_effect_ratio_vs_rand": 16.133,
+    "val_action_cosine": 0.2754,
+    "val_pwin_sign_acc": 1.0,
+    "top_activating_examples": [
+      {
+        "screen": "SHOP",
+        "act": 3,
+        "hp_ratio": 0.64,
+        "deck_size": 18,
+        "v22_action": {
+          "index": 3,
+          "type": "BUY_CARD",
+          "card": "CHO_LIMBS",
+          "upgraded": 0,
+          "price": 78
+        },
+        "v22_pwin": 0.989
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 1,
+        "hp_ratio": 0.66,
+        "deck_size": 15,
+        "v22_action": {
+          "index": 3,
+          "type": "UPGRADE_CARD",
+          "card": "HIDDEN_ROOTS",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.785
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 3,
+        "hp_ratio": 0.53,
+        "deck_size": 18,
+        "v22_action": {
+          "index": 0,
+          "type": "UPGRADE_CARD",
+          "card": "MYTHIC_FORM",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.963
+      },
+      {
+        "screen": "REST",
+        "act": 1,
+        "hp_ratio": 0.76,
+        "deck_size": 15,
+        "v22_action": {
+          "index": 1,
+          "type": "SMITH"
+        },
+        "v22_pwin": 0.721
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 3,
+        "hp_ratio": 0.68,
+        "deck_size": 18,
+        "v22_action": {
+          "index": 3,
+          "type": "SKIP"
+        },
+        "v22_pwin": 0.98
+      }
+    ],
+    "low_activating_examples": [
+      {
+        "screen": "SHOP",
+        "act": 3,
+        "hp_ratio": 0.96,
+        "deck_size": 21,
+        "v22_action": {
+          "index": 0,
+          "type": "BUY_CARD",
+          "card": "CHO_KI",
+          "upgraded": 0,
+          "price": 72
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.96,
+        "deck_size": 18,
+        "v22_action": {
+          "index": 2,
+          "type": "PICK_CARD",
+          "card": "WAH_CHO_KI",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "REST",
+        "act": 2,
+        "hp_ratio": 0.86,
+        "deck_size": 18,
+        "v22_action": {
+          "index": 1,
+          "type": "SMITH"
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "REST",
+        "act": 2,
+        "hp_ratio": 0.94,
+        "deck_size": 19,
+        "v22_action": {
+          "index": 1,
+          "type": "SMITH"
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "SHOP",
+        "act": 2,
+        "hp_ratio": 0.86,
+        "deck_size": 17,
+        "v22_action": {
+          "index": 3,
+          "type": "REMOVE_CARD",
+          "price": 100
+        },
+        "v22_pwin": 0.0
+      }
+    ]
+  },
+  {
+    "feature_id": "fool_L7_skip_discipline",
+    "rule_id": "fool_draft_skip_discipline",
+    "character": "FOOL",
+    "layer": 7,
+    "top_sae_latents": [
+      327,
+      526,
+      445,
+      229
+    ],
+    "logit_effect_ratio_vs_rand": 10.812,
+    "pwin_effect_ratio_vs_rand": 3.741,
+    "val_action_cosine": 0.4835,
+    "val_pwin_sign_acc": 0.9313,
+    "top_activating_examples": [
+      {
+        "screen": "SHOP",
+        "act": 3,
+        "hp_ratio": 0.96,
+        "deck_size": 21,
+        "v22_action": {
+          "index": 0,
+          "type": "BUY_CARD",
+          "card": "CHO_KI",
+          "upgraded": 0,
+          "price": 72
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.4,
+        "deck_size": 14,
+        "v22_action": {
+          "index": 2,
+          "type": "PICK_CARD",
+          "card": "RAIN_SHOT",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.19,
+        "deck_size": 18,
+        "v22_action": {
+          "index": 3,
+          "type": "SKIP"
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 2,
+        "hp_ratio": 0.16,
+        "deck_size": 19,
+        "v22_action": {
+          "index": 1,
+          "type": "UPGRADE_CARD",
+          "card": "STRIKE_FOOL",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.25,
+        "deck_size": 17,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "WAH_KI",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.0
+      }
+    ],
+    "low_activating_examples": [
+      {
+        "screen": "REST",
+        "act": 2,
+        "hp_ratio": 0.38,
+        "deck_size": 22,
+        "v22_action": {
+          "index": 0,
+          "type": "HEAL"
+        },
+        "v22_pwin": 0.386
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.45,
+        "deck_size": 22,
+        "v22_action": {
+          "index": 2,
+          "type": "PICK_CARD",
+          "card": "MYTHIC_FORM",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.407
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 2,
+        "hp_ratio": 0.34,
+        "deck_size": 22,
+        "v22_action": {
+          "index": 1,
+          "type": "UPGRADE_CARD",
+          "card": "FOOLISH_SHOT",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.342
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 1,
+        "hp_ratio": 0.76,
+        "deck_size": 13,
+        "v22_action": {
+          "index": 2,
+          "type": "PICK_CARD",
+          "card": "BOUNCE",
+          "upgraded": 1
+        },
+        "v22_pwin": 0.4
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 1,
+        "hp_ratio": 0.78,
+        "deck_size": 15,
+        "v22_action": {
+          "index": 0,
+          "type": "UPGRADE_CARD",
+          "card": "FOOLISH_SHOT",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.181
+      }
+    ]
+  },
+  {
+    "feature_id": "fool_L5_rest_survival",
+    "rule_id": "fool_campfire_survival_frontier",
+    "character": "FOOL",
+    "layer": 5,
+    "top_sae_latents": [
+      50,
+      859,
+      716,
+      805
+    ],
+    "logit_effect_ratio_vs_rand": 8.133,
+    "pwin_effect_ratio_vs_rand": 2.566,
+    "val_action_cosine": 0.5255,
+    "val_pwin_sign_acc": 0.8688,
+    "top_activating_examples": [
+      {
+        "screen": "SHOP",
+        "act": 1,
+        "hp_ratio": 0.19,
+        "deck_size": 15,
+        "v22_action": {
+          "index": 0,
+          "type": "BUY_CARD",
+          "card": "MYTHIC_FORM",
+          "upgraded": 0,
+          "price": 151
+        },
+        "v22_pwin": 0.651
+      },
+      {
+        "screen": "SHOP",
+        "act": 1,
+        "hp_ratio": 0.29,
+        "deck_size": 13,
+        "v22_action": {
+          "index": 5,
+          "type": "REMOVE_CARD",
+          "price": 75
+        },
+        "v22_pwin": 0.317
+      },
+      {
+        "screen": "SHOP",
+        "act": 1,
+        "hp_ratio": 0.23,
+        "deck_size": 15,
+        "v22_action": {
+          "index": 4,
+          "type": "REMOVE_CARD",
+          "price": 125
+        },
+        "v22_pwin": 0.64
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 1,
+        "hp_ratio": 0.36,
+        "deck_size": 13,
+        "v22_action": {
+          "index": 3,
+          "type": "UPGRADE_CARD",
+          "card": "WAH_CHO",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.343
+      },
+      {
+        "screen": "SHOP",
+        "act": 1,
+        "hp_ratio": 0.2,
+        "deck_size": 15,
+        "v22_action": {
+          "index": 4,
+          "type": "REMOVE_CARD",
+          "price": 75
+        },
+        "v22_pwin": 0.616
+      }
+    ],
+    "low_activating_examples": [
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.74,
+        "deck_size": 20,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "SORROWFUL_STRIKE",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.8,
+        "deck_size": 20,
+        "v22_action": {
+          "index": 2,
+          "type": "PICK_CARD",
+          "card": "EXPLOSIVE_ARROWS",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.21,
+        "deck_size": 17,
+        "v22_action": {
+          "index": 2,
+          "type": "PICK_CARD",
+          "card": "EPIC_RETRIEVAL",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "CARD_REWARD",
+        "act": 2,
+        "hp_ratio": 0.95,
+        "deck_size": 13,
+        "v22_action": {
+          "index": 0,
+          "type": "PICK_CARD",
+          "card": "PUNCH_OF_JOY",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.0
+      },
+      {
+        "screen": "DECK_UPGRADE",
+        "act": 2,
+        "hp_ratio": 0.27,
+        "deck_size": 17,
+        "v22_action": {
+          "index": 2,
+          "type": "UPGRADE_CARD",
+          "card": "WAH_TOUCH",
+          "upgraded": 0
+        },
+        "v22_pwin": 0.0
+      }
+    ]
+  }
+]

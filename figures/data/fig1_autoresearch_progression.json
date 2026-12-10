@@ -1,0 +1,78 @@
+{
+  "iterations": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "ci_top1_acc_pct": [
+    26.540000000000003,
+    61.44,
+    64.48,
+    64.82,
+    64.82
+  ],
+  "overall_top1_acc_pct": [
+    47.25,
+    65.19,
+    68.99,
+    69.85,
+    69.85
+  ],
+  "ci_kl_nats": [
+    1.0848,
+    0.662,
+    0.5769,
+    0.5722,
+    0.572
+  ],
+  "overall_kl_nats": [
+    0.821,
+    0.5363,
+    0.4563,
+    0.4479,
+    0.4466
+  ],
+  "baselines_ci": {
+    "static_heuristic": {
+      "n": 2072,
+      "top1_acc": 0.0,
+      "kl": 1.5372,
+      "pwin_r2": -1.0572
+    },
+    "unconditional_prior": {
+      "n": 2072,
+      "top1_acc": 0.5854,
+      "kl": 0.7492,
+      "pwin_r2": -0.0052
+    },
+    "handcrafted_additive_pr20": {
+      "n": 2072,
+      "top1_acc": 0.3069,
+      "kl": 1.1977,
+      "pwin_r2": -0.0052
+    }
+  },
+  "baselines_overall": {
+    "static_heuristic": {
+      "n": 4298,
+      "top1_acc": 0.4286,
+      "kl": 0.9932,
+      "pwin_r2": -1.1596
+    },
+    "unconditional_prior": {
+      "n": 4298,
+      "top1_acc": 0.6205,
+      "kl": 0.595,
+      "pwin_r2": -0.0
+    },
+    "handcrafted_additive_pr20": {
+      "n": 4298,
+      "top1_acc": 0.4765,
+      "kl": 0.8652,
+      "pwin_r2": -0.0
+    },
+    "pca32_pwin_r2_mean": 0.914
+  }
+}

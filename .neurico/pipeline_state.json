@@ -1,0 +1,247 @@
+{
+  "created_at": "2026-12-10T19:34:13.657136Z",
+  "stages": {
+    "resource_finder": {
+      "status": "completed",
+      "started_at": "2026-12-10T19:34:14.635089Z",
+      "completed_at": "2026-12-10T19:55:09.615571Z",
+      "success": true,
+      "outputs": {
+        "literature_review": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/mechanistic-interpretability-0605-agy/literature_review.md",
+        "resources_catalog": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/mechanistic-interpretability-0605-agy/resources.md",
+        "papers_dir": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/mechanistic-interpretability-0605-agy/papers",
+        "datasets_dir": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/mechanistic-interpretability-0605-agy/datasets",
+        "code_dir": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/mechanistic-interpretability-0605-agy/code"
+      },
+      "expected_outputs": [
+        "literature_review.md",
+        "resources.md"
+      ],
+      "next_steps": [
+        "Review the literature and resource catalog before running experiments."
+      ],
+      "workspace_check": {
+        "root": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/mechanistic-interpretability-0605-agy",
+        "exists": true,
+        "is_directory": true,
+        "healthy": true
+      },
+      "workspace_check_at_completion": {
+        "root": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/mechanistic-interpretability-0605-agy",
+        "exists": true,
+        "is_directory": true,
+        "healthy": true
+      },
+      "output_validation": {
+        "valid": true,
+        "expected": [
+          "literature_review.md",
+          "resources.md"
+        ],
+        "present": [
+          "literature_review.md",
+          "resources.md"
+        ],
+        "missing": [],
+        "outside_workspace": []
+      }
+    },
+    "rule_maker": {
+      "status": "completed",
+      "started_at": "2026-12-10T19:55:10.425271Z",
+      "completed_at": "2026-12-10T20:11:56.647723Z",
+      "success": true,
+      "outputs": {
+        "eval_script": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/mechanistic-interpretability-0605-agy/scoring/eval.py",
+        "targets": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/mechanistic-interpretability-0605-agy/scoring/targets.json",
+        "interface": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/mechanistic-interpretability-0605-agy/scoring/interface.md",
+        "rationale_log": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/mechanistic-interpretability-0605-agy/scoring/rule_maker_log.md"
+      },
+      "expected_outputs": [
+        "scoring/interface.md",
+        "scoring/eval.py",
+        "scoring/targets.json",
+        "scoring/rule_maker_log.md"
+      ],
+      "next_steps": [],
+      "workspace_check": {
+        "root": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/mechanistic-interpretability-0605-agy",
+        "exists": true,
+        "is_directory": true,
+        "healthy": true
+      },
+      "workspace_check_at_completion": {
+        "root": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/mechanistic-interpretability-0605-agy",
+        "exists": true,
+        "is_directory": true,
+        "healthy": true
+      },
+      "output_validation": {
+        "valid": true,
+        "expected": [
+          "scoring/interface.md",
+          "scoring/eval.py",
+          "scoring/targets.json",
+          "scoring/rule_maker_log.md"
+        ],
+        "present": [
+          "scoring/interface.md",
+          "scoring/eval.py",
+          "scoring/targets.json",
+          "scoring/rule_maker_log.md"
+        ],
+        "missing": [],
+        "outside_workspace": []
+      }
+    },
+    "experiment_runner": {
+      "status": "completed",
+      "started_at": "2026-12-10T20:11:59.035596Z",
+      "completed_at": "2026-12-10T20:52:32.569448Z",
+      "success": true,
+      "outputs": {
+        "success": true,
+        "return_code": 0,
+        "elapsed_time": 2431.180301427841,
+        "log_file": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/mechanistic-interpretability-0605-agy/logs/execution_agy.log",
+        "transcript_file": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/mechanistic-interpretability-0605-agy/logs/execution_agy_transcript.jsonl",
+        "background_processes_terminated": false,
+        "dsi_slurm_artifacts": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/mechanistic-interpretability-0605-agy/logs/dsi-slurm-artifacts"
+      },
+      "expected_outputs": [
+        "REPORT.md"
+      ],
+      "next_steps": [
+        "Validate the report and experimental artifacts before finalizing."
+      ],
+      "workspace_check": {
+        "root": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/mechanistic-interpretability-0605-agy",
+        "exists": true,
+        "is_directory": true,
+        "healthy": true
+      },
+      "workspace_check_at_completion": {
+        "root": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/mechanistic-interpretability-0605-agy",
+        "exists": true,
+        "is_directory": true,
+        "healthy": true
+      },
+      "output_validation": {
+        "valid": true,
+        "expected": [
+          "REPORT.md"
+        ],
+        "present": [
+          "REPORT.md"
+        ],
+        "missing": [],
+        "outside_workspace": []
+      }
+    },
+    "scorer": {
+      "status": "completed",
+      "started_at": "2026-12-10T20:52:32.961062Z",
+      "completed_at": "2026-12-10T20:57:04.777115Z",
+      "success": true,
+      "outputs": {
+        "success": true,
+        "return_code": 0,
+        "results": {
+          "properties": {
+            "counterintuitive_top1_acc": {
+              "value": 0.6360294117647058,
+              "direction": "max",
+              "target": 0.55,
+              "satisfied": true,
+              "gap": 0.0860294117647058
+            },
+            "counterintuitive_kl": {
+              "value": 0.7275501508934097,
+              "direction": "min",
+              "target": 0.85,
+              "satisfied": true,
+              "gap": -0.12244984910659029
+            },
+            "causal_faithfulness_score": {
+              "value": 0.7276045252058623,
+              "direction": "max",
+              "target": 0.45,
+              "satisfied": true,
+              "gap": 0.27760452520586226
+            },
+            "artifact_and_emergence_score": {
+              "value": 0.6448825733867563,
+              "direction": "max",
+              "target": 0.65,
+              "satisfied": false,
+              "gap": -0.00511742661324377
+            }
+          },
+          "overall_satisfied": false,
+          "bottleneck": "artifact_and_emergence_score",
+          "eval_meta": {
+            "eval_version": 1,
+            "generated_by": "rule_maker",
+            "purity_ok": true,
+            "purity_errors": [],
+            "num_active_rules": 54,
+            "overall_top1_acc": 0.6889,
+            "overall_kl": 0.4995,
+            "pwin_r2": 0.0295,
+            "baseline_overall_top1_acc": 0.4653,
+            "baseline_ci_kl": 1.6828,
+            "paired_bootstrap_p_top1": 0.0,
+            "paired_bootstrap_p_kl": 0.0,
+            "causal_features_evaluated": 8,
+            "causal_characters_covered": [
+              "DEFECT",
+              "IRONCLAD",
+              "SILENT"
+            ],
+            "causal_mean_snr": 5.2313,
+            "causal_mean_alignment": 0.6644,
+            "artifact_macro_f1": 0.7333,
+            "emergence_spearman_rho": 0.5564,
+            "eval_runtime_s": 131.1
+          }
+        },
+        "results_path": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/mechanistic-interpretability-0605-agy/scoring/results.json",
+        "log_path": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/mechanistic-interpretability-0605-agy/scoring/eval_log.txt",
+        "elapsed_time": 271.1714200973511,
+        "error": null,
+        "stopped": false
+      },
+      "expected_outputs": [
+        "scoring/results.json"
+      ],
+      "next_steps": [],
+      "workspace_check": {
+        "root": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/mechanistic-interpretability-0605-agy",
+        "exists": true,
+        "is_directory": true,
+        "healthy": true
+      },
+      "workspace_check_at_completion": {
+        "root": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/mechanistic-interpretability-0605-agy",
+        "exists": true,
+        "is_directory": true,
+        "healthy": true
+      },
+      "output_validation": {
+        "valid": true,
+        "expected": [
+          "scoring/results.json"
+        ],
+        "present": [
+          "scoring/results.json"
+        ],
+        "missing": [],
+        "outside_workspace": []
+      }
+    }
+  },
+  "current_stage": null,
+  "completed": true,
+  "workspace_mode": "native",
+  "completed_at": "2026-12-10T20:57:04.965484Z"
+}

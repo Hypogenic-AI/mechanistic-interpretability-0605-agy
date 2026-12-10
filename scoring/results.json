@@ -1,0 +1,59 @@
+{
+  "properties": {
+    "counterintuitive_top1_acc": {
+      "value": 0.6360294117647058,
+      "direction": "max",
+      "target": 0.55,
+      "satisfied": true,
+      "gap": 0.0860294117647058
+    },
+    "counterintuitive_kl": {
+      "value": 0.7275501508934097,
+      "direction": "min",
+      "target": 0.85,
+      "satisfied": true,
+      "gap": -0.12244984910659029
+    },
+    "causal_faithfulness_score": {
+      "value": 0.7276045252058623,
+      "direction": "max",
+      "target": 0.45,
+      "satisfied": true,
+      "gap": 0.27760452520586226
+    },
+    "artifact_and_emergence_score": {
+      "value": 0.6448825733867563,
+      "direction": "max",
+      "target": 0.65,
+      "satisfied": false,
+      "gap": -0.00511742661324377
+    }
+  },
+  "overall_satisfied": false,
+  "bottleneck": "artifact_and_emergence_score",
+  "eval_meta": {
+    "eval_version": 1,
+    "generated_by": "rule_maker",
+    "purity_ok": true,
+    "purity_errors": [],
+    "num_active_rules": 54,
+    "overall_top1_acc": 0.6889,
+    "overall_kl": 0.4995,
+    "pwin_r2": 0.0295,
+    "baseline_overall_top1_acc": 0.4653,
+    "baseline_ci_kl": 1.6828,
+    "paired_bootstrap_p_top1": 0.0,
+    "paired_bootstrap_p_kl": 0.0,
+    "causal_features_evaluated": 8,
+    "causal_characters_covered": [
+      "DEFECT",
+      "IRONCLAD",
+      "SILENT"
+    ],
+    "causal_mean_snr": 5.2313,
+    "causal_mean_alignment": 0.6644,
+    "artifact_macro_f1": 0.7333,
+    "emergence_spearman_rho": 0.5564,
+    "eval_runtime_s": 131.1
+  }
+}

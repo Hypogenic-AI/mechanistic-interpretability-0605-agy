@@ -1,0 +1,10 @@
+{
+  "counterintuitive_top1_acc": 0.6482,
+  "counterintuitive_kl": 0.572,
+  "overall_top1_acc": 0.6985,
+  "value_r2": 0.4725,
+  "causal_faithfulness_score": 0.7726,
+  "developmental_emergence_corr": 0.7772,
+  "artifact_detection_recall": 1.0,
+  "num_active_hypotheses": 54
+}
