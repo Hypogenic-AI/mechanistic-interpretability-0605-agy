@@ -61,9 +61,14 @@ _ENCH_REPEAT_GOOD = frozenset({"ADROIT", "INKY", "MOMENTUM", "NIMBLE", "SHARP", 
 _HEAL_RELICS = frozenset({
     "BURNING_BLOOD", "BLACK_BLOOD", "REGAL_PILLOW", "MEAT_ON_THE_BONE",
     "ETERNAL_FEATHER", "BLOOD_VIAL", "MEAL_TICKET", "PANTOGRAPH", "TOY_ORNITHOPTER",
+    "LEES_WAFFLE", "LIZARD_TAIL", "MANGO", "PEAR", "STRAWBERRY", "PLANISPHERE",
+    "BOOK_OF_FIVE_RINGS", "BOOK_REPAIR_KNIFE", "DEMON_TONGUE", "DRAGON_FRUIT",
+    "FAKE_BLOOD_VIAL", "FAKE_LEES_WAFFLE", "FAKE_MANGO",
 })
+_STRIKE_RELICS = frozenset({"STRIKE_DUMMY", "FAKE_STRIKE_DUMMY", "GHOST_SEED"})
 _SMITH_RELICS = frozenset({"MOLTEN_EGG", "TOXIC_EGG", "FROZEN_EGG", "DREAM_CATCHER", "SHOVEL", "GIRYA", "PEACE_PIPE"})
 _GOLD_RELICS = frozenset({"MEMBERSHIP_CARD", "COURIER", "SMILING_MASK", "GOLDEN_IDOL", "OLD_COIN", "MAW_BANK"})
+_STD_VAR_NAMES = frozenset({"Damage", "CalculationBase", "CalculatedDamage", "Block", "CalculatedBlock", "Cards", "Draw"})
 
 
 def _var_val(rec: dict[str, Any], *names: str) -> float:
@@ -116,16 +121,37 @@ def _ensure_loaded() -> None:
             drw0 = _var_val(r0, "Cards", "Draw")
             drw1 = _var_val(r1, "Cards", "Draw")
             txt = str(r0.get("text") or "")
+            txt1 = str(r1.get("text") or "")
             kws0 = set(str(k) for k in (r0.get("keywords") or ()))
             kws1 = set(str(k) for k in (r1.get("keywords") or ()))
             tags = [tag for tag, pat in _ARCHETYPE_PATTERNS.items() if pat.search(txt) or pat.search(cname)]
+
+            # Normalized sum of relative numeric increases across all non-Damage/Block/Draw vars
+            v0 = r0.get("vars") if isinstance(r0.get("vars"), dict) else {}
+            v1 = r1.get("vars") if isinstance(r1.get("vars"), dict) else {}
+            magic_delta = 0.0
+            for vk, d1 in v1.items():
+                if vk in _STD_VAR_NAMES or not isinstance(d1, dict):
+                    continue
+                b1 = d1.get("base")
+                if not isinstance(b1, (int, float)):
+                    continue
+                d0 = v0.get(vk)
+                b0 = float(d0.get("base", 0.0)) if isinstance(d0, dict) and isinstance(d0.get("base"), (int, float)) else 0.0
+                if float(b1) > b0:
+                    magic_delta += min(1.5, (float(b1) - b0) / max(1.0, abs(b0)))
+            costs_x = bool(r0.get("costs_x", False))
+            eff_cost = 1.0 if costs_x else max(0.5, cost0)
+            dmg_per_e = dmg0 / eff_cost if dmg0 > 0.0 else 0.0
+            blk_per_e = blk0 / eff_cost if blk0 > 0.0 else 0.0
+
             _CARD_STATS[cname] = {
                 "rarity": str(r0.get("rarity", "Common")),
                 "type": str(r0.get("type", "Skill")),
                 "cost0": cost0,
                 "cost1": cost1,
                 "cost_red": max(0.0, cost0 - cost1),
-                "costs_x": bool(r0.get("costs_x", False)),
+                "costs_x": costs_x,
                 "gains_block": bool(r0.get("gains_block", False) or blk0 > 0),
                 "is_aoe": str(r0.get("target_type", "")) == "AllEnemies",
                 "is_basic": bool(r0.get("is_basic_strike_or_defend", False) or r0.get("rarity") == "Basic"),
@@ -135,6 +161,10 @@ def _ensure_loaded() -> None:
                 "blk_delta": max(0.0, blk1 - blk0),
                 "drw0": drw0,
                 "drw_delta": max(0.0, drw1 - drw0),
+                "magic_var_delta": min(3.0, magic_delta),
+                "dmg_per_e": min(25.0, dmg_per_e),
+                "blk_per_e": min(25.0, blk_per_e),
+                "desc_changed": bool(txt1 and txt1 != txt),
                 "exhaust0": "Exhaust" in kws0,
                 "removes_exhaust": ("Exhaust" in kws0) and ("Exhaust" not in kws1),
                 "gains_innate": ("Innate" not in kws0) and ("Innate" in kws1),
@@ -149,9 +179,12 @@ def _ensure_loaded() -> None:
                 continue
             rname = relic_entries[rid]
             mc = rec.get("merchant_cost", 175)
+            rtxt = str(rec.get("text") or "").lower()
             _RELIC_STATS[rname] = {
                 "rarity": str(rec.get("rarity", "Common")),
                 "merchant_cost": float(mc) if isinstance(mc, (int, float)) and mc < 10000 else 175.0,
+                "is_heal_relic": bool(rname in _HEAL_RELICS or "heal" in rtxt or "max hp" in rtxt),
+                "is_strike_relic": bool(rname in _STRIKE_RELICS or "strike" in rtxt),
             }
 
     # 3. Load compact human-readable rulebook
@@ -190,12 +223,23 @@ def extract_deck_context(state: dict[str, Any]) -> dict[str, Any]:
     n_curse = 0
     n_upg = 0
     n_unupg_good = 0
+    n_block = 0
+    n_draw = 0
+    n_energy = 0
+    n_aoe = 0
+    n_low_tier = 0
     cost_sum = 0.0
     rating_sum = 0.0
+    tier_sum = 0.0
     card_counts: dict[str, int] = {}
     tag_counts: dict[str, int] = {}
+    upg_card_set: set[str] = set()
+    card_tiers = _RULEBOOK.get("card_tiers", {}).get(ch, {})
     up_tiers = _RULEBOOK.get("upgrade_tiers", {}).get(ch, {})
+    relic_tiers = _RULEBOOK.get("relic_tiers", {}).get(ch, {})
+    has_card_tiers = bool(card_tiers)
     best_unupg_val = -2.0
+    best_unupg_tier = -2.0
 
     for entry in deck:
         cname = str(entry.get("card", ""))
@@ -205,36 +249,91 @@ def extract_deck_context(state: dict[str, Any]) -> dict[str, Any]:
         deck_size += cnt
         card_counts[cname] = card_counts.get(cname, 0) + cnt
         ctype = st.get("type", "Skill")
+        is_basic = bool(st.get("is_basic", False) or "STRIKE" in cname or "DEFEND" in cname)
+        is_curse = ctype in ("Curse", "Status")
         if ctype == "Attack":
             n_atk += cnt
         elif ctype == "Skill":
             n_skl += cnt
         elif ctype == "Power":
             n_pwr += cnt
-        elif ctype in ("Curse", "Status"):
+        elif is_curse:
             n_curse += cnt
-        if st.get("is_basic", False) or "STRIKE" in cname or "DEFEND" in cname:
+        if is_basic:
             n_basic += cnt
         if "STRIKE" in cname:
             n_strike += cnt
         if "DEFEND" in cname:
             n_defend += cnt
+        if st.get("gains_block", False):
+            n_block += cnt
+        tags = st.get("tags", ())
+        if "draw" in tags or float(st.get("drw0", 0.0)) > 0.0:
+            n_draw += cnt
+        if "energy" in tags:
+            n_energy += cnt
+        if st.get("is_aoe", False):
+            n_aoe += cnt
+
+        if has_card_tiers:
+            if is_curse:
+                ct_val = -1.2
+            elif is_basic:
+                ct_val = -0.8
+            else:
+                ct_val = float(card_tiers.get(cname, 0.0))
+                if up > 0:
+                    ct_val += 0.35 * float(up_tiers.get(cname, 0.0))
+            tier_sum += ct_val * cnt
+            if is_curse or is_basic or ct_val < -0.5:
+                n_low_tier += cnt
+        else:
+            if is_curse or is_basic:
+                n_low_tier += cnt
+
         if up > 0:
             n_upg += cnt
+            upg_card_set.add(cname)
         else:
-            if not st.get("is_basic", False) and ctype not in ("Curse", "Status"):
+            if not is_basic and not is_curse:
                 uval = float(up_tiers.get(cname, (st.get("rating", 3.0) - 2.5) * 0.5 + st.get("cost_red", 0.0)))
                 if uval > best_unupg_val:
                     best_unupg_val = uval
+                if up_tiers:
+                    ut_v = float(up_tiers.get(cname, 0.0))
+                    if ut_v > best_unupg_tier:
+                        best_unupg_tier = ut_v
                 if st.get("rating", 3.0) >= 3.0:
                     n_unupg_good += cnt
         cost_sum += float(st.get("cost1" if up > 0 else "cost0", 1.0)) * cnt
         rating_sum += float(st.get("rating", 3.0)) * cnt
-        for tg in st.get("tags", ()):
+        for tg in tags:
             tag_counts[tg] = tag_counts.get(tg, 0) + cnt
 
     ds = max(1, deck_size)
     relic_set = set(relics)
+    deck_relic_tier_sum = sum(float(relic_tiers.get(r, 0.0)) for r in relics) if relic_tiers else 0.0
+
+    # State-level offer summary for SKIP / SHOP budget interactions
+    actions = state.get("actions", [])
+    max_offer_tier = -10.0
+    has_card_offer = False
+    shop_rem_price = 0.0
+    for a in actions:
+        at = str(a.get("type", ""))
+        if at in ("PICK_CARD", "BUY_CARD") and "card" in a:
+            cn = str(a.get("card", ""))
+            a_up = float(a.get("upgraded", 0))
+            t_val = float(card_tiers.get(cn, 0.0)) + 0.4 * a_up * float(up_tiers.get(cn, 0.0))
+            if t_val > max_offer_tier:
+                max_offer_tier = t_val
+            has_card_offer = True
+        elif at == "REMOVE_CARD":
+            shop_rem_price = float(a.get("price", 0.0))
+    if not has_card_offer:
+        max_offer_tier = 0.0
+
+    heal_eff_frac = min(max(0.0, max_hp - hp), 0.30 * max_hp) / max_hp
     return {
         "act": float(act),
         "floor": float(floor),
@@ -242,6 +341,7 @@ def extract_deck_context(state: dict[str, Any]) -> dict[str, Any]:
         "boss_proximity": float(act_floor) / 17.0,
         "hp_ratio": hp_ratio,
         "missing_hp_frac": 1.0 - hp_ratio,
+        "heal_eff_frac": heal_eff_frac,
         "low_hp_hinge": max(0.0, 0.55 - hp_ratio),
         "very_low_hp": max(0.0, 0.35 - hp_ratio),
         "high_hp_hinge": max(0.0, hp_ratio - 0.65),
@@ -262,8 +362,19 @@ def extract_deck_context(state: dict[str, Any]) -> dict[str, Any]:
         "upg_frac": float(n_upg) / ds,
         "n_unupg_good": float(n_unupg_good),
         "best_unupg_val": best_unupg_val if best_unupg_val > -1.5 else 0.0,
+        "best_unupg_tier": best_unupg_tier if best_unupg_tier > -1.5 else 0.0,
         "avg_cost": cost_sum / ds,
         "avg_rating": rating_sum / ds,
+        "deck_mean_tier": (tier_sum / ds) if has_card_tiers else 0.0,
+        "deck_relic_tier_sum": deck_relic_tier_sum / 5.0,
+        "deck_block_frac": float(n_block) / ds,
+        "deck_draw_frac": float(n_draw) / ds,
+        "deck_energy_frac": float(n_energy) / ds,
+        "deck_aoe_cnt": float(n_aoe),
+        "deck_low_tier_cnt": float(n_low_tier),
+        "upg_card_set": upg_card_set,
+        "max_offer_tier": max_offer_tier,
+        "shop_rem_price": shop_rem_price,
         "card_counts": card_counts,
         "tag_counts": tag_counts,
         "has_heal_relic": 1.0 if (relic_set & _HEAL_RELICS) else 0.0,
@@ -289,17 +400,23 @@ def extract_action_features(state: dict[str, Any], action: dict[str, Any], ctx: 
     up_tiers = _RULEBOOK.get("upgrade_tiers", {}).get(ch, {})
     relic_tiers = _RULEBOOK.get("relic_tiers", {}).get(ch, {})
     shop_card_tiers = _RULEBOOK.get("shop_card_tiers", {}).get(ch, {})
+    card_act_tiers = _RULEBOOK.get("card_act_tiers", {}).get(ch, {})
+    up_act_tiers = _RULEBOOK.get("upgrade_act_tiers", {}).get(ch, {})
 
     rating = float(cst.get("rating", 3.0)) if cname else 0.0
     rar = cst.get("rarity", "")
     ctype = cst.get("type", "")
     cost = float(cst.get("cost1" if up > 0 else "cost0", 1.0)) if cname else 0.0
     dup_cnt = float(ctx["card_counts"].get(cname, 0)) if cname else 0.0
+    already_upg_copy = 1.0 if (cname and cname in ctx.get("upg_card_set", ())) else 0.0
+    tags = cst.get("tags", ())
+    has_draw_flag = 1.0 if ("draw" in tags or float(cst.get("drw0", 0.0)) > 0.0) else 0.0
+    has_energy_flag = 1.0 if ("energy" in tags) else 0.0
 
     # Archetype synergy overlap between offered card and current deck
     syn_overlap = 0.0
     if cname:
-        for tg in cst.get("tags", ()):
+        for tg in tags:
             if tg not in ("draw", "energy", "weak_vuln"):
                 syn_overlap += min(4.0, float(ctx["tag_counts"].get(tg, 0))) / 4.0
 
@@ -307,10 +424,20 @@ def extract_action_features(state: dict[str, Any], action: dict[str, Any], ctx: 
     u_tier = float(up_tiers.get(cname, 0.0)) if cname else 0.0
     sc_tier = float(shop_card_tiers.get(cname, c_tier)) if cname else 0.0
     r_tier = float(relic_tiers.get(rname, 0.0)) if rname else 0.0
+    c_act_slope = float(card_act_tiers.get(cname, 0.0)) * (ctx["act"] - 2.0) if cname else 0.0
+    u_act_slope = float(up_act_tiers.get(cname, 0.0)) * (ctx["act"] - 2.0) if cname else 0.0
+
+    dmg_delta_n = min(15.0, float(cst.get("dmg_delta", 0.0))) / 5.0
+    blk_delta_n = min(15.0, float(cst.get("blk_delta", 0.0))) / 5.0
+    drw_delta_n = min(3.0, float(cst.get("drw_delta", 0.0)))
+    magic_delta_n = min(3.0, float(cst.get("magic_var_delta", 0.0)))
+    var_delta_total = dmg_delta_n + blk_delta_n + drw_delta_n + magic_delta_n
 
     gold = max(1.0, ctx["gold"])
     price_frac = price / gold if price > 0 else 0.0
     rem_gold = max(0.0, gold - price) / 200.0
+    shop_rem_price = float(ctx.get("shop_rem_price", 0.0))
+    afford_remove_after = 1.0 if (shop_rem_price > 0.0 and (gold - price) >= shop_rem_price) else 0.0
 
     feats: dict[str, float] = {
         "bias": 1.0,
@@ -334,23 +461,36 @@ def extract_action_features(state: dict[str, Any], action: dict[str, Any], ctx: 
                 "is_pick": 1.0,
                 "card_tier": c_tier,
                 "card_tier_act": c_tier * (ctx["act"] - 1.0) * 0.5,
+                "card_act_slope": c_act_slope,
                 "rating_c": (rating - 2.5) / 2.5,
                 "upgraded": up,
+                "upgraded_u_tier": up * u_tier,
+                "upgraded_cost_red": up * float(cst.get("cost_red", 0.0)),
+                "upgraded_var_delta": up * var_delta_total,
                 "is_rare": 1.0 if rar == "Rare" else 0.0,
                 "is_uncommon": 1.0 if rar == "Uncommon" else 0.0,
                 "is_attack": 1.0 if ctype == "Attack" else 0.0,
                 "is_skill": 1.0 if ctype == "Skill" else 0.0,
                 "is_power": 1.0 if ctype == "Power" else 0.0,
+                "atk_act1": (1.0 if ctype == "Attack" else 0.0) * (1.0 if ctx["act"] <= 1.5 else 0.0),
+                "atk_act3": (1.0 if ctype == "Attack" else 0.0) * (1.0 if ctx["act"] >= 2.5 else 0.0),
                 "is_0cost": 1.0 if (cost == 0.0 and not cst.get("costs_x", False)) else 0.0,
                 "high_cost": max(0.0, cost - 1.0),
                 "high_cost_3e": max(0.0, cost - 1.0) * (1.0 if ctx["max_energy"] <= 3.0 else 0.0),
                 "gains_block": 1.0 if cst.get("gains_block", False) else 0.0,
                 "gains_block_lowhp": (1.0 if cst.get("gains_block", False) else 0.0) * ctx["low_hp_hinge"],
+                "block_need": (1.0 if cst.get("gains_block", False) else 0.0) * max(0.0, 0.35 - ctx["deck_block_frac"]),
                 "is_aoe": 1.0 if cst.get("is_aoe", False) else 0.0,
-                "has_draw": 1.0 if ("draw" in cst.get("tags", ())) else 0.0,
-                "has_energy": 1.0 if ("energy" in cst.get("tags", ())) else 0.0,
+                "aoe_need": (1.0 if cst.get("is_aoe", False) else 0.0) * (1.0 if ctx["deck_aoe_cnt"] < 1.5 else 0.0),
+                "has_draw": has_draw_flag,
+                "draw_need": has_draw_flag * max(0.0, 0.25 - ctx["deck_draw_frac"]),
+                "has_energy": has_energy_flag,
+                "energy_need": has_energy_flag * max(0.0, 0.15 - ctx["deck_energy_frac"]),
+                "dmg_per_e": float(cst.get("dmg_per_e", 0.0)) / 10.0,
+                "blk_per_e": float(cst.get("blk_per_e", 0.0)) / 10.0,
                 "dup_cnt": min(3.0, dup_cnt),
                 "dup_power": min(2.0, dup_cnt) * (1.0 if ctype == "Power" else 0.0),
+                "already_upg_copy": already_upg_copy,
                 "atk_sat": (1.0 if ctype == "Attack" else 0.0) * ctx["atk_frac"],
                 "pwr_act": (1.0 if ctype == "Power" else 0.0) * (ctx["act"] / 3.0),
                 "syn_overlap": min(2.0, syn_overlap),
@@ -364,6 +504,8 @@ def extract_action_features(state: dict[str, Any], action: dict[str, Any], ctx: 
                 "skip_deck_size": ctx["deck_size"] / 25.0,
                 "skip_bloat": ctx["deck_bloat"],
                 "skip_avg_rating": (ctx["avg_rating"] - 2.5) / 2.5,
+                "skip_deck_tier": ctx["deck_mean_tier"],
+                "skip_max_offer_weak": max(0.0, 0.5 - ctx["max_offer_tier"]),
                 "skip_upg_frac": ctx["upg_frac"],
                 "skip_basic_frac": ctx["basic_frac"],
             })
@@ -373,18 +515,26 @@ def extract_action_features(state: dict[str, Any], action: dict[str, Any], ctx: 
                 "is_buy_card": 1.0,
                 "card_tier": c_tier,
                 "shop_card_tier": sc_tier,
+                "card_act_slope": c_act_slope,
                 "rating_c": (rating - 2.5) / 2.5,
                 "upgraded": up,
+                "upgraded_u_tier": up * u_tier,
+                "upgraded_cost_red": up * float(cst.get("cost_red", 0.0)),
+                "upgraded_var_delta": up * var_delta_total,
                 "is_rare": 1.0 if rar == "Rare" else 0.0,
                 "is_uncommon": 1.0 if rar == "Uncommon" else 0.0,
                 "is_power": 1.0 if ctype == "Power" else 0.0,
                 "is_0cost": 1.0 if (cost == 0.0 and not cst.get("costs_x", False)) else 0.0,
-                "has_draw": 1.0 if ("draw" in cst.get("tags", ())) else 0.0,
+                "high_cost_3e": max(0.0, cost - 1.0) * (1.0 if ctx["max_energy"] <= 3.0 else 0.0),
+                "gains_block_lowhp": (1.0 if cst.get("gains_block", False) else 0.0) * ctx["low_hp_hinge"],
+                "has_draw": has_draw_flag,
                 "dup_cnt": min(3.0, dup_cnt),
+                "already_upg_copy": already_upg_copy,
                 "syn_overlap": min(2.0, syn_overlap),
                 "price_norm": price / 100.0,
                 "price_frac": price_frac,
                 "rem_gold": rem_gold,
+                "afford_remove_after": afford_remove_after,
                 "buy_card_act": ctx["act"] / 3.0,
                 "buy_card_bloat": ctx["deck_bloat"],
             })
@@ -393,21 +543,28 @@ def extract_action_features(state: dict[str, Any], action: dict[str, Any], ctx: 
             feats.update({
                 "is_buy_relic": 1.0,
                 "relic_tier": r_tier,
+                "relic_tier_act": r_tier * (ctx["act"] - 2.0),
                 "relic_rare": 1.0 if rrar in ("Rare", "Shop") else 0.0,
                 "relic_uncommon": 1.0 if rrar == "Uncommon" else 0.0,
                 "relic_price_norm": price / 150.0,
                 "relic_price_frac": price_frac,
                 "relic_rem_gold": rem_gold,
+                "relic_afford_rem": afford_remove_after,
                 "relic_act": ctx["act"] / 3.0,
                 "relic_n_owned": ctx["n_relics"] / 10.0,
+                "relic_low_hp": (1.0 if rst.get("is_heal_relic", False) else 0.0) * ctx["low_hp_hinge"],
+                "relic_strike_cnt": (1.0 if rst.get("is_strike_relic", False) else 0.0) * (ctx["n_strike"] / 5.0),
             })
         elif atype == "REMOVE_CARD":
             feats.update({
                 "is_remove": 1.0,
                 "rem_price_norm": price / 100.0,
                 "rem_price_frac": price_frac,
+                "rem_cheap_hinge": max(0.0, 100.0 - price) / 50.0,
                 "rem_n_basic": ctx["n_basic"] / 8.0,
                 "rem_n_curse": min(3.0, ctx["n_curse"]),
+                "rem_low_tier_cnt": min(10.0, ctx["deck_low_tier_cnt"]) / 8.0,
+                "rem_deck_tier": ctx["deck_mean_tier"],
                 "rem_deck_size": ctx["deck_size"] / 25.0,
                 "rem_act": ctx["act"] / 3.0,
                 "rem_gold_after": rem_gold,
@@ -418,7 +575,9 @@ def extract_action_features(state: dict[str, Any], action: dict[str, Any], ctx: 
                 "leave_gold": ctx["gold_norm"],
                 "leave_act": ctx["act"] / 3.0,
                 "leave_floor": ctx["floor"] / 50.0,
+                "leave_late_act3": 1.0 if ctx["floor"] >= 44.0 else 0.0,
                 "leave_bloat": ctx["deck_bloat"],
+                "leave_deck_tier": ctx["deck_mean_tier"],
                 "leave_hp": ctx["hp_ratio"],
             })
     elif screen == "REST":
@@ -427,11 +586,15 @@ def extract_action_features(state: dict[str, Any], action: dict[str, Any], ctx: 
                 "is_heal": 1.0,
                 "heal_hp_ratio": ctx["hp_ratio"],
                 "heal_hp_sq": ctx["hp_ratio"] * ctx["hp_ratio"],
+                "heal_eff_frac": ctx["heal_eff_frac"],
                 "heal_low_hinge": ctx["low_hp_hinge"],
                 "heal_vlow_hinge": ctx["very_low_hp"],
                 "heal_high_hinge": ctx["high_hp_hinge"],
                 "heal_act": ctx["act"] / 3.0,
+                "heal_act_x_hp": (ctx["act"] / 3.0) * ctx["hp_ratio"],
                 "heal_boss_prox": ctx["boss_proximity"],
+                "heal_boss_lowhp": ctx["boss_proximity"] * ctx["low_hp_hinge"],
+                "heal_deck_tier": ctx["deck_mean_tier"],
                 "heal_relic": ctx["has_heal_relic"],
                 "heal_best_unupg": ctx["best_unupg_val"],
                 "heal_n_unupg": min(8.0, ctx["n_unupg_good"]) / 8.0,
@@ -441,6 +604,7 @@ def extract_action_features(state: dict[str, Any], action: dict[str, Any], ctx: 
                 "is_smith": 1.0,
                 "smith_hp_ratio": ctx["hp_ratio"],
                 "smith_best_unupg": ctx["best_unupg_val"],
+                "smith_best_unupg_tier": ctx["best_unupg_tier"],
                 "smith_n_unupg": min(8.0, ctx["n_unupg_good"]) / 8.0,
                 "smith_act": ctx["act"] / 3.0,
                 "smith_relic": ctx["has_smith_relic"],
@@ -449,6 +613,7 @@ def extract_action_features(state: dict[str, Any], action: dict[str, Any], ctx: 
         feats.update({
             "is_upgrade": 1.0,
             "up_tier": u_tier,
+            "up_act_slope": u_act_slope,
             "card_tier": c_tier,
             "rating_c": (rating - 2.5) / 2.5,
             "is_basic": 1.0 if (cst.get("is_basic", False) or "STRIKE" in cname or "DEFEND" in cname) else 0.0,
@@ -456,14 +621,28 @@ def extract_action_features(state: dict[str, Any], action: dict[str, Any], ctx: 
             "is_uncommon": 1.0 if rar == "Uncommon" else 0.0,
             "is_power": 1.0 if ctype == "Power" else 0.0,
             "is_attack": 1.0 if ctype == "Attack" else 0.0,
+            "is_skill": 1.0 if ctype == "Skill" else 0.0,
+            "is_0cost": 1.0 if (cost == 0.0 and not cst.get("costs_x", False)) else 0.0,
+            "high_cost": max(0.0, cost - 1.0),
+            "gains_block": 1.0 if cst.get("gains_block", False) else 0.0,
+            "has_draw": has_draw_flag,
+            "has_energy": has_energy_flag,
             "cost_red": float(cst.get("cost_red", 0.0)),
-            "dmg_delta": min(15.0, float(cst.get("dmg_delta", 0.0))) / 5.0,
-            "blk_delta": min(15.0, float(cst.get("blk_delta", 0.0))) / 5.0,
-            "drw_delta": min(3.0, float(cst.get("drw_delta", 0.0))),
+            "cost_red_3e": float(cst.get("cost_red", 0.0)) * (1.0 if ctx["max_energy"] <= 3.0 else 0.0),
+            "dmg_delta": dmg_delta_n,
+            "blk_delta": blk_delta_n,
+            "drw_delta": drw_delta_n,
+            "magic_var_delta": magic_delta_n,
+            "desc_changed": 1.0 if cst.get("desc_changed", False) else 0.0,
+            "dmg_delta_act1": dmg_delta_n * (1.0 if ctx["act"] <= 1.5 else 0.0),
+            "blk_delta_lowhp": blk_delta_n * ctx["low_hp_hinge"],
+            "blk_delta_act3": blk_delta_n * (1.0 if ctx["act"] >= 2.5 else 0.0),
             "removes_exhaust": 1.0 if cst.get("removes_exhaust", False) else 0.0,
             "gains_innate": 1.0 if cst.get("gains_innate", False) else 0.0,
             "gains_retain": 1.0 if cst.get("gains_retain", False) else 0.0,
             "is_aoe": 1.0 if cst.get("is_aoe", False) else 0.0,
+            "already_upg_copy": already_upg_copy,
+            "dup_cnt": min(3.0, dup_cnt),
             "syn_overlap": min(2.0, syn_overlap),
             "up_act": ctx["act"] / 3.0,
         })
@@ -508,11 +687,17 @@ def predict(state: dict[str, Any]) -> dict[str, Any]:
     pwin_feats = {
         "bias": 1.0,
         "hp_ratio": ctx["hp_ratio"],
+        "hp_ratio_sq": ctx["hp_ratio"] * ctx["hp_ratio"],
         "low_hp_hinge": ctx["low_hp_hinge"],
         "act": ctx["act"] / 3.0,
+        "act_x_hp": (ctx["act"] / 3.0) * ctx["hp_ratio"],
         "floor": ctx["floor"] / 50.0,
         "deck_size_n": ctx["deck_size"] / 25.0,
         "avg_rating": (ctx["avg_rating"] - 2.5) / 2.5,
+        "deck_mean_tier": ctx["deck_mean_tier"],
+        "deck_relic_tier_sum": ctx["deck_relic_tier_sum"],
+        "deck_block_frac": ctx["deck_block_frac"],
+        "deck_draw_frac": ctx["deck_draw_frac"],
         "upg_frac": ctx["upg_frac"],
         "basic_frac": ctx["basic_frac"],
         "n_curse": min(3.0, ctx["n_curse"]),
@@ -646,9 +831,10 @@ def _card_quality_proxy(ch: str, card_name: str, upgraded: int = 0) -> float:
     if _is_basic_or_curse(card_name):
         return -1.8 + 0.25 * upgraded
     tier = float(_RULEBOOK.get("card_tiers", {}).get(ch, {}).get(card_name, 0.0))
+    tier_c = max(-2.0, min(2.0, tier))
     rating_c = (float(cst.get("rating", 3.0)) - 2.5) * 0.65
     rar_b = 0.55 if cst.get("rarity") == "Rare" else (0.20 if cst.get("rarity") == "Uncommon" else 0.0)
-    return rating_c + 0.65 * tier + rar_b + 0.35 * upgraded
+    return rating_c + 0.65 * tier_c + rar_b + 0.35 * upgraded
 
 
 def _enchant_compatibility(card_name: str, ench: str) -> float:

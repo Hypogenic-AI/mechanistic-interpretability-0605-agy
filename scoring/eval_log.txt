@@ -1,2 +1,2 @@
-srun: job 2377105 queued and waiting for resources
-srun: job 2377105 has been allocated resources
+srun: job 2377173 queued and waiting for resources
+srun: job 2377173 has been allocated resources

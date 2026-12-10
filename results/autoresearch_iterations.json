@@ -5,797 +5,844 @@
       "description": "Iter 1: Static catalog additive rules (KL-fitted, no mechanistic tiers)",
       "val": {
         "n_overall": 4041,
-        "overall_top1_acc": 0.4771,
-        "overall_kl": 0.8251,
-        "value_pwin_r2": 0.4395,
+        "overall_top1_acc": 0.484,
+        "overall_kl": 0.8158,
+        "value_pwin_r2": -0.0612,
         "n_ci": 1936,
-        "counterintuitive_top1_acc": 0.2639,
-        "counterintuitive_kl": 1.0804,
-        "num_active_rules": 48,
+        "counterintuitive_top1_acc": 0.2722,
+        "counterintuitive_kl": 1.0765,
+        "num_active_rules": 54,
         "by_screen": {
           "CARD_REWARD": {
-            "overall_acc": 0.477,
-            "overall_kl": 0.8651,
-            "ci_acc": 0.2846,
-            "ci_kl": 1.0439
+            "overall_acc": 0.4805,
+            "overall_kl": 0.8553,
+            "ci_acc": 0.3055,
+            "ci_kl": 1.0349
           },
           "DECK_UPGRADE": {
-            "overall_acc": 0.3776,
-            "overall_kl": 1.0134,
-            "ci_acc": 0.1707,
-            "ci_kl": 1.2046
+            "overall_acc": 0.3888,
+            "overall_kl": 1.0106,
+            "ci_acc": 0.1907,
+            "ci_kl": 1.2008
           },
           "REST": {
-            "overall_acc": 0.7989,
-            "overall_kl": 0.1283,
-            "ci_acc": 0.6747,
-            "ci_kl": 0.122
+            "overall_acc": 0.8243,
+            "overall_kl": 0.0961,
+            "ci_acc": 0.5663,
+            "ci_kl": 0.1501
           },
           "SHOP": {
-            "overall_acc": 0.3767,
-            "overall_kl": 0.9946,
-            "ci_acc": 0.2458,
-            "ci_kl": 1.182
+            "overall_acc": 0.3756,
+            "overall_kl": 0.9941,
+            "ci_acc": 0.2421,
+            "ci_kl": 1.1814
           }
         },
         "by_character": {
           "DEFECT": {
-            "overall_acc": 0.5068,
-            "overall_kl": 0.8566,
+            "overall_acc": 0.5034,
+            "overall_kl": 0.8459,
             "ci_acc": 0.3344,
-            "ci_kl": 1.0497
+            "ci_kl": 1.0324
           },
           "FOOL": {
-            "overall_acc": 0.4387,
-            "overall_kl": 0.7425,
-            "ci_acc": 0.2039,
-            "ci_kl": 1.0261
+            "overall_acc": 0.4672,
+            "overall_kl": 0.7405,
+            "ci_acc": 0.2157,
+            "ci_kl": 1.0103
           },
           "IRONCLAD": {
-            "overall_acc": 0.4878,
-            "overall_kl": 0.7662,
-            "ci_acc": 0.3234,
-            "ci_kl": 0.9985
+            "overall_acc": 0.4862,
+            "overall_kl": 0.7524,
+            "ci_acc": 0.3168,
+            "ci_kl": 0.9942
           },
           "NECROBINDER": {
-            "overall_acc": 0.4501,
-            "overall_kl": 0.7005,
-            "ci_acc": 0.2826,
-            "ci_kl": 0.9412
+            "overall_acc": 0.4628,
+            "overall_kl": 0.693,
+            "ci_acc": 0.3075,
+            "ci_kl": 0.9437
           },
           "REGENT": {
-            "overall_acc": 0.4597,
-            "overall_kl": 0.9267,
-            "ci_acc": 0.2279,
-            "ci_kl": 1.1948
+            "overall_acc": 0.4542,
+            "overall_kl": 0.9155,
+            "ci_acc": 0.2222,
+            "ci_kl": 1.1888
           },
           "SILENT": {
-            "overall_acc": 0.51,
-            "overall_kl": 0.9126,
-            "ci_acc": 0.2174,
-            "ci_kl": 1.2159
+            "overall_acc": 0.5218,
+            "overall_kl": 0.9033,
+            "ci_acc": 0.2404,
+            "ci_kl": 1.2276
           }
         }
       },
       "test": {
         "n_overall": 4298,
-        "overall_top1_acc": 0.4725,
-        "overall_kl": 0.821,
-        "value_pwin_r2": 0.4725,
+        "overall_top1_acc": 0.4802,
+        "overall_kl": 0.8127,
+        "value_pwin_r2": -0.1417,
         "n_ci": 2072,
-        "counterintuitive_top1_acc": 0.2654,
-        "counterintuitive_kl": 1.0848,
-        "num_active_rules": 48,
+        "counterintuitive_top1_acc": 0.2833,
+        "counterintuitive_kl": 1.0806,
+        "num_active_rules": 54,
         "by_screen": {
           "CARD_REWARD": {
-            "overall_acc": 0.4747,
-            "overall_kl": 0.8524,
-            "ci_acc": 0.2818,
-            "ci_kl": 1.0254
+            "overall_acc": 0.4814,
+            "overall_kl": 0.8458,
+            "ci_acc": 0.3105,
+            "ci_kl": 1.018
           },
           "DECK_UPGRADE": {
-            "overall_acc": 0.3556,
-            "overall_kl": 1.0411,
-            "ci_acc": 0.1829,
-            "ci_kl": 1.2554
+            "overall_acc": 0.3661,
+            "overall_kl": 1.0388,
+            "ci_acc": 0.2073,
+            "ci_kl": 1.2526
           },
           "REST": {
-            "overall_acc": 0.8243,
-            "overall_kl": 0.126,
-            "ci_acc": 0.7684,
-            "ci_kl": 0.1143
+            "overall_acc": 0.8374,
+            "overall_kl": 0.0967,
+            "ci_acc": 0.6947,
+            "ci_kl": 0.1424
           },
           "SHOP": {
-            "overall_acc": 0.3585,
-            "overall_kl": 0.9933,
-            "ci_acc": 0.2276,
-            "ci_kl": 1.1918
+            "overall_acc": 0.3623,
+            "overall_kl": 0.9897,
+            "ci_acc": 0.2379,
+            "ci_kl": 1.1861
           }
         },
         "by_character": {
           "DEFECT": {
-            "overall_acc": 0.4875,
-            "overall_kl": 0.8841,
-            "ci_acc": 0.285,
-            "ci_kl": 1.0975
+            "overall_acc": 0.4914,
+            "overall_kl": 0.8786,
+            "ci_acc": 0.3003,
+            "ci_kl": 1.0898
           },
           "FOOL": {
-            "overall_acc": 0.4559,
-            "overall_kl": 0.6898,
-            "ci_acc": 0.2444,
-            "ci_kl": 0.9329
+            "overall_acc": 0.471,
+            "overall_kl": 0.6888,
+            "ci_acc": 0.2612,
+            "ci_kl": 0.9228
           },
           "IRONCLAD": {
-            "overall_acc": 0.4764,
-            "overall_kl": 0.8551,
-            "ci_acc": 0.3188,
-            "ci_kl": 1.1183
+            "overall_acc": 0.4732,
+            "overall_kl": 0.848,
+            "ci_acc": 0.3322,
+            "ci_kl": 1.1164
           },
           "NECROBINDER": {
-            "overall_acc": 0.4451,
-            "overall_kl": 0.7256,
-            "ci_acc": 0.2485,
-            "ci_kl": 0.9907
+            "overall_acc": 0.4643,
+            "overall_kl": 0.7158,
+            "ci_acc": 0.284,
+            "ci_kl": 0.993
           },
           "REGENT": {
-            "overall_acc": 0.4678,
-            "overall_kl": 0.9329,
-            "ci_acc": 0.2381,
-            "ci_kl": 1.2289
+            "overall_acc": 0.4722,
+            "overall_kl": 0.9185,
+            "ci_acc": 0.244,
+            "ci_kl": 1.2248
           },
           "SILENT": {
-            "overall_acc": 0.5042,
-            "overall_kl": 0.8601,
-            "ci_acc": 0.2621,
-            "ci_kl": 1.1491
+            "overall_acc": 0.5083,
+            "overall_kl": 0.8471,
+            "ci_acc": 0.2821,
+            "ci_kl": 1.1464
           }
         }
       }
     },
     {
       "iteration": 2,
-      "description": "Iter 2: + Mechanistic SpireNet card/relic/upgrade tier distillation",
+      "description": "Iter 2: + Embedding-prior SpireNet card/relic/upgrade tiers",
       "val": {
         "n_overall": 4041,
-        "overall_top1_acc": 0.6657,
-        "overall_kl": 0.5316,
-        "value_pwin_r2": 0.4395,
+        "overall_top1_acc": 0.6818,
+        "overall_kl": 0.49,
+        "value_pwin_r2": 0.5723,
         "n_ci": 1936,
-        "counterintuitive_top1_acc": 0.6111,
-        "counterintuitive_kl": 0.6648,
-        "num_active_rules": 48,
+        "counterintuitive_top1_acc": 0.6235,
+        "counterintuitive_kl": 0.6242,
+        "num_active_rules": 54,
         "by_screen": {
           "CARD_REWARD": {
-            "overall_acc": 0.6706,
-            "overall_kl": 0.5631,
-            "ci_acc": 0.6446,
-            "ci_kl": 0.6342
+            "overall_acc": 0.691,
+            "overall_kl": 0.5017,
+            "ci_acc": 0.6516,
+            "ci_kl": 0.5865
           },
           "DECK_UPGRADE": {
-            "overall_acc": 0.6348,
-            "overall_kl": 0.6404,
-            "ci_acc": 0.5743,
-            "ci_kl": 0.7539
+            "overall_acc": 0.5789,
+            "overall_kl": 0.6995,
+            "ci_acc": 0.5344,
+            "ci_kl": 0.8058
           },
           "REST": {
-            "overall_acc": 0.8134,
-            "overall_kl": 0.1141,
-            "ci_acc": 0.747,
-            "ci_kl": 0.0966
+            "overall_acc": 0.8569,
+            "overall_kl": 0.0782,
+            "ci_acc": 0.7108,
+            "ci_kl": 0.1106
           },
           "SHOP": {
-            "overall_acc": 0.5986,
-            "overall_kl": 0.6231,
-            "ci_acc": 0.5675,
-            "ci_kl": 0.7263
+            "overall_acc": 0.6512,
+            "overall_kl": 0.53,
+            "ci_acc": 0.6396,
+            "ci_kl": 0.6118
           }
         },
         "by_character": {
           "DEFECT": {
-            "overall_acc": 0.6503,
-            "overall_kl": 0.5572,
-            "ci_acc": 0.6274,
-            "ci_kl": 0.6761
+            "overall_acc": 0.6791,
+            "overall_kl": 0.5051,
+            "ci_acc": 0.6624,
+            "ci_kl": 0.592
           },
           "FOOL": {
-            "overall_acc": 0.6252,
-            "overall_kl": 0.5042,
-            "ci_acc": 0.5255,
-            "ci_kl": 0.6873
+            "overall_acc": 0.6605,
+            "overall_kl": 0.4858,
+            "ci_acc": 0.5922,
+            "ci_kl": 0.6283
           },
           "IRONCLAD": {
-            "overall_acc": 0.7018,
-            "overall_kl": 0.4681,
-            "ci_acc": 0.67,
-            "ci_kl": 0.5583
+            "overall_acc": 0.7034,
+            "overall_kl": 0.4396,
+            "ci_acc": 0.6403,
+            "ci_kl": 0.5655
           },
           "NECROBINDER": {
-            "overall_acc": 0.6624,
-            "overall_kl": 0.4207,
-            "ci_acc": 0.6739,
-            "ci_kl": 0.5134
+            "overall_acc": 0.7036,
+            "overall_kl": 0.3715,
+            "ci_acc": 0.6832,
+            "ci_kl": 0.4485
           },
           "REGENT": {
-            "overall_acc": 0.6097,
-            "overall_kl": 0.6855,
-            "ci_acc": 0.51,
-            "ci_kl": 0.8667
+            "overall_acc": 0.6042,
+            "overall_kl": 0.6346,
+            "ci_acc": 0.5299,
+            "ci_kl": 0.8317
           },
           "SILENT": {
-            "overall_acc": 0.7267,
-            "overall_kl": 0.5336,
-            "ci_acc": 0.6471,
-            "ci_kl": 0.6668
+            "overall_acc": 0.7314,
+            "overall_kl": 0.4868,
+            "ci_acc": 0.6343,
+            "ci_kl": 0.6515
           }
         }
       },
       "test": {
         "n_overall": 4298,
-        "overall_top1_acc": 0.6519,
-        "overall_kl": 0.5363,
-        "value_pwin_r2": 0.4725,
+        "overall_top1_acc": 0.668,
+        "overall_kl": 0.5,
+        "value_pwin_r2": 0.5955,
         "n_ci": 2072,
-        "counterintuitive_top1_acc": 0.6144,
-        "counterintuitive_kl": 0.662,
-        "num_active_rules": 48,
+        "counterintuitive_top1_acc": 0.6202,
+        "counterintuitive_kl": 0.6314,
+        "num_active_rules": 54,
         "by_screen": {
           "CARD_REWARD": {
-            "overall_acc": 0.6659,
-            "overall_kl": 0.5666,
-            "ci_acc": 0.6309,
-            "ci_kl": 0.6491
+            "overall_acc": 0.6854,
+            "overall_kl": 0.5063,
+            "ci_acc": 0.642,
+            "ci_kl": 0.5915
           },
           "DECK_UPGRADE": {
-            "overall_acc": 0.5661,
-            "overall_kl": 0.661,
-            "ci_acc": 0.5549,
-            "ci_kl": 0.7365
+            "overall_acc": 0.5404,
+            "overall_kl": 0.7262,
+            "ci_acc": 0.5081,
+            "ci_kl": 0.8235
           },
           "REST": {
-            "overall_acc": 0.8522,
-            "overall_kl": 0.1117,
-            "ci_acc": 0.8842,
-            "ci_kl": 0.0882
+            "overall_acc": 0.8604,
+            "overall_kl": 0.0803,
+            "ci_acc": 0.8316,
+            "ci_kl": 0.1015
           },
           "SHOP": {
-            "overall_acc": 0.5807,
-            "overall_kl": 0.6306,
-            "ci_acc": 0.5948,
-            "ci_kl": 0.7128
+            "overall_acc": 0.63,
+            "overall_kl": 0.5492,
+            "ci_acc": 0.6466,
+            "ci_kl": 0.6177
           }
         },
         "by_character": {
           "DEFECT": {
-            "overall_acc": 0.6605,
-            "overall_kl": 0.5614,
-            "ci_acc": 0.6183,
-            "ci_kl": 0.6864
+            "overall_acc": 0.6816,
+            "overall_kl": 0.5044,
+            "ci_acc": 0.6463,
+            "ci_kl": 0.6111
           },
           "FOOL": {
-            "overall_acc": 0.6335,
-            "overall_kl": 0.4535,
-            "ci_acc": 0.5927,
-            "ci_kl": 0.5827
+            "overall_acc": 0.6662,
+            "overall_kl": 0.4402,
+            "ci_acc": 0.6264,
+            "ci_kl": 0.5432
           },
           "IRONCLAD": {
-            "overall_acc": 0.6732,
-            "overall_kl": 0.5282,
-            "ci_acc": 0.6376,
-            "ci_kl": 0.6552
+            "overall_acc": 0.6699,
+            "overall_kl": 0.5274,
+            "ci_acc": 0.6007,
+            "ci_kl": 0.687
           },
           "NECROBINDER": {
-            "overall_acc": 0.6456,
-            "overall_kl": 0.4695,
-            "ci_acc": 0.645,
-            "ci_kl": 0.5637
+            "overall_acc": 0.6538,
+            "overall_kl": 0.4298,
+            "ci_acc": 0.6391,
+            "ci_kl": 0.509
           },
           "REGENT": {
-            "overall_acc": 0.6345,
-            "overall_kl": 0.6635,
+            "overall_acc": 0.6477,
+            "overall_kl": 0.6121,
             "ci_acc": 0.5744,
-            "ci_kl": 0.7873
+            "ci_kl": 0.7731
           },
           "SILENT": {
-            "overall_acc": 0.6681,
-            "overall_kl": 0.555,
-            "ci_acc": 0.6211,
-            "ci_kl": 0.6957
+            "overall_acc": 0.6875,
+            "overall_kl": 0.5023,
+            "ci_acc": 0.6268,
+            "ci_kl": 0.6788
           }
         }
       }
     },
     {
       "iteration": 3,
-      "description": "Iter 3: + SAE-discovered nonlinear HP/bloat/synergy/gold interaction rules",
+      "description": "Iter 3: + Rich catalog vars, deck-tier context, & role-gap interactions",
       "val": {
         "n_overall": 4041,
-        "overall_top1_acc": 0.7171,
-        "overall_kl": 0.4483,
-        "value_pwin_r2": 0.4395,
+        "overall_top1_acc": 0.7478,
+        "overall_kl": 0.3864,
+        "value_pwin_r2": 0.5723,
         "n_ci": 1936,
-        "counterintuitive_top1_acc": 0.6787,
-        "counterintuitive_kl": 0.562,
-        "num_active_rules": 54,
+        "counterintuitive_top1_acc": 0.7066,
+        "counterintuitive_kl": 0.4966,
+        "num_active_rules": 60,
         "by_screen": {
           "CARD_REWARD": {
-            "overall_acc": 0.73,
-            "overall_kl": 0.4637,
-            "ci_acc": 0.712,
-            "ci_kl": 0.5248
+            "overall_acc": 0.7569,
+            "overall_kl": 0.4113,
+            "ci_acc": 0.7247,
+            "ci_kl": 0.4843
           },
           "DECK_UPGRADE": {
-            "overall_acc": 0.6497,
-            "overall_kl": 0.5833,
-            "ci_acc": 0.6186,
-            "ci_kl": 0.6992
+            "overall_acc": 0.677,
+            "overall_kl": 0.521,
+            "ci_acc": 0.6364,
+            "ci_kl": 0.6208
           },
           "REST": {
             "overall_acc": 0.8714,
-            "overall_kl": 0.0744,
-            "ci_acc": 0.7711,
-            "ci_kl": 0.0921
+            "overall_kl": 0.0585,
+            "ci_acc": 0.7349,
+            "ci_kl": 0.1018
           },
           "SHOP": {
-            "overall_acc": 0.6625,
-            "overall_kl": 0.522,
-            "ci_acc": 0.6617,
-            "ci_kl": 0.5789
+            "overall_acc": 0.7203,
+            "overall_kl": 0.4176,
+            "ci_acc": 0.732,
+            "ci_kl": 0.4732
           }
         },
         "by_character": {
           "DEFECT": {
-            "overall_acc": 0.7044,
-            "overall_kl": 0.5064,
-            "ci_acc": 0.707,
-            "ci_kl": 0.5926
+            "overall_acc": 0.7264,
+            "overall_kl": 0.4347,
+            "ci_acc": 0.7293,
+            "ci_kl": 0.5009
           },
           "FOOL": {
-            "overall_acc": 0.6824,
-            "overall_kl": 0.4446,
-            "ci_acc": 0.5882,
-            "ci_kl": 0.5961
+            "overall_acc": 0.721,
+            "overall_kl": 0.4068,
+            "ci_acc": 0.6627,
+            "ci_kl": 0.5383
           },
           "IRONCLAD": {
-            "overall_acc": 0.737,
-            "overall_kl": 0.4101,
-            "ci_acc": 0.7162,
-            "ci_kl": 0.4897
+            "overall_acc": 0.7569,
+            "overall_kl": 0.3582,
+            "ci_acc": 0.7261,
+            "ci_kl": 0.4513
           },
           "NECROBINDER": {
-            "overall_acc": 0.7036,
-            "overall_kl": 0.3828,
-            "ci_acc": 0.7112,
-            "ci_kl": 0.4542
+            "overall_acc": 0.748,
+            "overall_kl": 0.3404,
+            "ci_acc": 0.7609,
+            "ci_kl": 0.3906
           },
           "REGENT": {
-            "overall_acc": 0.675,
-            "overall_kl": 0.5344,
-            "ci_acc": 0.6125,
-            "ci_kl": 0.691
+            "overall_acc": 0.7125,
+            "overall_kl": 0.4439,
+            "ci_acc": 0.6154,
+            "ci_kl": 0.6197
           },
           "SILENT": {
-            "overall_acc": 0.7809,
-            "overall_kl": 0.4157,
-            "ci_acc": 0.7187,
-            "ci_kl": 0.5444
+            "overall_acc": 0.8045,
+            "overall_kl": 0.3457,
+            "ci_acc": 0.7391,
+            "ci_kl": 0.4779
           }
         }
       },
       "test": {
         "n_overall": 4298,
-        "overall_top1_acc": 0.6899,
-        "overall_kl": 0.4563,
-        "value_pwin_r2": 0.4725,
+        "overall_top1_acc": 0.7222,
+        "overall_kl": 0.3946,
+        "value_pwin_r2": 0.5955,
         "n_ci": 2072,
-        "counterintuitive_top1_acc": 0.6448,
-        "counterintuitive_kl": 0.5769,
-        "num_active_rules": 54,
+        "counterintuitive_top1_acc": 0.6805,
+        "counterintuitive_kl": 0.5012,
+        "num_active_rules": 60,
         "by_screen": {
           "CARD_REWARD": {
-            "overall_acc": 0.7048,
-            "overall_kl": 0.4747,
-            "ci_acc": 0.6597,
-            "ci_kl": 0.5603
+            "overall_acc": 0.7382,
+            "overall_kl": 0.4157,
+            "ci_acc": 0.695,
+            "ci_kl": 0.4931
           },
           "DECK_UPGRADE": {
-            "overall_acc": 0.5965,
-            "overall_kl": 0.594,
-            "ci_acc": 0.5752,
-            "ci_kl": 0.6718
+            "overall_acc": 0.6398,
+            "overall_kl": 0.5389,
+            "ci_acc": 0.6057,
+            "ci_kl": 0.6161
           },
           "REST": {
-            "overall_acc": 0.8654,
-            "overall_kl": 0.0769,
-            "ci_acc": 0.8421,
-            "ci_kl": 0.095
+            "overall_acc": 0.8555,
+            "overall_kl": 0.0629,
+            "ci_acc": 0.8,
+            "ci_kl": 0.0956
           },
           "SHOP": {
-            "overall_acc": 0.6377,
-            "overall_kl": 0.534,
-            "ci_acc": 0.6483,
-            "ci_kl": 0.6011
+            "overall_acc": 0.6841,
+            "overall_kl": 0.434,
+            "ci_acc": 0.7017,
+            "ci_kl": 0.4827
           }
         },
         "by_character": {
           "DEFECT": {
-            "overall_acc": 0.7015,
-            "overall_kl": 0.4784,
-            "ci_acc": 0.6641,
-            "ci_kl": 0.5766
+            "overall_acc": 0.7411,
+            "overall_kl": 0.398,
+            "ci_acc": 0.7023,
+            "ci_kl": 0.4838
           },
           "FOOL": {
-            "overall_acc": 0.6713,
-            "overall_kl": 0.4039,
-            "ci_acc": 0.6236,
-            "ci_kl": 0.5264
+            "overall_acc": 0.7191,
+            "overall_kl": 0.3518,
+            "ci_acc": 0.7022,
+            "ci_kl": 0.4285
           },
           "IRONCLAD": {
-            "overall_acc": 0.6943,
-            "overall_kl": 0.4603,
-            "ci_acc": 0.6309,
-            "ci_kl": 0.5886
+            "overall_acc": 0.7333,
+            "overall_kl": 0.4021,
+            "ci_acc": 0.6879,
+            "ci_kl": 0.5327
           },
           "NECROBINDER": {
-            "overall_acc": 0.669,
-            "overall_kl": 0.4204,
-            "ci_acc": 0.6568,
-            "ci_kl": 0.511
+            "overall_acc": 0.6868,
+            "overall_kl": 0.3711,
+            "ci_acc": 0.6598,
+            "ci_kl": 0.44
           },
           "REGENT": {
-            "overall_acc": 0.6725,
-            "overall_kl": 0.5225,
-            "ci_acc": 0.5982,
-            "ci_kl": 0.6605
+            "overall_acc": 0.7178,
+            "overall_kl": 0.4639,
+            "ci_acc": 0.6339,
+            "ci_kl": 0.6154
           },
           "SILENT": {
-            "overall_acc": 0.7319,
-            "overall_kl": 0.4611,
-            "ci_acc": 0.6895,
-            "ci_kl": 0.6017
+            "overall_acc": 0.7361,
+            "overall_kl": 0.3898,
+            "ci_acc": 0.6923,
+            "ci_kl": 0.5173
           }
         }
       }
     },
     {
       "iteration": 4,
-      "description": "Iter 4: + agy-verbalized hypotheses & mechanistic feature links (L2 tuned on val)",
+      "description": "Iter 4: + Joint convex KL solve (entity residuals + act-slope tiers, 73k diverse states)",
       "val": {
         "n_overall": 4041,
-        "overall_top1_acc": 0.7196,
-        "overall_kl": 0.4403,
-        "value_pwin_r2": 0.4395,
+        "overall_top1_acc": 0.7617,
+        "overall_kl": 0.3563,
+        "value_pwin_r2": 0.5723,
         "n_ci": 1936,
-        "counterintuitive_top1_acc": 0.6798,
-        "counterintuitive_kl": 0.5581,
-        "num_active_rules": 54,
+        "counterintuitive_top1_acc": 0.7237,
+        "counterintuitive_kl": 0.4592,
+        "num_active_rules": 60,
         "by_screen": {
           "CARD_REWARD": {
-            "overall_acc": 0.7277,
-            "overall_kl": 0.4518,
-            "ci_acc": 0.705,
-            "ci_kl": 0.5161
+            "overall_acc": 0.7743,
+            "overall_kl": 0.3837,
+            "ci_acc": 0.7526,
+            "ci_kl": 0.4509
           },
           "DECK_UPGRADE": {
-            "overall_acc": 0.6522,
-            "overall_kl": 0.5895,
-            "ci_acc": 0.6186,
-            "ci_kl": 0.71
+            "overall_acc": 0.7093,
+            "overall_kl": 0.4522,
+            "ci_acc": 0.6696,
+            "ci_kl": 0.5455
           },
           "REST": {
-            "overall_acc": 0.8768,
-            "overall_kl": 0.06,
-            "ci_acc": 0.7831,
-            "ci_kl": 0.0922
+            "overall_acc": 0.8696,
+            "overall_kl": 0.0576,
+            "ci_acc": 0.7349,
+            "ci_kl": 0.102
           },
           "SHOP": {
-            "overall_acc": 0.6718,
-            "overall_kl": 0.5126,
-            "ci_acc": 0.6747,
-            "ci_kl": 0.57
+            "overall_acc": 0.7214,
+            "overall_kl": 0.3983,
+            "ci_acc": 0.7209,
+            "ci_kl": 0.4553
           }
         },
         "by_character": {
           "DEFECT": {
-            "overall_acc": 0.701,
-            "overall_kl": 0.5049,
-            "ci_acc": 0.6943,
-            "ci_kl": 0.5981
+            "overall_acc": 0.7601,
+            "overall_kl": 0.3856,
+            "ci_acc": 0.758,
+            "ci_kl": 0.4654
           },
           "FOOL": {
-            "overall_acc": 0.684,
-            "overall_kl": 0.4396,
-            "ci_acc": 0.5922,
-            "ci_kl": 0.5977
+            "overall_acc": 0.7277,
+            "overall_kl": 0.3845,
+            "ci_acc": 0.6706,
+            "ci_kl": 0.512
           },
           "IRONCLAD": {
-            "overall_acc": 0.7401,
-            "overall_kl": 0.4008,
-            "ci_acc": 0.7129,
-            "ci_kl": 0.4756
+            "overall_acc": 0.7661,
+            "overall_kl": 0.3313,
+            "ci_acc": 0.7459,
+            "ci_kl": 0.4092
           },
           "NECROBINDER": {
-            "overall_acc": 0.7163,
-            "overall_kl": 0.3771,
-            "ci_acc": 0.7236,
-            "ci_kl": 0.4455
+            "overall_acc": 0.7591,
+            "overall_kl": 0.3184,
+            "ci_acc": 0.7702,
+            "ci_kl": 0.3565
           },
           "REGENT": {
-            "overall_acc": 0.675,
-            "overall_kl": 0.5284,
-            "ci_acc": 0.6125,
-            "ci_kl": 0.6983
+            "overall_acc": 0.7389,
+            "overall_kl": 0.4143,
+            "ci_acc": 0.6467,
+            "ci_kl": 0.5879
           },
           "SILENT": {
-            "overall_acc": 0.7821,
-            "overall_kl": 0.3984,
-            "ci_acc": 0.7238,
-            "ci_kl": 0.5312
+            "overall_acc": 0.8045,
+            "overall_kl": 0.3144,
+            "ci_acc": 0.7442,
+            "ci_kl": 0.4277
           }
         }
       },
       "test": {
         "n_overall": 4298,
-        "overall_top1_acc": 0.6985,
-        "overall_kl": 0.4479,
-        "value_pwin_r2": 0.4725,
+        "overall_top1_acc": 0.7373,
+        "overall_kl": 0.3644,
+        "value_pwin_r2": 0.5955,
         "n_ci": 2072,
-        "counterintuitive_top1_acc": 0.6482,
-        "counterintuitive_kl": 0.5722,
-        "num_active_rules": 54,
+        "counterintuitive_top1_acc": 0.7042,
+        "counterintuitive_kl": 0.4639,
+        "num_active_rules": 60,
         "by_screen": {
           "CARD_REWARD": {
-            "overall_acc": 0.7171,
-            "overall_kl": 0.4634,
-            "ci_acc": 0.6729,
-            "ci_kl": 0.5541
+            "overall_acc": 0.7588,
+            "overall_kl": 0.3812,
+            "ci_acc": 0.7282,
+            "ci_kl": 0.4554
           },
           "DECK_UPGRADE": {
-            "overall_acc": 0.5988,
-            "overall_kl": 0.5954,
-            "ci_acc": 0.5671,
-            "ci_kl": 0.6727
+            "overall_acc": 0.6772,
+            "overall_kl": 0.4812,
+            "ci_acc": 0.6545,
+            "ci_kl": 0.5436
           },
           "REST": {
-            "overall_acc": 0.8686,
-            "overall_kl": 0.0639,
-            "ci_acc": 0.8211,
-            "ci_kl": 0.1016
+            "overall_acc": 0.8555,
+            "overall_kl": 0.0619,
+            "ci_acc": 0.8,
+            "ci_kl": 0.0956
           },
           "SHOP": {
-            "overall_acc": 0.6483,
-            "overall_kl": 0.5251,
-            "ci_acc": 0.65,
-            "ci_kl": 0.5924
+            "overall_acc": 0.6802,
+            "overall_kl": 0.4167,
+            "ci_acc": 0.6931,
+            "ci_kl": 0.4699
           }
         },
         "by_character": {
           "DEFECT": {
-            "overall_acc": 0.7213,
-            "overall_kl": 0.4667,
-            "ci_acc": 0.6819,
-            "ci_kl": 0.567
+            "overall_acc": 0.7517,
+            "overall_kl": 0.3708,
+            "ci_acc": 0.715,
+            "ci_kl": 0.453
           },
           "FOOL": {
-            "overall_acc": 0.6814,
-            "overall_kl": 0.3998,
-            "ci_acc": 0.6236,
-            "ci_kl": 0.5246
+            "overall_acc": 0.7254,
+            "overall_kl": 0.3358,
+            "ci_acc": 0.7191,
+            "ci_kl": 0.4111
           },
           "IRONCLAD": {
-            "overall_acc": 0.7024,
-            "overall_kl": 0.4471,
-            "ci_acc": 0.6376,
-            "ci_kl": 0.5754
+            "overall_acc": 0.7577,
+            "overall_kl": 0.3525,
+            "ci_acc": 0.7416,
+            "ci_kl": 0.4581
           },
           "NECROBINDER": {
-            "overall_acc": 0.6758,
-            "overall_kl": 0.4131,
-            "ci_acc": 0.6568,
-            "ci_kl": 0.5061
+            "overall_acc": 0.7033,
+            "overall_kl": 0.3355,
+            "ci_acc": 0.6893,
+            "ci_kl": 0.3872
           },
           "REGENT": {
-            "overall_acc": 0.6813,
-            "overall_kl": 0.5151,
-            "ci_acc": 0.6101,
-            "ci_kl": 0.6647
+            "overall_acc": 0.7208,
+            "overall_kl": 0.4311,
+            "ci_acc": 0.6369,
+            "ci_kl": 0.5876
           },
           "SILENT": {
-            "overall_acc": 0.7292,
-            "overall_kl": 0.4533,
-            "ci_acc": 0.6724,
-            "ci_kl": 0.5988
+            "overall_acc": 0.7681,
+            "overall_kl": 0.3652,
+            "ci_acc": 0.7236,
+            "ci_kl": 0.4902
           }
         }
       }
     },
     {
       "iteration": 5,
-      "description": "Iter 5: + Compactness pruning & final calibrated standalone rulebook",
+      "description": "Iter 5: + Compactness pruning & CI-aware per-(char, screen) temperature calibration",
       "val": {
         "n_overall": 4041,
-        "overall_top1_acc": 0.7196,
-        "overall_kl": 0.439,
-        "value_pwin_r2": 0.4395,
+        "overall_top1_acc": 0.7617,
+        "overall_kl": 0.3549,
+        "value_pwin_r2": 0.5723,
         "n_ci": 1936,
-        "counterintuitive_top1_acc": 0.6798,
-        "counterintuitive_kl": 0.5562,
-        "num_active_rules": 54,
+        "counterintuitive_top1_acc": 0.7237,
+        "counterintuitive_kl": 0.4557,
+        "num_active_rules": 60,
         "by_screen": {
           "CARD_REWARD": {
-            "overall_acc": 0.7277,
-            "overall_kl": 0.4515,
-            "ci_acc": 0.705,
-            "ci_kl": 0.5154
+            "overall_acc": 0.7743,
+            "overall_kl": 0.3821,
+            "ci_acc": 0.7526,
+            "ci_kl": 0.4483
           },
           "DECK_UPGRADE": {
-            "overall_acc": 0.6522,
-            "overall_kl": 0.5862,
-            "ci_acc": 0.6186,
-            "ci_kl": 0.7019
+            "overall_acc": 0.7093,
+            "overall_kl": 0.4499,
+            "ci_acc": 0.6696,
+            "ci_kl": 0.5405
           },
           "REST": {
-            "overall_acc": 0.8768,
-            "overall_kl": 0.0572,
-            "ci_acc": 0.7831,
-            "ci_kl": 0.0951
+            "overall_acc": 0.8696,
+            "overall_kl": 0.0582,
+            "ci_acc": 0.7349,
+            "ci_kl": 0.099
           },
           "SHOP": {
-            "overall_acc": 0.6718,
-            "overall_kl": 0.5121,
-            "ci_acc": 0.6747,
-            "ci_kl": 0.5706
+            "overall_acc": 0.7214,
+            "overall_kl": 0.3969,
+            "ci_acc": 0.7209,
+            "ci_kl": 0.4514
           }
         },
         "by_character": {
           "DEFECT": {
-            "overall_acc": 0.701,
-            "overall_kl": 0.4992,
-            "ci_acc": 0.6943,
-            "ci_kl": 0.59
+            "overall_acc": 0.7601,
+            "overall_kl": 0.3823,
+            "ci_acc": 0.758,
+            "ci_kl": 0.4599
           },
           "FOOL": {
-            "overall_acc": 0.684,
-            "overall_kl": 0.4427,
-            "ci_acc": 0.5922,
-            "ci_kl": 0.6019
+            "overall_acc": 0.7277,
+            "overall_kl": 0.3836,
+            "ci_acc": 0.6706,
+            "ci_kl": 0.5095
           },
           "IRONCLAD": {
-            "overall_acc": 0.7401,
-            "overall_kl": 0.3992,
-            "ci_acc": 0.7129,
-            "ci_kl": 0.4753
+            "overall_acc": 0.7661,
+            "overall_kl": 0.3314,
+            "ci_acc": 0.7459,
+            "ci_kl": 0.4067
           },
           "NECROBINDER": {
-            "overall_acc": 0.7163,
-            "overall_kl": 0.3798,
-            "ci_acc": 0.7236,
-            "ci_kl": 0.4498
+            "overall_acc": 0.7591,
+            "overall_kl": 0.3197,
+            "ci_acc": 0.7702,
+            "ci_kl": 0.3547
           },
           "REGENT": {
-            "overall_acc": 0.675,
-            "overall_kl": 0.5227,
-            "ci_acc": 0.6125,
-            "ci_kl": 0.6884
+            "overall_acc": 0.7389,
+            "overall_kl": 0.4128,
+            "ci_acc": 0.6467,
+            "ci_kl": 0.5848
           },
           "SILENT": {
-            "overall_acc": 0.7821,
-            "overall_kl": 0.3982,
-            "ci_acc": 0.7238,
-            "ci_kl": 0.5311
+            "overall_acc": 0.8045,
+            "overall_kl": 0.3108,
+            "ci_acc": 0.7442,
+            "ci_kl": 0.4223
           }
         }
       },
       "test": {
         "n_overall": 4298,
-        "overall_top1_acc": 0.6985,
-        "overall_kl": 0.4466,
-        "value_pwin_r2": 0.4725,
+        "overall_top1_acc": 0.7373,
+        "overall_kl": 0.364,
+        "value_pwin_r2": 0.5955,
         "n_ci": 2072,
-        "counterintuitive_top1_acc": 0.6482,
-        "counterintuitive_kl": 0.572,
-        "num_active_rules": 54,
+        "counterintuitive_top1_acc": 0.7042,
+        "counterintuitive_kl": 0.4628,
+        "num_active_rules": 60,
         "by_screen": {
           "CARD_REWARD": {
-            "overall_acc": 0.7171,
-            "overall_kl": 0.4634,
-            "ci_acc": 0.6729,
-            "ci_kl": 0.5544
+            "overall_acc": 0.7588,
+            "overall_kl": 0.3807,
+            "ci_acc": 0.7282,
+            "ci_kl": 0.455
           },
           "DECK_UPGRADE": {
-            "overall_acc": 0.5988,
-            "overall_kl": 0.5914,
-            "ci_acc": 0.5671,
-            "ci_kl": 0.6706
+            "overall_acc": 0.6772,
+            "overall_kl": 0.4807,
+            "ci_acc": 0.6545,
+            "ci_kl": 0.5424
           },
           "REST": {
-            "overall_acc": 0.8686,
-            "overall_kl": 0.0618,
-            "ci_acc": 0.8211,
-            "ci_kl": 0.105
+            "overall_acc": 0.8555,
+            "overall_kl": 0.0614,
+            "ci_acc": 0.8,
+            "ci_kl": 0.0935
           },
           "SHOP": {
-            "overall_acc": 0.6483,
-            "overall_kl": 0.5242,
-            "ci_acc": 0.65,
-            "ci_kl": 0.5922
+            "overall_acc": 0.6802,
+            "overall_kl": 0.4165,
+            "ci_acc": 0.6931,
+            "ci_kl": 0.4678
           }
         },
         "by_character": {
           "DEFECT": {
-            "overall_acc": 0.7213,
-            "overall_kl": 0.4652,
-            "ci_acc": 0.6819,
-            "ci_kl": 0.5659
+            "overall_acc": 0.7517,
+            "overall_kl": 0.3714,
+            "ci_acc": 0.715,
+            "ci_kl": 0.4542
           },
           "FOOL": {
-            "overall_acc": 0.6814,
-            "overall_kl": 0.3991,
-            "ci_acc": 0.6236,
-            "ci_kl": 0.5247
+            "overall_acc": 0.7254,
+            "overall_kl": 0.3362,
+            "ci_acc": 0.7191,
+            "ci_kl": 0.4105
           },
           "IRONCLAD": {
-            "overall_acc": 0.7024,
-            "overall_kl": 0.4468,
-            "ci_acc": 0.6376,
-            "ci_kl": 0.5764
+            "overall_acc": 0.7577,
+            "overall_kl": 0.352,
+            "ci_acc": 0.7416,
+            "ci_kl": 0.4562
           },
           "NECROBINDER": {
-            "overall_acc": 0.6758,
-            "overall_kl": 0.4137,
-            "ci_acc": 0.6568,
-            "ci_kl": 0.5118
+            "overall_acc": 0.7033,
+            "overall_kl": 0.3351,
+            "ci_acc": 0.6893,
+            "ci_kl": 0.3865
           },
           "REGENT": {
-            "overall_acc": 0.6813,
-            "overall_kl": 0.5104,
-            "ci_acc": 0.6101,
-            "ci_kl": 0.661
+            "overall_acc": 0.7208,
+            "overall_kl": 0.4283,
+            "ci_acc": 0.6369,
+            "ci_kl": 0.5823
           },
           "SILENT": {
-            "overall_acc": 0.7292,
-            "overall_kl": 0.4521,
-            "ci_acc": 0.6724,
-            "ci_kl": 0.5957
+            "overall_acc": 0.7681,
+            "overall_kl": 0.3653,
+            "ci_acc": 0.7236,
+            "ci_kl": 0.49
           }
         }
       }
     }
   ],
+  "best_joint_kl_config": {
+    "DECK_UPGRADE": {
+      "reg_feat": 4e-05,
+      "reg_entity": 8e-05,
+      "reg_slope": 0.0004
+    },
+    "CARD_REWARD": {
+      "reg_feat": 3e-05,
+      "reg_entity": 6e-05,
+      "reg_slope": 0.0003
+    },
+    "SHOP": {
+      "reg_feat": 4e-05,
+      "reg_shop_card": 0.00018,
+      "reg_relic": 0.0001
+    },
+    "REST": {
+      "reg_feat": 0.0005
+    }
+  },
+  "ci_aware_temperatures": {
+    "SILENT_CARD_REWARD": 1.05,
+    "IRONCLAD_CARD_REWARD": 1.03,
+    "DEFECT_CARD_REWARD": 1.05,
+    "REGENT_CARD_REWARD": 1.05,
+    "NECROBINDER_CARD_REWARD": 1.035,
+    "FOOL_CARD_REWARD": 0.965,
+    "SILENT_SHOP": 1.05,
+    "IRONCLAD_SHOP": 1.05,
+    "DEFECT_SHOP": 1.035,
+    "REGENT_SHOP": 1.02,
+    "NECROBINDER_SHOP": 1.05,
+    "FOOL_SHOP": 1.045,
+    "SILENT_REST": 0.9,
+    "IRONCLAD_REST": 0.985,
+    "DEFECT_REST": 1.015,
+    "REGENT_REST": 1.015,
+    "NECROBINDER_REST": 0.995,
+    "FOOL_REST": 0.865,
+    "SILENT_DECK_UPGRADE": 1.005,
+    "IRONCLAD_DECK_UPGRADE": 0.965,
+    "DEFECT_DECK_UPGRADE": 0.88,
+    "REGENT_DECK_UPGRADE": 0.905,
+    "NECROBINDER_DECK_UPGRADE": 0.99,
+    "FOOL_DECK_UPGRADE": 1.005
+  },
+  "n_train_states": 73261,
   "bootstrap_tests": {
     "final_vs_static_overall_acc": {
-      "diff": 0.2699,
-      "ci95_lo": 0.2527,
-      "ci95_hi": 0.2873,
+      "diff": 0.3087,
+      "ci95_lo": 0.2908,
+      "ci95_hi": 0.3262,
       "p_value": 0.0
     },
     "final_vs_static_overall_kl": {
-      "diff": -0.5465,
-      "ci95_lo": -0.5732,
-      "ci95_hi": -0.5202,
+      "diff": -0.6291,
+      "ci95_lo": -0.655,
+      "ci95_hi": -0.6028,
       "p_value": 0.0
     },
     "final_vs_static_ci_acc": {
-      "diff": 0.6482,
-      "ci95_lo": 0.6269,
-      "ci95_hi": 0.6689,
+      "diff": 0.7042,
+      "ci95_lo": 0.6839,
+      "ci95_hi": 0.7235,
       "p_value": 0.0
     },
     "final_vs_static_ci_kl": {
-      "diff": -0.9652,
-      "ci95_lo": -1.0108,
-      "ci95_hi": -0.9204,
+      "diff": -1.0744,
+      "ci95_lo": -1.1188,
+      "ci95_hi": -1.0295,
       "p_value": 0.0
     },
     "final_vs_iter1_ci_acc": {
-      "diff": 0.3827,
-      "ci95_lo": 0.3557,
-      "ci95_hi": 0.4073,
+      "diff": 0.4208,
+      "ci95_lo": 0.3962,
+      "ci95_hi": 0.4455,
       "p_value": 0.0
     },
     "final_vs_iter1_ci_kl": {
-      "diff": -0.5128,
-      "ci95_lo": -0.5403,
-      "ci95_hi": -0.4856,
+      "diff": -0.6178,
+      "ci95_lo": -0.6447,
+      "ci95_hi": -0.5917,
       "p_value": 0.0
     }
   },
@@ -806,58 +853,58 @@
     "best_l2_art": 0.005,
     "best_l2_em": 0.03,
     "emergence_artifact_penalty": 0.5,
-    "macro_f1": 0.9243,
-    "auroc": 0.9814,
+    "macro_f1": 0.9173,
+    "auroc": 0.9807,
     "artifact_recall": 0.8908,
-    "principle_recall": 0.9527,
-    "emergence_spearman_rho": 0.7998,
-    "combined_score": 0.862,
+    "principle_recall": 0.9408,
+    "emergence_spearman_rho": 0.8075,
+    "combined_score": 0.8624,
     "accuracy_by_family": {
       "card_reward_act_bloat_skip": 1.0,
-      "card_reward_energy_blind": 0.5,
-      "card_reward_energy_curve": 0.875,
-      "card_reward_shiv_responsive": 1.0,
+      "card_reward_energy_blind": 0.25,
+      "card_reward_energy_curve": 1.0,
+      "card_reward_shiv_responsive": 0.5,
       "card_reward_shiv_suppression": 1.0,
       "card_reward_synergy_sensitivity": 1.0,
       "deck_enchant_blindness": 1.0,
       "deck_removal_polarity_collapse": 1.0,
       "deck_removal_valid_principle": 0.9,
       "deck_transform_polarity_collapse": 1.0,
-      "deck_transform_valid_principle": 1.0,
+      "deck_transform_valid_principle": 0.8571,
       "deck_upgrade_priority": 0.7917,
       "dollys_mirror_clean": 1.0,
-      "dollys_mirror_collapse": 0.4762,
+      "dollys_mirror_collapse": 0.5238,
       "rest_hp_frontier": 0.9583,
       "shop_context_economy": 1.0
     },
     "accuracy_by_screen": {
-      "CARD_REWARD": 0.95,
+      "CARD_REWARD": 0.9333,
       "DECK_ENCHANT": 1.0,
       "DECK_REMOVAL": 0.9722,
-      "DECK_TRANSFORM": 1.0,
+      "DECK_TRANSFORM": 0.9444,
       "DECK_UPGRADE": 0.7917,
-      "DOLLYS_MIRROR": 0.7708,
+      "DOLLYS_MIRROR": 0.7917,
       "REST": 0.9583,
       "SHOP": 1.0
     },
     "lofo_cv": {
       "n_probes": 1530,
-      "macro_f1": 0.8688,
-      "auroc": 0.9049,
-      "emergence_spearman_rho": 0.7554,
+      "macro_f1": 0.8658,
+      "auroc": 0.9055,
+      "emergence_spearman_rho": 0.7586,
       "accuracy_by_held_out_family": {
         "card_reward_act_bloat_skip": 1.0,
-        "card_reward_energy_blind": 0.2778,
-        "card_reward_energy_curve": 0.9306,
-        "card_reward_shiv_responsive": 0.6842,
+        "card_reward_energy_blind": 0.1667,
+        "card_reward_energy_curve": 0.9167,
+        "card_reward_shiv_responsive": 0.9474,
         "card_reward_shiv_suppression": 0.0,
         "card_reward_synergy_sensitivity": 0.9778,
-        "deck_enchant_blindness": 0.9167,
+        "deck_enchant_blindness": 0.9222,
         "deck_removal_polarity_collapse": 0.9609,
-        "deck_removal_valid_principle": 0.9615,
-        "deck_transform_polarity_collapse": 1.0,
-        "deck_transform_valid_principle": 0.8525,
-        "deck_upgrade_priority": 0.8583,
+        "deck_removal_valid_principle": 0.9231,
+        "deck_transform_polarity_collapse": 0.9832,
+        "deck_transform_valid_principle": 0.8361,
+        "deck_upgrade_priority": 0.8417,
         "dollys_mirror_clean": 1.0,
         "dollys_mirror_collapse": 0.3043,
         "rest_hp_frontier": 0.975,
@@ -866,16 +913,16 @@
     },
     "loso_cv": {
       "n_probes": 1530,
-      "macro_f1": 0.8668,
-      "auroc": 0.9136,
-      "emergence_spearman_rho": 0.749,
+      "macro_f1": 0.8708,
+      "auroc": 0.917,
+      "emergence_spearman_rho": 0.7512,
       "accuracy_by_held_out_screen": {
-        "CARD_REWARD": 0.8256,
-        "DECK_ENCHANT": 0.9167,
-        "DECK_REMOVAL": 0.9556,
+        "CARD_REWARD": 0.8436,
+        "DECK_ENCHANT": 0.9222,
+        "DECK_REMOVAL": 0.95,
         "DECK_TRANSFORM": 0.9444,
-        "DECK_UPGRADE": 0.8583,
-        "DOLLYS_MIRROR": 0.7333,
+        "DECK_UPGRADE": 0.8417,
+        "DOLLYS_MIRROR": 0.7375,
         "REST": 0.975,
         "SHOP": 1.0
       }
@@ -884,34 +931,46 @@
   },
   "embedding_to_tier_alignment": {
     "SILENT": {
-      "cv_r2": 0.2674,
-      "cv_spearman": 0.7832,
-      "n_cards": 83
+      "cv_r2": 0.705,
+      "cv_spearman": 0.8659,
+      "n_cards": 151,
+      "upgrade_cv_spearman": 0.6759,
+      "relic_cv_spearman": 0.8567
     },
     "IRONCLAD": {
-      "cv_r2": 0.2157,
-      "cv_spearman": 0.6843,
-      "n_cards": 84
+      "cv_r2": 0.6932,
+      "cv_spearman": 0.8597,
+      "n_cards": 151,
+      "upgrade_cv_spearman": 0.8147,
+      "relic_cv_spearman": 0.8562
     },
     "DEFECT": {
-      "cv_r2": 0.2216,
-      "cv_spearman": 0.7033,
-      "n_cards": 83
+      "cv_r2": 0.5699,
+      "cv_spearman": 0.783,
+      "n_cards": 151,
+      "upgrade_cv_spearman": 0.5837,
+      "relic_cv_spearman": 0.7717
     },
     "REGENT": {
-      "cv_r2": 0.3029,
-      "cv_spearman": 0.7221,
-      "n_cards": 84
+      "cv_r2": 0.6687,
+      "cv_spearman": 0.8287,
+      "n_cards": 151,
+      "upgrade_cv_spearman": 0.7013,
+      "relic_cv_spearman": 0.8259
     },
     "NECROBINDER": {
-      "cv_r2": 0.2768,
-      "cv_spearman": 0.7366,
-      "n_cards": 82
+      "cv_r2": 0.505,
+      "cv_spearman": 0.73,
+      "n_cards": 151,
+      "upgrade_cv_spearman": 0.5954,
+      "relic_cv_spearman": 0.8499
     },
     "FOOL": {
-      "cv_r2": 0.2946,
-      "cv_spearman": 0.6889,
-      "n_cards": 83
+      "cv_r2": 0.6443,
+      "cv_spearman": 0.781,
+      "n_cards": 152,
+      "upgrade_cv_spearman": 0.5937,
+      "relic_cv_spearman": 0.8612
     }
   },
   "protocol_audit": {
@@ -924,8 +983,8 @@
       "re",
       "typing"
     ],
-    "rulebook_bytes": 136826,
-    "num_rules": 54,
+    "rulebook_bytes": 219325,
+    "num_rules": 60,
     "max_numeric_array_len": 24,
     "num_mechanistic_features": 18,
     "num_non_artifact_features": 18,
@@ -938,6 +997,6 @@
       "SILENT"
     ]
   },
-  "elapsed_sec": 101.98,
-  "probe_update_elapsed_sec": 3.24
+  "causal_feature_effect_bit_exact": true,
+  "elapsed_sec": 409.78
 }

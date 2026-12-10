@@ -9,5 +9,5 @@
 #SBATCH --error=dsi-slurm-artifacts/%j/slurm_%j.err
 
 set -euo pipefail
-.venv/bin/python -u -c "import sys, json; sys.path.insert(0, 'src'); import make_figures as mf; mf.setup_style(); harv = json.loads((mf._RES/'harvest_and_baselines.json').read_text()); auto = json.loads((mf._RES/'autoresearch_iterations.json').read_text()); mf.fig3_developmental_emergence(harv, auto)"
+.venv/bin/python -u src/make_figures.py
 .venv/bin/python -u src/validate_all.py
