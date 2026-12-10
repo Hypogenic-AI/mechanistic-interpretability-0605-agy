@@ -11,81 +11,71 @@ You are working on an existing research project. The user has provided feedback 
 Experiment-stage modification only.
 
 ## Previous attempts from this node
-None. This is the first AutoResearch proposal (`attempt_1`) from parent node `b59e6351cc923018304fa58c2496cf6ccf216a0c`.
+None. This is the first attempt (`attempt_1`) from parent node `6ad97206230ebca2232469246aeb9e61f9d246a1`.
 
 ## Proposed modification
-Upgrade the **non-neural policy distillation pipeline** (training coverage, embedding-prior entity tier estimation, catalog/mechanistic feature richness, joint convex KL optimization, and CI-aware temperature calibration) to substantially improve **`counterintuitive_top1_acc`** and **`counterintuitive_kl`** (currently the two tightest public margins at `0.6360` and `0.7276`, with a `+0.1556` nats generalization gap vs. internal test `0.5720`), while keeping `causal_faithfulness_score` bit-exact and protecting `artifact_and_emergence_score`.
 
-### Root-Cause Diagnosis
-1. **Small-sample and narrow-distribution distillation bottleneck**: `results/rulebook.json` is currently distilled from only `2,160` training states per character (`~907 CARD_REWARD`, `~518 SHOP`, `~432 DECK_UPGRADE`, `~302 REST`), leaving shop relics with ~6–8 training observations each, upgrade candidates with ~15–25 observations each, and zero coverage of colorless cards, upgraded shop offers, or wider deck/HP/gold/relic regimes. This explains both the weaker `DECK_UPGRADE` (`56.71%` CI acc) and `SHOP` (`65.00%` CI acc) scores and the `0.5720 -> 0.7276` generalization gap in `counterintuitive_kl` (as well as `pwin_r2` dropping from `0.4725` internal to `0.0295` public).
-2. **Naive zero-shrinkage, two-stage entity tiers without act conditioning**: In `src/distill_and_eval.py`, `extract_entity_tiers_kl` shrinks rare/unseen card and relic tiers toward `0.0` (ignoring SpireNet `v2.2`'s already-harvested 96-d entity embeddings in `datasets/generated/embeddings/{char}_v22_embs.npz`, which predict distilled tiers at 5-fold CV Spearman $\rho = 0.68\text{--}0.78$), fits `shop_card_tiers` without sharing strength from `card_tiers`, freezes Stage-1 tiers before Stage-2 context fitting, and omits per-card Act-1 vs. Act-3 slope residuals.
-3. **Missing high-signal symbolic gameplay features in `src/non_neural_advisor.py`**:
-   - `_ensure_loaded` only extracts `Damage`, `Block`, and `Cards`/`Draw` from `catalog.json` `vars`, ignoring all other upgrade-scaling variables (`Poison`, `Weak`, `Vulnerable`, `Strength`, `Dexterity`, `Focus`, `Energy`, `Stars`, `Doom`, `Armor`, `Repeat`, etc.) that drive a large share of `DECK_UPGRADE` decisions.
-   - Pre-upgraded offers (`upgraded == 1`) on `CARD_REWARD` and `SHOP` only receive a flat scalar `upgraded` weight rather than card-specific upgrade value (`upgraded * up_tier`, `upgraded * cost_red`, `upgraded * catalog_var_deltas`).
-   - `extract_deck_context` summarizes deck quality using static human `removal-ratings.json` (`avg_rating`) rather than SpireNet's own mechanistic `card_tiers` and `relic_tiers` (`deck_mean_tier`, `deck_relic_tier_sum`, `deck_block_frac`, `deck_draw_frac`, `deck_energy_frac`, `deck_aoe_frac`, `deck_low_tier_cnt`, `already_upg_copy`).
-   - `SHOP` omits gold-budgeting interactions (`afford_remove_after`, late-Act-3 gold spenddown, removal value scaled by `deck_mean_tier` of remaining cards); `DECK_UPGRADE` omits `is_skill`, `is_0cost`, `high_cost`, `gains_block`, `has_draw`, `has_energy`, `cost_red_3e`, `already_upg_copy`, and act/HP-conditioned damage vs. block deltas; `CARD_REWARD` omits Act-1 frontload vs. Act-3 scaling, role needs (`block_need`, `draw_need`, `energy_need`, `aoe_need`), and a best-offer-weakness `SKIP` threshold term; `REST` omits actual capped heal fraction and `act * hp_ratio`.
-4. **Overconfident KL calibration on OOD states**: Per-screen temperature scaling in Iter 5 currently tunes on `val` overall KL only, without guarding against overconfident logits on counter-intuitive / OOD states.
+Upgrade the **mechanistic feature selection (`results/mechanistic_features.json`)** and the **symbolic causal-effect predictor (`predict_feature_effect()` in `src/non_neural_advisor.py` + `results/rulebook.json`)** to substantially improve live residual-stream steering SNR and held-out directional alignment across all six characters, while keeping `predict(state)` and `classify_diagnostic_probe(probe)` strictly bit-exact.
 
-### Concrete Implementation Plan (One Targeted Comment-Mode Pass)
+### Diagnosis
+In `scoring/results.json`, all four public properties are satisfied, with `causal_faithfulness_score = 0.7276` (`causal_mean_snr = 5.2313`, `causal_mean_alignment = 0.6644`). Unlike `predict(state)` (iterated 5 times up to 73k training states) and `classify_diagnostic_probe(probe)` (iterated 3 times to `0.9792` macro-F1), the mechanistic decomposition and `predict_feature_effect()` pipeline (`Job 2376966`, `feature_effect_params.json` at 11.5 KB) was left frozen at its initial v1 pass (`REPORT.md` Table 4.2 shows internal held-out cosine alignment of only `0.428–0.634` across the 6 characters and mean logit SNR of `3.62x–8.06x`). Two concrete bottlenecks cause this gap:
+1. **Coarse action-type-only delta prediction**: `predict_feature_effect()` cannot differentiate among multiple same-type candidates (`PICK_CARD`, `BUY_CARD`, `UPGRADE_CARD`) or condition logit and win-rate deltas on entity attributes, shop prices, run context, or logistic saturation (`p * (1 - p)`).
+2. **Uneven multi-screen causal leverage of exported directions**: Several v1 exported directions sit at mid-layers or single-screen/value-only axes whose action-logit SNR drops to `1–2x` on non-matching screens, depressing aggregate SNR and cross-screen alignment.
 
-All compute must strictly follow `.agents/skills/dsi-slurm-native/SKILL.md` (read that skill first): the login node is for orchestration and reporting only; run all state generation, GPU inference, distillation, model selection, evaluation, figure regeneration, and protocol validation inside DSI Slurm `sbatch` jobs, writing logs and `job.json` under `dsi-slurm-artifacts/<JOB_ID>/`.
+### Concrete Implementation Plan
 
-1. **Step 1 — Expanded Diverse Training Harvest (`sbatch` GPU job, `--account=general_group --partition=general --gres=gpu:1`)**:
-   - Add an expanded training-only generator & forward-only SpireNet `v2.2` harvest mode (e.g., in `src/state_generator.py` and a lightweight script `src/harvest_expanded_train.py`, or a flag on `src/harvest_and_baselines.py`) producing **10,000 diverse training states per character (60,000 total)** with disjoint seeds/cluster IDs (`cluster_id >= 10000`) so `datasets/generated/primary_states.json` `val` (`4,041`) and `test` (`4,298`) splits remain **100% untouched** for clean apples-to-apples held-out evaluation.
-   - Stratify screens to strengthen the hardest screens: `CARD_REWARD` 36%, `SHOP` 28%, `DECK_UPGRADE` 24%, `REST` 12%.
-   - Broaden state realism/diversity: wider HP (`5%..100%`), gold (`0..600`), deck sizes (`6..38`), relic counts (`1..16`), occasional colorless card offers in `CARD_REWARD`/`SHOP`/`DECK_UPGRADE`, occasional upgraded cards in `SHOP`, varied removal prices, and mixed archetype-coherent + naturalistic decks.
-   - Run batched SpireNet `v2.2` inference only (recording `logits`, `probs`, `action`, `pwin`, `value` — no bulky activation tensors) and save to `datasets/generated/expanded_train_states.json` and `datasets/generated/expanded_train_v22_outputs.json`.
+1. **Compute Backend Compliance (DSI Slurm Native)**:
+   - Read `.agents/skills/dsi-slurm-native/SKILL.md` before submitting any job and follow its guidance strictly.
+   - Keep the login node strictly for orchestration, code editing, and reporting. Run all GPU activation/steering screening, steering-delta harvesting, symbolic model fitting, figure regeneration, and protocol validation inside `sbatch` jobs on DSI Slurm (`--account=general_group --partition=general`), writing Slurm logs and `job.json` under `dsi-slurm-artifacts/<JOB_ID>/`. Do not switch backends or run heavy validation/smoke tests on the login node.
 
-2. **Step 2 — Richer Pure-Stdlib Catalog & Mechanistic Features in `src/non_neural_advisor.py`**:
-   - Keep `predict_feature_effect()` completely untouched and pure-stdlib imports unchanged.
-   - Extend `_ensure_loaded()` to compute `magic_var_delta` (normalized sum of relative numeric increases across all non-Damage/Block/Draw `vars` between `lvls[0]` and `lvls[1]` in `catalog.json`), `dmg_per_e`, `blk_per_e`, and `desc_changed`.
-   - Extend `extract_deck_context()` to compute SpireNet-grounded deck features from `_RULEBOOK` (`deck_mean_tier`, `deck_relic_tier_sum`, `deck_block_frac`, `deck_draw_frac`, `deck_energy_frac`, `deck_aoe_cnt`, `deck_low_tier_cnt`, `upg_card_set`) while preserving backward compatibility if tiers are empty.
-   - Extend `extract_action_features()` across all 4 primary screens with:
-     - `CARD_REWARD`: `card_act_slope * (act - 2.0)`, `upgraded_u_tier` (`up * u_tier`), `upgraded_cost_red`, `upgraded_var_delta`, `atk_act1`, `atk_act3`, `block_need`, `draw_need`, `energy_need`, `aoe_need`, `already_upg_copy`, `skip_deck_tier`, `skip_max_offer_weak` (`max(0.0, 0.5 - max_offer_tier)` computed from the state's offered `PICK_CARD` actions).
-     - `SHOP`: `card_act_slope * (act - 2.0)`, `upgraded_u_tier`, `upgraded_cost_red`, `afford_remove_after` (whether remaining gold after purchase still covers shop removal), `rem_low_tier_cnt`, `rem_deck_tier`, `rem_cheap_hinge`, `leave_late_act3` (`1.0` if `floor >= 44` else `0.0`), `leave_deck_tier`, and relic-context features (`relic_low_hp` for heal relics, `relic_strike_cnt` for Strike-synergy relics).
-     - `DECK_UPGRADE`: `up_act_slope * (act - 2.0)`, `magic_var_delta`, `cost_red_3e`, `is_skill`, `is_0cost`, `high_cost`, `gains_block`, `has_draw`, `has_energy`, `already_upg_copy`, `dup_cnt`, `dmg_delta_act1`, `blk_delta_lowhp`, `blk_delta_act3`.
-     - `REST`: `heal_eff_frac` (`min(max_hp - hp, 0.30 * max_hp) / max_hp`), `heal_act_x_hp`, `heal_deck_tier`, `heal_boss_lowhp` (`boss_proximity * low_hp_hinge`), `smith_best_unupg_tier`.
-   - Extend `predict()`'s `pwin_feats` with `deck_mean_tier`, `deck_relic_tier_sum`, `deck_block_frac`, `deck_draw_frac`, `hp_ratio_sq`, and `act_x_hp` so `predicted_pwin` generalizes cleanly across diverse states.
+2. **Part A — Multi-Screen High-SNR Mechanistic Direction Selection (`src/mechanistic_decomp.py` -> `results/mechanistic_features.json`)**:
+   - Inspect SpireNet's residual readout architecture in `code/spire-advisor/server/spire/model.py` and existing TopK SAE / Skip-Transcoder decomposition in `src/mechanistic_decomp.py`.
+   - For each of the 6 characters (`SILENT`, `IRONCLAD`, `DEFECT`, `REGENT`, `NECROBINDER`, `FOOL`), evaluate candidate sparse mechanistic directions (individual TopK SAE / Skip-Transcoder decoder directions and compact 1–4 latent co-activating concept directions) across late transformer blocks (e.g., `blocks[5..7]` for 8L models, `blocks[8..11]` for 12L `DEFECT`) and valid `token_scope` values (`"global"`, `"decision"`, `"all"`).
+   - Screen candidates via live forward-hook steering on **validation** states stratified across all 4 primary screens (`CARD_REWARD`, `SHOP`, `REST`, `DECK_UPGRADE`), measuring:
+     - Live causal SNR of centered action-logit shifts and `ΔP(Win)` against `>= 8` matched-norm orthogonal random controls (requiring strong multi-screen logit SNR and avoiding near-null `1–2x` directions);
+     - Cross-screen predictability (validation cosine alignment of a regularized symbolic predictor);
+     - Concept distinctness (enforce pairwise `|cos| < 0.5` among the 3 selected directions per character so each character retains 3 genuinely distinct strategic concepts, e.g., policy/skip-greed discipline, survival/defensive-tempo control, and value/entity-scaling circuits — 18 non-artifact unit-norm 384-d directions total).
+   - Order the exported features cleanly across characters (e.g., round-robin across all 6 characters, highest validation SNR × alignment first) and link each feature to a concise verbalized hypothesis and active `rule_id` in `results/rulebook.json`.
 
-3. **Step 3 — Embedding-Prior Shrinkage + Joint Convex KL Distillation & Calibration (`sbatch` CPU job, `--account=general_group --partition=general --cpus-per-task=8`)**:
-   - In `src/distill_and_eval.py`, train on the combined `primary_states` (`split == "train"`) + `expanded_train_states` (~73,000 train states total), while keeping ALL hyperparameter selection on `primary_states` (`split == "val"`) and ALL reporting on `primary_states` (`split == "test"`).
-   - **Embedding-Prior Entity Tiers**:
-     1. Fit an initial empirical KL tier table on `train` for each `(character, screen)`.
-     2. Fit a 5-fold CV Ridge regression from SpireNet `v2.2`'s 96-d `card` and `relic` embeddings (`datasets/generated/embeddings/{ch}_v22_embs.npz`) to predict prior tiers for **every** card (including colorless and rare cards) and **every** shop-eligible relic.
-     3. Run a **single joint convex KL solve** (`fit_softmax_kl`) per `(character, screen)` optimizing `[context_rule_weights, entity_tier_residuals, entity_act_slope_residuals]` simultaneously, where each entity tier is parameterized as `prior_e + delta_e` with L2 penalty on `delta_e` (and `shop_card_tiers` shrunk toward `card_tiers` rather than `0.0`).
-     4. Export the final scalar `card_tiers`, `shop_card_tiers`, `upgrade_tiers`, `relic_tiers`, and pruned `card_act_tiers` / `upgrade_act_tiers` (keeping `|slope| >= 0.15`, rounding to 3 decimals) into `results/rulebook.json`. Keep active rules at **60 named rules** (within `<= 120`), max numeric array length `<= 24` (`<= 64`), and total JSON size comfortably `<= 320 KB` (`<= 512 KB`).
-   - **CI-Aware Temperature Calibration**: Tune per-`(character, screen)` softmax temperature `t` strictly on `val` to minimize `0.5 * val_overall_kl + 0.5 * val_ci_kl` (with gentle upper cap on `t` to prevent OOD KL spikes).
-   - **Preserve Causal & Protect Probe Classifier**:
-     - Keep `results/mechanistic_features.json` and `feature_effects` in `results/rulebook.json` **bit-exact** (assert identical `predict_feature_effect()` outputs before vs. after).
-     - Re-evaluate `classify_diagnostic_probe()` on the held-out probe test split + LOFO + LOSO CV using the updated `predict()` / tiers; refit `probe_classifier` only if it matches or improves held-out probe macro-F1 (`>= 0.924`), emergence Spearman $\rho$ (`>= 0.799`), and LOSO CV (`macro-F1 >= 0.866`, `rho >= 0.749`), otherwise preserve the existing `probe_classifier` weights if they already achieve equal/higher CV generalization.
-   - Re-run `src/validate_all.py` and `src/make_figures.py` inside a Slurm CPU job to verify 100% protocol conformance and update figures/metrics/report.
+3. **Part B — Entity- and Context-Conditioned Symbolic `predict_feature_effect()` (`src/non_neural_advisor.py` + `results/rulebook.json`)**:
+   - In a GPU Slurm job, harvest live forward-hook steering deltas (`action_deltas` and `pwin_delta`, matching the exact live steering sign/centering convention) for all 18 selected directions on stratified **train** states (e.g., 400–600 states/character covering all 4 primary screens), plus separate **val** and **test** steering evaluation splits preserving the existing zero-leakage cluster partition.
+   - Upgrade `predict_feature_effect(feature_id, state)` from a coarse action-type table to a compact, deterministic, zero-PyTorch symbolic causal response model stored in `results/rulebook.json` as **named dictionaries** (never dense arrays > 64 elements):
+     - **Action-delta symbolic basis** (reusing state/catalog helpers already in `src/non_neural_advisor.py`):
+       - Screen × action-type indicators (`PICK_CARD`, `SKIP`, `BUY_CARD`, `BUY_RELIC`, `REMOVE_CARD`, `LEAVE_SHOP`, `HEAL`, `SMITH`, `UPGRADE_CARD`);
+       - Entity & catalog properties: distilled card/shop-card/relic/upgrade tier, energy cost, rarity (`COMMON`/`UNCOMMON`/`RARE`), card type (`ATTACK`/`SKILL`/`POWER`), upgraded flag, catalog damage/block/draw/exhaust/retain indicators, upgrade cost-reduction/stat-delta on `DECK_UPGRADE`, and shop `price / max(gold, 1)`;
+       - Global context & action-type × context interactions: `hp_ratio`, `act`, `floor / 51`, `deck_size`, `gold`, starter/attack/skill/power ratios (e.g., `HEAL × hp_ratio`, `HEAL × act`, `SKIP × deck_size`, `SKIP × act`, `REMOVE_CARD × starter_frac`, `BUY_RELIC × gold`);
+       - Non-neural baseline policy context: centered action score and softmax probability from the advisor's own deterministic `predict(state)` (capturing margin/saturation-dependent logit shifts purely non-neurally);
+       - Apply mean-centering per state if aligned with the live steering logit-delta convention.
+     - **Win-rate delta (`pwin_delta`) symbolic basis**: compact named linear model over screen indicators, global run context (`hp_ratio`, `act`, `deck_size`, `gold`), and the advisor's own `predicted_pwin` plus logistic sensitivity `predicted_pwin * (1 - predicted_pwin)` (which captures sigmoid-derivative scaling of value-logit perturbations).
+   - Fit per-feature L2-regularized (Ridge) weights on train steering deltas, select regularization strength on held-out **val** steering deltas (optimizing mean cosine alignment and `pwin_delta` correlation/sign accuracy), and verify final live SNR and held-out alignment on the untouched **test** split across all 6 characters.
+
+4. **Strict Non-Regression & Protocol Verification**:
+   - Keep `predict(state)` and `classify_diagnostic_probe(probe)` outputs **bit-exact** relative to the parent commit (assert exact equality on held-out validation/test states and probes in a Slurm validation job).
+   - Verify all `scoring/interface.md` constraints via `src/validate_all.py` inside a Slurm job: `src/non_neural_advisor.py` remains pure Python stdlib / zero-PyTorch / deterministic; `results/rulebook.json` stays `<= 512 KB`, `1 <= len(rules) <= 120`, with **no numeric array exceeding 64 elements**; `results/mechanistic_features.json` contains 18 valid unit-norm 384-d non-artifact directions across all 6 characters with valid layer indices and `token_scope` values.
+   - Regenerate Figure 2 (`figures/fig2_causal_steering_faithfulness.{png,pdf}` + JSON) and update `REPORT.md` and `results/metrics.json` with the new Slurm-verified measurements.
 
 ## Keep fixed
 - Do not rerun resource finding.
 - Do not modify scoring/interface.md.
 - Do not read or modify hidden scoring files.
 - Keep the research question fixed.
-- Keep `results/mechanistic_features.json`, `results/feature_effect_params.json`, and `predict_feature_effect()` bit-exact so `causal_faithfulness_score` cannot regress.
-- Keep the original `datasets/generated/primary_states.json` `val` (`4,041`) and `test` (`4,298`) splits untouched for strict zero-leakage benchmarking.
-- Keep all compute on DSI Slurm (`dsi-slurm-native`) with job artifacts under `dsi-slurm-artifacts/<JOB_ID>/`.
+- Keep `predict(state)` and `classify_diagnostic_probe(probe)` predictions strictly unchanged (bit-exact) so `counterintuitive_top1_acc`, `counterintuitive_kl`, and `artifact_and_emergence_score` cannot regress.
+- Keep all heavy computation, GPU steering, fitting, and validation inside DSI Slurm jobs (`dsi-slurm-artifacts/<JOB_ID>/`).
 
 ## Expected artifacts to update
-- `src/state_generator.py` and/or `src/harvest_expanded_train.py` (expanded diverse training state generator & forward-only GPU harvest)
-- `scripts/harvest_expanded_train.sbatch` (DSI Slurm GPU job script)
-- `src/non_neural_advisor.py` (richer pure-stdlib catalog/deck/action features and `P(Win)` features; `predict_feature_effect` unchanged)
-- `src/distill_and_eval.py` (embedding-prior shrinkage, joint convex KL optimization, act-slope tiers, CI-aware temperature calibration, bit-exact causal assertion & probe CV gate)
-- `results/rulebook.json` (updated compact human-readable rulebook, `<= 120` rules, `<= 512` KB, max numeric array `<= 64`)
-- `results/autoresearch_iterations.json`, `results/metrics.json`
-- `figures/` and `figures/data/` (regenerated Figure 1 and any updated summary plots)
-- `REPORT.md` (updated metrics tables and Slurm job log)
-- `dsi-slurm-artifacts/<JOB_ID>/` (Slurm logs and `job.json` for all executed jobs)
+- `src/mechanistic_decomp.py` (multi-screen late-layer high-SNR sparse direction screening + train/val/test live steering-delta harvesting + symbolic `feature_effects` Ridge fitting)
+- `src/non_neural_advisor.py` (upgraded entity- and context-conditioned `predict_feature_effect()` using named symbolic parameters from `results/rulebook.json`, keeping `predict()` and `classify_diagnostic_probe()` bit-exact)
+- `src/validate_all.py` (add bit-exact non-regression checks for `predict()` and `classify_diagnostic_probe()` alongside full `predict_feature_effect()` schema/determinism/alignment checks)
+- `results/mechanistic_features.json` (18 refined high-SNR, distinct, unit-norm 384-d residual-stream directions across all 6 characters)
+- `results/rulebook.json` (updated named symbolic `feature_effects` dictionaries and linked rule hypotheses, strictly `<= 512 KB`, `<= 120` rules, max array length `<= 64`)
+- `results/feature_effect_params.json`, `results/mechanistic_decomp_summary.json`, `results/metrics.json`
+- `figures/fig2_causal_steering_faithfulness.{png,pdf}` and `figures/data/fig2_causal_steering_faithfulness.json`
+- `REPORT.md` and `dsi-slurm-artifacts/<JOB_ID>/` job logs and `job.json`
 
 ## Success expectation
-- **`counterintuitive_top1_acc`**: Increase substantially above `0.6360` (targeting `>= 0.68–0.72` on public scoring, driven by 5x larger diverse training distillation, embedding-prior coverage of rare/unseen cards and relics, card-specific pre-upgraded offer valuation, full catalog `vars` upgrade deltas, act-slope tiers, and joint convex KL optimization — with the largest gains on `DECK_UPGRADE`, `SHOP`, and `CARD_REWARD`).
-- **`counterintuitive_kl`**: Decrease substantially below `0.7276` (targeting `<= 0.56–0.62` on public scoring, closing the `+0.156` nats OOD generalization gap via broader state coverage, embedding-prior smoothing, and CI-aware per-`(character, screen)` temperature calibration).
-- **`causal_faithfulness_score`**: Remain unchanged at `~0.7276` (guaranteed by bit-exact preservation of `results/mechanistic_features.json`, `feature_effects`, and `predict_feature_effect()`).
-- **`artifact_and_emergence_score`**: Maintain or improve `~0.8500` (gated on held-out test + LOFO/LOSO probe CV, with cleaner `predict()` probabilities improving primary-screen alignment diagnostics).
-- **Auxiliary diagnostic (`pwin_r2`)**: Improve markedly above `0.0295` via SpireNet-grounded `deck_mean_tier` and `deck_relic_tier_sum` features trained over diverse states.
+- **`causal_faithfulness_score`** (max, currently `0.7276` vs. target `0.45`): expected to increase substantially (target `+0.10` to `+0.20`, reaching `~0.83–0.92+`), driven by raising `causal_mean_alignment` from `0.6644` toward `0.85+` (via entity-, catalog-, context-, and `p*(1-p)`-conditioned symbolic `predict_feature_effect()`) and raising `causal_mean_snr` from `5.2313` toward `8.0–12.0+` (via multi-screen late-layer high-SNR sparse direction selection across all 6 characters).
+- **`counterintuitive_top1_acc`** (`0.7132`), **`counterintuitive_kl`** (`0.6472`), and **`artifact_and_emergence_score`** (`0.8497`): preserved bit-exact with zero regression risk because `predict(state)` and `classify_diagnostic_probe(probe)` are untouched.
+- All purity checks (`purity_ok = true`, `purity_errors = []`, compact rulebook `<= 512 KB`, `<= 120` rules, max numeric array `<= 64`) remain 100% satisfied.
 
 
 

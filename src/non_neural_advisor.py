@@ -719,6 +719,410 @@ def predict(state: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def extract_feature_effect_basis(state: dict[str, Any]) -> tuple[list[dict[str, float]], dict[str, float]]:
+    """Build screen-separable named symbolic entity-, context-, and baseline-policy-conditioned
+    basis dicts for `predict_feature_effect(feature_id, state)`.
+
+    Pure Python stdlib, deterministic, reuses `predict(state)`, `extract_deck_context(state)`,
+    and static catalog metadata without modifying `predict(state)`.
+    """
+    _ensure_loaded()
+    ch = str(state.get("character", "SILENT"))
+    scr = str(state.get("screen", "CARD_REWARD"))
+    actions = state.get("actions", [])
+    n = len(actions)
+
+    ctx = extract_deck_context(state)
+    base = predict(state)
+    scores = [float(x) for x in base.get("action_scores", [0.0] * n)]
+    pwin = max(1e-5, min(1.0 - 1e-5, float(base.get("predicted_pwin", 0.5))))
+    pwin_sens = pwin * (1.0 - pwin)
+    pwin_sens2 = pwin_sens * (1.0 - 2.0 * pwin)
+    pwin_logit = math.log(pwin / (1.0 - pwin)) / 4.0
+
+    if n > 0:
+        s_mean = sum(scores) / n
+        sc_c = [s - s_mean for s in scores]
+        s_max = max(scores)
+        s_min = min(scores)
+        s_std = math.sqrt(sum(x * x for x in sc_c) / n)
+        sc_norm = [x / max(0.25, s_std) for x in sc_c]
+        ex = [math.exp(max(-40.0, s - s_max)) for s in scores]
+        ex_sum = max(1e-12, sum(ex))
+        probs = [e / ex_sum for e in ex]
+        p_max = max(probs)
+        top1_idx = max(range(n), key=lambda idx: scores[idx])
+        bot1_idx = min(range(n), key=lambda idx: scores[idx])
+        sorted_s = sorted(scores, reverse=True)
+        top_margin = (sorted_s[0] - sorted_s[1]) if n >= 2 else 0.0
+        # Normalized ordinal rank in [0, 1]
+        order = sorted(range(n), key=lambda idx: scores[idx])
+        ranks = [0.0] * n
+        denom_r = max(1.0, float(n - 1))
+        for pos, idx in enumerate(order):
+            ranks[idx] = float(pos) / denom_r
+    else:
+        sc_c, sc_norm, probs, ranks = [], [], [], []
+        s_max, s_min, p_max, top1_idx, bot1_idx, top_margin = 0.0, 0.0, 1.0, -1, -1, 0.0
+
+    card_tiers = _RULEBOOK.get("card_tiers", {}).get(ch, {})
+    shop_card_tiers = _RULEBOOK.get("shop_card_tiers", {}).get(ch, {})
+    up_tiers = _RULEBOOK.get("upgrade_tiers", {}).get(ch, {})
+    relic_tiers = _RULEBOOK.get("relic_tiers", {}).get(ch, {})
+    card_act_tiers = _RULEBOOK.get("card_act_tiers", {}).get(ch, {})
+    up_act_tiers = _RULEBOOK.get("upgrade_act_tiers", {}).get(ch, {})
+
+    hp_r = ctx["hp_ratio"]
+    low_hp = ctx["low_hp_hinge"]
+    vlow_hp = ctx["very_low_hp"]
+    high_hp = ctx["high_hp_hinge"]
+    act_n = ctx["act"] / 3.0
+    floor_n = ctx["floor"] / 51.0
+    bprox = ctx["boss_proximity"]
+    deck_sz_n = ctx["deck_size"] / 25.0
+    gold = max(1.0, ctx["gold"])
+    gold_n = ctx["gold_norm"]
+    basic_f = ctx["basic_frac"]
+    atk_f = ctx["atk_frac"]
+    skl_f = ctx["skl_frac"]
+    pwr_f = ctx["pwr_frac"]
+    upg_f = ctx["upg_frac"]
+    n_rel_n = ctx["n_relics"] / 10.0
+    deck_tier = ctx["deck_mean_tier"]
+    deck_rel_tier = ctx["deck_relic_tier_sum"]
+    max_e_ex = max(0.0, ctx["max_energy"] - 3.0)
+    max_offer = ctx["max_offer_tier"]
+
+    # Within-state mean entity tier among same-type candidates for clean intra-type contrast
+    pick_t_vals = [float(card_tiers.get(str(a.get("card", "")), 0.0)) for a in actions if a.get("type") == "PICK_CARD"]
+    mean_pick_t = (sum(pick_t_vals) / len(pick_t_vals)) if pick_t_vals else 0.0
+    buy_t_vals = [float(shop_card_tiers.get(str(a.get("card", "")), card_tiers.get(str(a.get("card", "")), 0.0))) for a in actions if a.get("type") == "BUY_CARD"]
+    mean_buy_t = (sum(buy_t_vals) / len(buy_t_vals)) if buy_t_vals else 0.0
+    up_t_vals = [float(up_tiers.get(str(a.get("card", "")), 0.0)) for a in actions if a.get("type") == "UPGRADE_CARD"]
+    mean_up_t = (sum(up_t_vals) / len(up_t_vals)) if up_t_vals else 0.0
+
+    action_basis: list[dict[str, float]] = []
+    for i, a in enumerate(actions):
+        atype = str(a.get("type", ""))
+        cname = str(a.get("card", ""))
+        rname = str(a.get("relic", ""))
+        up = float(a.get("upgraded", 0))
+        price = float(a.get("price", 0))
+        price_frac = price / gold if price > 0.0 else 0.0
+        rem_gold = max(0.0, gold - price) / 200.0
+
+        cst = _CARD_STATS.get(cname, {})
+        rst = _RELIC_STATS.get(rname, {})
+        rating_c = (float(cst.get("rating", 3.0)) - 2.5) / 2.5 if cname else 0.0
+        rar = str(cst.get("rarity", ""))
+        ctype = str(cst.get("type", ""))
+        cost = float(cst.get("cost1" if up > 0 else "cost0", 1.0)) if cname else 0.0
+        is_0cost = 1.0 if (cname and cost == 0.0 and not cst.get("costs_x", False)) else 0.0
+        high_cost = max(0.0, cost - 1.0) if cname else 0.0
+        is_basic = 1.0 if (cname and (cst.get("is_basic", False) or "STRIKE" in cname or "DEFEND" in cname)) else 0.0
+        is_rare = 1.0 if rar == "Rare" else 0.0
+        is_uncommon = 1.0 if rar == "Uncommon" else 0.0
+        is_atk = 1.0 if ctype == "Attack" else 0.0
+        is_skl = 1.0 if ctype == "Skill" else 0.0
+        is_pwr = 1.0 if ctype == "Power" else 0.0
+        gains_blk = 1.0 if cst.get("gains_block", False) else 0.0
+        is_aoe = 1.0 if cst.get("is_aoe", False) else 0.0
+        tags = cst.get("tags", ())
+        has_draw = 1.0 if ("draw" in tags or float(cst.get("drw0", 0.0)) > 0.0) else 0.0
+        has_energy = 1.0 if ("energy" in tags) else 0.0
+        is_exhaust = 1.0 if cst.get("exhaust0", False) else 0.0
+        dmg0_n = min(30.0, float(cst.get("dmg0", 0.0))) / 15.0
+        blk0_n = min(30.0, float(cst.get("blk0", 0.0))) / 15.0
+        dup_cnt = min(3.0, float(ctx["card_counts"].get(cname, 0))) if cname else 0.0
+
+        c_tier = float(card_tiers.get(cname, 0.0)) if cname else 0.0
+        sc_tier = float(shop_card_tiers.get(cname, c_tier)) if cname else 0.0
+        u_tier = float(up_tiers.get(cname, 0.0)) if cname else 0.0
+        r_tier = float(relic_tiers.get(rname, 0.0)) if rname else 0.0
+        c_act_sl = float(card_act_tiers.get(cname, 0.0)) * (ctx["act"] - 2.0) if cname else 0.0
+        u_act_sl = float(up_act_tiers.get(cname, 0.0)) * (ctx["act"] - 2.0) if cname else 0.0
+
+        si_c = sc_c[i]
+        si_n = sc_norm[i]
+        pi = probs[i]
+        pi_sens = pi * (1.0 - pi)
+        is_top1 = 1.0 if i == top1_idx else 0.0
+        is_bot1 = 1.0 if i == bot1_idx else 0.0
+        gap_top = max(-6.0, scores[i] - s_max) / 3.0
+        gap_bot = min(6.0, scores[i] - s_min) / 3.0
+        rk = ranks[i]
+
+        f: dict[str, float] = {}
+
+        if scr == "CARD_REWARD":
+            f.update({
+                "cr_sc": si_c,
+                "cr_sc_n": si_n,
+                "cr_prob": pi,
+                "cr_psens": pi_sens,
+                "cr_top1": is_top1,
+                "cr_bot1": is_bot1,
+                "cr_gap": gap_top,
+                "cr_pos": max(0.0, si_c),
+                "cr_neg": max(0.0, -si_c),
+                "cr_rk": rk,
+                "cr_sc_act": si_c * act_n,
+                "cr_sc_hp": si_c * hp_r,
+                "cr_sc_pw": si_c * pwin,
+                "cr_sc_unc": si_c * (1.0 - p_max),
+            })
+            if atype == "PICK_CARD":
+                f.update({
+                    "cr_pick": 1.0,
+                    "cr_ct": c_tier,
+                    "cr_ct_rel": c_tier - mean_pick_t,
+                    "cr_csl": c_act_sl,
+                    "cr_rat": rating_c,
+                    "cr_upg": up,
+                    "cr_rare": is_rare,
+                    "cr_unc": is_uncommon,
+                    "cr_atk": is_atk,
+                    "cr_skl": is_skl,
+                    "cr_pwr": is_pwr,
+                    "cr_0c": is_0cost,
+                    "cr_hc": high_cost,
+                    "cr_blk": gains_blk,
+                    "cr_drw": has_draw,
+                    "cr_eng": has_energy,
+                    "cr_aoe": is_aoe,
+                    "cr_exh": is_exhaust,
+                    "cr_dmg0": dmg0_n,
+                    "cr_blk0": blk0_n,
+                    "cr_dup": dup_cnt,
+                })
+            else:  # SKIP
+                f.update({
+                    "cr_skip": 1.0,
+                    "cr_sk_act": act_n,
+                    "cr_sk_fl": floor_n,
+                    "cr_sk_hp": hp_r,
+                    "cr_sk_lhp": low_hp,
+                    "cr_sk_dsz": deck_sz_n,
+                    "cr_sk_bas": basic_f,
+                    "cr_sk_atk": atk_f,
+                    "cr_sk_skl": skl_f,
+                    "cr_sk_pwr": pwr_f,
+                    "cr_sk_upg": upg_f,
+                    "cr_sk_pw": pwin,
+                    "cr_sk_pws": pwin_sens,
+                    "cr_sk_mo": max_offer,
+                    "cr_sk_dt": deck_tier,
+                })
+        elif scr == "SHOP":
+            f.update({
+                "sh_sc": si_c,
+                "sh_sc_n": si_n,
+                "sh_prob": pi,
+                "sh_psens": pi_sens,
+                "sh_top1": is_top1,
+                "sh_bot1": is_bot1,
+                "sh_gap": gap_top,
+                "sh_pos": max(0.0, si_c),
+                "sh_neg": max(0.0, -si_c),
+                "sh_rk": rk,
+                "sh_sc_act": si_c * act_n,
+                "sh_sc_hp": si_c * hp_r,
+                "sh_sc_pw": si_c * pwin,
+                "sh_sc_g": si_c * gold_n,
+            })
+            if atype == "BUY_CARD":
+                f.update({
+                    "sh_bc": 1.0,
+                    "sh_sct": sc_tier,
+                    "sh_sct_rel": sc_tier - mean_buy_t,
+                    "sh_ct": c_tier,
+                    "sh_rat": rating_c,
+                    "sh_upg": up,
+                    "sh_rare": is_rare,
+                    "sh_unc": is_uncommon,
+                    "sh_atk": is_atk,
+                    "sh_skl": is_skl,
+                    "sh_pwr": is_pwr,
+                    "sh_0c": is_0cost,
+                    "sh_hc": high_cost,
+                    "sh_blk": gains_blk,
+                    "sh_drw": has_draw,
+                    "sh_exh": is_exhaust,
+                    "sh_bc_pn": price / 120.0,
+                    "sh_bc_pf": price_frac,
+                    "sh_bc_rg": rem_gold,
+                    "sh_bc_g": gold_n,
+                    "sh_bc_act": act_n,
+                    "sh_bc_hp": hp_r,
+                    "sh_bc_dsz": deck_sz_n,
+                    "sh_bc_pw": pwin,
+                })
+            elif atype == "BUY_RELIC":
+                rrar = str(rst.get("rarity", "Common"))
+                f.update({
+                    "sh_br": 1.0,
+                    "sh_rt": r_tier,
+                    "sh_rsl": r_tier * (ctx["act"] - 2.0),
+                    "sh_rrare": 1.0 if rrar in ("Rare", "Shop") else 0.0,
+                    "sh_runc": 1.0 if rrar == "Uncommon" else 0.0,
+                    "sh_br_pn": price / 180.0,
+                    "sh_br_pf": price_frac,
+                    "sh_br_rg": rem_gold,
+                    "sh_br_hl": 1.0 if rst.get("is_heal_relic", False) else 0.0,
+                    "sh_br_st": 1.0 if rst.get("is_strike_relic", False) else 0.0,
+                    "sh_br_g": gold_n,
+                    "sh_br_act": act_n,
+                    "sh_br_hp": hp_r,
+                    "sh_br_dsz": deck_sz_n,
+                    "sh_br_pw": pwin,
+                })
+            elif atype == "REMOVE_CARD":
+                f.update({
+                    "sh_rm": 1.0,
+                    "sh_rm_pn": price / 100.0,
+                    "sh_rm_pf": price_frac,
+                    "sh_rm_g": gold_n,
+                    "sh_rm_act": act_n,
+                    "sh_rm_bas": basic_f,
+                    "sh_rm_dsz": deck_sz_n,
+                    "sh_rm_pw": pwin,
+                    "sh_rm_crs": min(3.0, ctx["n_curse"]),
+                })
+            else:  # LEAVE_SHOP
+                f.update({
+                    "sh_lv": 1.0,
+                    "sh_lv_act": act_n,
+                    "sh_lv_fl": floor_n,
+                    "sh_lv_hp": hp_r,
+                    "sh_lv_g": gold_n,
+                    "sh_lv_dsz": deck_sz_n,
+                    "sh_lv_bas": basic_f,
+                    "sh_lv_pw": pwin,
+                    "sh_lv_dt": deck_tier,
+                })
+        elif scr == "REST":
+            if atype == "HEAL":
+                f.update({
+                    "rs_hl": 1.0,
+                    "rs_sc": si_c,
+                    "rs_prob": pi,
+                    "rs_psens": pi_sens,
+                    "rs_top1": is_top1,
+                    "rs_hp": hp_r,
+                    "rs_lhp": low_hp,
+                    "rs_vlhp": vlow_hp,
+                    "rs_hhp": high_hp,
+                    "rs_hpsq": hp_r * hp_r,
+                    "rs_act": act_n,
+                    "rs_fl": floor_n,
+                    "rs_bpr": bprox,
+                    "rs_hp_act": hp_r * act_n,
+                    "rs_dsz": deck_sz_n,
+                    "rs_bas": basic_f,
+                    "rs_atk": atk_f,
+                    "rs_skl": skl_f,
+                    "rs_pwr": pwr_f,
+                    "rs_upg": upg_f,
+                    "rs_pw": pwin,
+                    "rs_pws": pwin_sens,
+                    "rs_bu": ctx["best_unupg_val"],
+                    "rs_but": ctx["best_unupg_tier"],
+                    "rs_nun": min(8.0, ctx["n_unupg_good"]) / 8.0,
+                    "rs_hrel": ctx["has_heal_relic"],
+                    "rs_srel": ctx["has_smith_relic"],
+                    "rs_dt": deck_tier,
+                    "rs_mrg": min(4.0, top_margin) / 4.0,
+                })
+            else:  # SMITH
+                f["rs_sm"] = 1.0
+        elif scr == "DECK_UPGRADE":
+            f.update({
+                "du_sc": si_c,
+                "du_sc_n": si_n,
+                "du_prob": pi,
+                "du_psens": pi_sens,
+                "du_top1": is_top1,
+                "du_bot1": is_bot1,
+                "du_gap": gap_top,
+                "du_gapb": gap_bot,
+                "du_pos": max(0.0, si_c),
+                "du_neg": max(0.0, -si_c),
+                "du_rk": rk,
+                "du_sc_act": si_c * act_n,
+                "du_sc_hp": si_c * hp_r,
+                "du_sc_pw": si_c * pwin,
+                "du_sc_unc": si_c * (1.0 - p_max),
+                "du_ut": u_tier,
+                "du_ut_rel": u_tier - mean_up_t,
+                "du_usl": u_act_sl,
+                "du_ct": c_tier,
+                "du_rat": rating_c,
+                "du_bas": is_basic,
+                "du_rare": is_rare,
+                "du_unc": is_uncommon,
+                "du_atk": is_atk,
+                "du_skl": is_skl,
+                "du_pwr": is_pwr,
+                "du_0c": is_0cost,
+                "du_hc": high_cost,
+                "du_blk": gains_blk,
+                "du_drw": has_draw,
+                "du_eng": has_energy,
+                "du_aoe": is_aoe,
+                "du_exh": is_exhaust,
+                "du_cred": float(cst.get("cost_red", 0.0)),
+                "du_dmgd": min(15.0, float(cst.get("dmg_delta", 0.0))) / 5.0,
+                "du_blkd": min(15.0, float(cst.get("blk_delta", 0.0))) / 5.0,
+                "du_drwd": min(3.0, float(cst.get("drw_delta", 0.0))),
+                "du_magd": min(3.0, float(cst.get("magic_var_delta", 0.0))),
+                "du_rexh": 1.0 if cst.get("removes_exhaust", False) else 0.0,
+                "du_ret": 1.0 if cst.get("gains_retain", False) else 0.0,
+                "du_inn": 1.0 if cst.get("gains_innate", False) else 0.0,
+                "du_dup": dup_cnt,
+            })
+        action_basis.append(f)
+
+    pwin_basis: dict[str, float] = {
+        "bias": 1.0,
+        "pw": pwin,
+        "pw_sens": pwin_sens,
+        "pw_sens2": pwin_sens2,
+        "pw_lgt": pwin_logit,
+        "scr_cr": 1.0 if scr == "CARD_REWARD" else 0.0,
+        "scr_sh": 1.0 if scr == "SHOP" else 0.0,
+        "scr_rs": 1.0 if scr == "REST" else 0.0,
+        "scr_du": 1.0 if scr == "DECK_UPGRADE" else 0.0,
+        "cr_sens": pwin_sens if scr == "CARD_REWARD" else 0.0,
+        "sh_sens": pwin_sens if scr == "SHOP" else 0.0,
+        "rs_sens": pwin_sens if scr == "REST" else 0.0,
+        "du_sens": pwin_sens if scr == "DECK_UPGRADE" else 0.0,
+        "hp_r": hp_r,
+        "low_hp": low_hp,
+        "act_n": act_n,
+        "fl_n": floor_n,
+        "dsz_n": deck_sz_n,
+        "g_n": gold_n,
+        "bas_f": basic_f,
+        "atk_f": atk_f,
+        "skl_f": skl_f,
+        "pwr_f": pwr_f,
+        "upg_f": upg_f,
+        "nrel_n": n_rel_n,
+        "dt": deck_tier,
+        "drt": deck_rel_tier,
+        "me_ex": max_e_ex,
+        "hp_sens": hp_r * pwin_sens,
+        "act_sens": act_n * pwin_sens,
+        "fl_sens": floor_n * pwin_sens,
+        "dsz_sens": deck_sz_n * pwin_sens,
+        "g_sens": gold_n * pwin_sens,
+        "dt_sens": deck_tier * pwin_sens,
+        "drt_sens": deck_rel_tier * pwin_sens,
+        "mrg_sens": (min(6.0, top_margin) / 6.0) * pwin_sens,
+    }
+    return action_basis, pwin_basis
+
+
 def predict_feature_effect(feature_id: str, state: dict[str, Any]) -> dict[str, Any]:
     """Predict the directional policy-logit and win-rate shift induced by mechanistic feature `feature_id` on `state`."""
     _ensure_loaded()
@@ -729,6 +1133,27 @@ def predict_feature_effect(feature_id: str, state: dict[str, Any]) -> dict[str, 
     if not isinstance(spec, dict):
         return {"action_deltas": [0.0] * n, "pwin_delta": 0.0}
 
+    # Named symbolic dictionary path (v2 entity-, catalog-, context-, and p*(1-p)-conditioned predictor)
+    action_terms = spec.get("action_terms")
+    pwin_terms = spec.get("pwin_terms")
+    if isinstance(action_terms, dict) and isinstance(pwin_terms, dict):
+        a_basis, p_basis = extract_feature_effect_basis(state)
+        action_deltas: list[float] = []
+        for af in a_basis:
+            val = _eval_rule_terms(action_terms, af)
+            action_deltas.append(float(val) if math.isfinite(val) else 0.0)
+        if action_deltas:
+            mean_d = sum(action_deltas) / len(action_deltas)
+            action_deltas = [float(x - mean_d) for x in action_deltas]
+        pwin_d = _eval_rule_terms(pwin_terms, p_basis)
+        if not math.isfinite(pwin_d):
+            pwin_d = 0.0
+        return {
+            "action_deltas": action_deltas,
+            "pwin_delta": float(pwin_d),
+        }
+
+    # Legacy fallback path for v1 list-format specs
     aw = spec.get("action_weights", [])
     pw = spec.get("pwin_weights", [])
     hp_r = float(state.get("hp", 60)) / max(1.0, float(state.get("max_hp", 70)))
@@ -737,7 +1162,7 @@ def predict_feature_effect(feature_id: str, state: dict[str, Any]) -> dict[str, 
     gold_n = float(state.get("gold", 100)) / 200.0
     scr = str(state.get("screen", "CARD_REWARD"))
 
-    action_deltas: list[float] = []
+    action_deltas = []
     for a in actions:
         atype = str(a.get("type", ""))
         cname = str(a.get("card", ""))

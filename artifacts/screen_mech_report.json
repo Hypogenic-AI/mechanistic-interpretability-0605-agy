@@ -1,0 +1,5540 @@
+{
+  "SILENT": {
+    "L5_global": {
+      "h_norm": 42.565,
+      "alpha": 10.641,
+      "theo_snr_top5": [
+        14.06,
+        6.23,
+        5.67,
+        4.19,
+        3.49
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 17.3,
+          "pw_snr": 11.39,
+          "mean_lg": 2.5961,
+          "mean_pw": 0.2012,
+          "scr_snr": {
+            "CARD_REWARD": 19.86,
+            "SHOP": 17.77,
+            "REST": 6.42,
+            "DECK_UPGRADE": 21.0
+          }
+        },
+        "eig1": {
+          "lg_snr": 7.55,
+          "pw_snr": 8.13,
+          "mean_lg": 1.1326,
+          "mean_pw": 0.1437,
+          "scr_snr": {
+            "CARD_REWARD": 8.32,
+            "SHOP": 8.63,
+            "REST": 2.99,
+            "DECK_UPGRADE": 7.89
+          }
+        },
+        "eig2": {
+          "lg_snr": 6.89,
+          "pw_snr": 1.3,
+          "mean_lg": 1.0343,
+          "mean_pw": 0.0229,
+          "scr_snr": {
+            "CARD_REWARD": 5.24,
+            "SHOP": 5.7,
+            "REST": 13.45,
+            "DECK_UPGRADE": 6.34
+          }
+        },
+        "g_margin": {
+          "lg_snr": 17.26,
+          "pw_snr": 8.95,
+          "mean_lg": 2.5897,
+          "mean_pw": 0.1581,
+          "scr_snr": {
+            "CARD_REWARD": 20.21,
+            "SHOP": 17.78,
+            "REST": 6.46,
+            "DECK_UPGRADE": 20.41
+          }
+        },
+        "g_nna": {
+          "lg_snr": 17.22,
+          "pw_snr": 9.41,
+          "mean_lg": 2.584,
+          "mean_pw": 0.1661,
+          "scr_snr": {
+            "CARD_REWARD": 20.22,
+            "SHOP": 17.81,
+            "REST": 6.51,
+            "DECK_UPGRADE": 20.15
+          }
+        },
+        "g_skip": {
+          "lg_snr": 6.05,
+          "pw_snr": 1.2,
+          "mean_lg": 0.9074,
+          "mean_pw": 0.0213,
+          "scr_snr": {
+            "CARD_REWARD": 4.22,
+            "SHOP": 8.53,
+            "REST": 4.29,
+            "DECK_UPGRADE": 4.79
+          }
+        },
+        "g_rest": {
+          "lg_snr": 7.17,
+          "pw_snr": 2.56,
+          "mean_lg": 1.0762,
+          "mean_pw": 0.0452,
+          "scr_snr": {
+            "CARD_REWARD": 7.12,
+            "SHOP": 5.74,
+            "REST": 14.46,
+            "DECK_UPGRADE": 4.93
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 9.68,
+          "pw_snr": 17.61,
+          "mean_lg": 1.453,
+          "mean_pw": 0.3111,
+          "scr_snr": {
+            "CARD_REWARD": 11.26,
+            "SHOP": 9.51,
+            "REST": 4.62,
+            "DECK_UPGRADE": 11.69
+          }
+        }
+      }
+    },
+    "L5_all": {
+      "h_norm": 22.585,
+      "alpha": 5.646,
+      "theo_snr_top5": [
+        9.73,
+        6.29,
+        6.05,
+        4.98,
+        4.11
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 10.22,
+          "pw_snr": 8.16,
+          "mean_lg": 2.2924,
+          "mean_pw": 0.0709,
+          "scr_snr": {
+            "CARD_REWARD": 13.56,
+            "SHOP": 9.18,
+            "REST": 4.61,
+            "DECK_UPGRADE": 11.86
+          }
+        },
+        "eig1": {
+          "lg_snr": 6.63,
+          "pw_snr": 4.86,
+          "mean_lg": 1.4862,
+          "mean_pw": 0.0422,
+          "scr_snr": {
+            "CARD_REWARD": 6.13,
+            "SHOP": 7.53,
+            "REST": 8.87,
+            "DECK_UPGRADE": 4.76
+          }
+        },
+        "eig2": {
+          "lg_snr": 5.62,
+          "pw_snr": 6.29,
+          "mean_lg": 1.2609,
+          "mean_pw": 0.0546,
+          "scr_snr": {
+            "CARD_REWARD": 3.86,
+            "SHOP": 7.05,
+            "REST": 8.99,
+            "DECK_UPGRADE": 3.34
+          }
+        },
+        "g_margin": {
+          "lg_snr": 10.79,
+          "pw_snr": 6.93,
+          "mean_lg": 2.4203,
+          "mean_pw": 0.0602,
+          "scr_snr": {
+            "CARD_REWARD": 14.77,
+            "SHOP": 9.34,
+            "REST": 5.39,
+            "DECK_UPGRADE": 12.54
+          }
+        },
+        "g_nna": {
+          "lg_snr": 10.66,
+          "pw_snr": 7.37,
+          "mean_lg": 2.3916,
+          "mean_pw": 0.064,
+          "scr_snr": {
+            "CARD_REWARD": 14.49,
+            "SHOP": 9.25,
+            "REST": 5.67,
+            "DECK_UPGRADE": 12.29
+          }
+        },
+        "g_skip": {
+          "lg_snr": 6.97,
+          "pw_snr": 2.2,
+          "mean_lg": 1.5633,
+          "mean_pw": 0.0191,
+          "scr_snr": {
+            "CARD_REWARD": 3.94,
+            "SHOP": 10.75,
+            "REST": 2.96,
+            "DECK_UPGRADE": 5.04
+          }
+        },
+        "g_rest": {
+          "lg_snr": 4.06,
+          "pw_snr": 1.2,
+          "mean_lg": 0.9105,
+          "mean_pw": 0.0104,
+          "scr_snr": {
+            "CARD_REWARD": 4.18,
+            "SHOP": 2.39,
+            "REST": 14.37,
+            "DECK_UPGRADE": 2.29
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 4.65,
+          "pw_snr": 23.61,
+          "mean_lg": 1.0435,
+          "mean_pw": 0.2051,
+          "scr_snr": {
+            "CARD_REWARD": 6.59,
+            "SHOP": 4.36,
+            "REST": 2.72,
+            "DECK_UPGRADE": 4.64
+          }
+        }
+      }
+    },
+    "L5_decision": {
+      "h_norm": 37.641,
+      "alpha": 9.41,
+      "theo_snr_top5": [
+        9.5,
+        8.51,
+        6.7,
+        5.25,
+        4.17
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 9.8,
+          "pw_snr": 2.53,
+          "mean_lg": 0.4237,
+          "mean_pw": 0.0032,
+          "scr_snr": {
+            "CARD_REWARD": 13.96,
+            "SHOP": 6.97,
+            "REST": 1.88,
+            "DECK_UPGRADE": 13.83
+          }
+        },
+        "eig1": {
+          "lg_snr": 6.97,
+          "pw_snr": 1.99,
+          "mean_lg": 0.3012,
+          "mean_pw": 0.0025,
+          "scr_snr": {
+            "CARD_REWARD": 7.38,
+            "SHOP": 3.71,
+            "REST": 3.4,
+            "DECK_UPGRADE": 10.63
+          }
+        },
+        "eig2": {
+          "lg_snr": 6.26,
+          "pw_snr": 6.41,
+          "mean_lg": 0.2708,
+          "mean_pw": 0.0081,
+          "scr_snr": {
+            "CARD_REWARD": 5.56,
+            "SHOP": 4.72,
+            "REST": 8.98,
+            "DECK_UPGRADE": 6.32
+          }
+        },
+        "g_margin": {
+          "lg_snr": 10.43,
+          "pw_snr": 3.22,
+          "mean_lg": 0.4511,
+          "mean_pw": 0.0041,
+          "scr_snr": {
+            "CARD_REWARD": 14.01,
+            "SHOP": 10.02,
+            "REST": 2.36,
+            "DECK_UPGRADE": 13.11
+          }
+        },
+        "g_nna": {
+          "lg_snr": 10.18,
+          "pw_snr": 5.28,
+          "mean_lg": 0.4399,
+          "mean_pw": 0.0067,
+          "scr_snr": {
+            "CARD_REWARD": 12.98,
+            "SHOP": 10.6,
+            "REST": 4.08,
+            "DECK_UPGRADE": 11.66
+          }
+        },
+        "g_skip": {
+          "lg_snr": 6.62,
+          "pw_snr": 2.28,
+          "mean_lg": 0.286,
+          "mean_pw": 0.0029,
+          "scr_snr": {
+            "CARD_REWARD": 6.91,
+            "SHOP": 7.23,
+            "REST": 3.86,
+            "DECK_UPGRADE": 7.35
+          }
+        },
+        "g_rest": {
+          "lg_snr": 4.29,
+          "pw_snr": 3.72,
+          "mean_lg": 0.1853,
+          "mean_pw": 0.0047,
+          "scr_snr": {
+            "CARD_REWARD": 2.66,
+            "SHOP": 2.51,
+            "REST": 13.33,
+            "DECK_UPGRADE": 1.96
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 3.49,
+          "pw_snr": 26.57,
+          "mean_lg": 0.1509,
+          "mean_pw": 0.0335,
+          "scr_snr": {
+            "CARD_REWARD": 4.73,
+            "SHOP": 4.2,
+            "REST": 2.94,
+            "DECK_UPGRADE": 2.83
+          }
+        }
+      }
+    },
+    "L6_global": {
+      "h_norm": 44.024,
+      "alpha": 11.006,
+      "theo_snr_top5": [
+        14.03,
+        6.43,
+        5.96,
+        4.86,
+        3.96
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 16.84,
+          "pw_snr": 5.44,
+          "mean_lg": 2.3527,
+          "mean_pw": 0.1045,
+          "scr_snr": {
+            "CARD_REWARD": 20.9,
+            "SHOP": 17.54,
+            "REST": 6.19,
+            "DECK_UPGRADE": 18.26
+          }
+        },
+        "eig1": {
+          "lg_snr": 6.52,
+          "pw_snr": 6.76,
+          "mean_lg": 0.9116,
+          "mean_pw": 0.1298,
+          "scr_snr": {
+            "CARD_REWARD": 6.96,
+            "SHOP": 6.21,
+            "REST": 7.65,
+            "DECK_UPGRADE": 5.98
+          }
+        },
+        "eig2": {
+          "lg_snr": 6.44,
+          "pw_snr": 3.9,
+          "mean_lg": 0.8994,
+          "mean_pw": 0.075,
+          "scr_snr": {
+            "CARD_REWARD": 5.45,
+            "SHOP": 5.11,
+            "REST": 11.01,
+            "DECK_UPGRADE": 6.83
+          }
+        },
+        "g_margin": {
+          "lg_snr": 16.85,
+          "pw_snr": 4.15,
+          "mean_lg": 2.3542,
+          "mean_pw": 0.0798,
+          "scr_snr": {
+            "CARD_REWARD": 20.9,
+            "SHOP": 17.6,
+            "REST": 6.19,
+            "DECK_UPGRADE": 18.2
+          }
+        },
+        "g_nna": {
+          "lg_snr": 16.77,
+          "pw_snr": 4.27,
+          "mean_lg": 2.3434,
+          "mean_pw": 0.0821,
+          "scr_snr": {
+            "CARD_REWARD": 20.95,
+            "SHOP": 17.61,
+            "REST": 6.55,
+            "DECK_UPGRADE": 17.61
+          }
+        },
+        "g_skip": {
+          "lg_snr": 5.21,
+          "pw_snr": 0.94,
+          "mean_lg": 0.7278,
+          "mean_pw": 0.0181,
+          "scr_snr": {
+            "CARD_REWARD": 3.94,
+            "SHOP": 7.44,
+            "REST": 2.77,
+            "DECK_UPGRADE": 4.1
+          }
+        },
+        "g_rest": {
+          "lg_snr": 7.0,
+          "pw_snr": 0.64,
+          "mean_lg": 0.9774,
+          "mean_pw": 0.0123,
+          "scr_snr": {
+            "CARD_REWARD": 7.14,
+            "SHOP": 6.01,
+            "REST": 14.33,
+            "DECK_UPGRADE": 4.18
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 6.28,
+          "pw_snr": 14.86,
+          "mean_lg": 0.8777,
+          "mean_pw": 0.2854,
+          "scr_snr": {
+            "CARD_REWARD": 7.75,
+            "SHOP": 5.87,
+            "REST": 3.72,
+            "DECK_UPGRADE": 7.14
+          }
+        }
+      }
+    },
+    "L6_all": {
+      "h_norm": 24.113,
+      "alpha": 6.028,
+      "theo_snr_top5": [
+        10.47,
+        7.48,
+        5.29,
+        4.95,
+        4.75
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 13.75,
+          "pw_snr": 0.66,
+          "mean_lg": 2.4632,
+          "mean_pw": 0.0073,
+          "scr_snr": {
+            "CARD_REWARD": 16.15,
+            "SHOP": 13.01,
+            "REST": 11.27,
+            "DECK_UPGRADE": 14.12
+          }
+        },
+        "eig1": {
+          "lg_snr": 8.84,
+          "pw_snr": 1.69,
+          "mean_lg": 1.5839,
+          "mean_pw": 0.0187,
+          "scr_snr": {
+            "CARD_REWARD": 6.19,
+            "SHOP": 13.52,
+            "REST": 3.15,
+            "DECK_UPGRADE": 5.91
+          }
+        },
+        "eig2": {
+          "lg_snr": 5.55,
+          "pw_snr": 2.68,
+          "mean_lg": 0.9948,
+          "mean_pw": 0.0296,
+          "scr_snr": {
+            "CARD_REWARD": 5.32,
+            "SHOP": 5.05,
+            "REST": 5.37,
+            "DECK_UPGRADE": 6.5
+          }
+        },
+        "g_margin": {
+          "lg_snr": 13.67,
+          "pw_snr": 0.8,
+          "mean_lg": 2.4499,
+          "mean_pw": 0.0089,
+          "scr_snr": {
+            "CARD_REWARD": 16.86,
+            "SHOP": 12.39,
+            "REST": 9.55,
+            "DECK_UPGRADE": 14.92
+          }
+        },
+        "g_nna": {
+          "lg_snr": 13.62,
+          "pw_snr": 0.83,
+          "mean_lg": 2.44,
+          "mean_pw": 0.0091,
+          "scr_snr": {
+            "CARD_REWARD": 16.65,
+            "SHOP": 12.37,
+            "REST": 10.54,
+            "DECK_UPGRADE": 14.52
+          }
+        },
+        "g_skip": {
+          "lg_snr": 8.06,
+          "pw_snr": 1.1,
+          "mean_lg": 1.4435,
+          "mean_pw": 0.0122,
+          "scr_snr": {
+            "CARD_REWARD": 3.83,
+            "SHOP": 14.15,
+            "REST": 3.59,
+            "DECK_UPGRADE": 3.68
+          }
+        },
+        "g_rest": {
+          "lg_snr": 7.81,
+          "pw_snr": 0.86,
+          "mean_lg": 1.3992,
+          "mean_pw": 0.0095,
+          "scr_snr": {
+            "CARD_REWARD": 7.77,
+            "SHOP": 6.92,
+            "REST": 16.41,
+            "DECK_UPGRADE": 5.95
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 3.17,
+          "pw_snr": 17.49,
+          "mean_lg": 0.5671,
+          "mean_pw": 0.1932,
+          "scr_snr": {
+            "CARD_REWARD": 4.15,
+            "SHOP": 2.81,
+            "REST": 2.21,
+            "DECK_UPGRADE": 3.38
+          }
+        }
+      }
+    },
+    "L6_decision": {
+      "h_norm": 40.463,
+      "alpha": 10.116,
+      "theo_snr_top5": [
+        12.42,
+        7.38,
+        5.99,
+        4.79,
+        4.43
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 15.28,
+          "pw_snr": 2.63,
+          "mean_lg": 0.4183,
+          "mean_pw": 0.0019,
+          "scr_snr": {
+            "CARD_REWARD": 26.01,
+            "SHOP": 10.01,
+            "REST": 3.1,
+            "DECK_UPGRADE": 24.13
+          }
+        },
+        "eig1": {
+          "lg_snr": 7.89,
+          "pw_snr": 10.76,
+          "mean_lg": 0.2159,
+          "mean_pw": 0.0078,
+          "scr_snr": {
+            "CARD_REWARD": 6.21,
+            "SHOP": 5.53,
+            "REST": 11.92,
+            "DECK_UPGRADE": 8.27
+          }
+        },
+        "eig2": {
+          "lg_snr": 8.12,
+          "pw_snr": 1.68,
+          "mean_lg": 0.2223,
+          "mean_pw": 0.0012,
+          "scr_snr": {
+            "CARD_REWARD": 3.83,
+            "SHOP": 10.46,
+            "REST": 12.4,
+            "DECK_UPGRADE": 4.73
+          }
+        },
+        "g_margin": {
+          "lg_snr": 17.4,
+          "pw_snr": 2.31,
+          "mean_lg": 0.4764,
+          "mean_pw": 0.0017,
+          "scr_snr": {
+            "CARD_REWARD": 26.52,
+            "SHOP": 13.86,
+            "REST": 4.04,
+            "DECK_UPGRADE": 25.93
+          }
+        },
+        "g_nna": {
+          "lg_snr": 17.42,
+          "pw_snr": 2.59,
+          "mean_lg": 0.477,
+          "mean_pw": 0.0019,
+          "scr_snr": {
+            "CARD_REWARD": 25.28,
+            "SHOP": 14.39,
+            "REST": 6.28,
+            "DECK_UPGRADE": 24.52
+          }
+        },
+        "g_skip": {
+          "lg_snr": 9.62,
+          "pw_snr": 6.76,
+          "mean_lg": 0.2634,
+          "mean_pw": 0.0049,
+          "scr_snr": {
+            "CARD_REWARD": 12.22,
+            "SHOP": 12.08,
+            "REST": 3.55,
+            "DECK_UPGRADE": 10.09
+          }
+        },
+        "g_rest": {
+          "lg_snr": 5.4,
+          "pw_snr": 3.5,
+          "mean_lg": 0.1478,
+          "mean_pw": 0.0026,
+          "scr_snr": {
+            "CARD_REWARD": 4.02,
+            "SHOP": 2.91,
+            "REST": 14.97,
+            "DECK_UPGRADE": 2.26
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 5.55,
+          "pw_snr": 32.35,
+          "mean_lg": 0.1519,
+          "mean_pw": 0.0236,
+          "scr_snr": {
+            "CARD_REWARD": 6.61,
+            "SHOP": 6.57,
+            "REST": 5.02,
+            "DECK_UPGRADE": 4.48
+          }
+        }
+      }
+    },
+    "L7_global": {
+      "h_norm": 54.719,
+      "alpha": 13.68,
+      "theo_snr_top5": [
+        14.6,
+        7.5,
+        6.01,
+        5.08,
+        3.54
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 18.69,
+          "pw_snr": 7.47,
+          "mean_lg": 2.3694,
+          "mean_pw": 0.1074,
+          "scr_snr": {
+            "CARD_REWARD": 27.23,
+            "SHOP": 21.09,
+            "REST": 7.43,
+            "DECK_UPGRADE": 16.33
+          }
+        },
+        "eig1": {
+          "lg_snr": 7.2,
+          "pw_snr": 7.35,
+          "mean_lg": 0.9124,
+          "mean_pw": 0.1057,
+          "scr_snr": {
+            "CARD_REWARD": 6.71,
+            "SHOP": 5.07,
+            "REST": 10.62,
+            "DECK_UPGRADE": 8.48
+          }
+        },
+        "eig2": {
+          "lg_snr": 9.24,
+          "pw_snr": 1.61,
+          "mean_lg": 1.1719,
+          "mean_pw": 0.0231,
+          "scr_snr": {
+            "CARD_REWARD": 9.49,
+            "SHOP": 10.02,
+            "REST": 10.18,
+            "DECK_UPGRADE": 7.26
+          }
+        },
+        "g_margin": {
+          "lg_snr": 19.06,
+          "pw_snr": 6.28,
+          "mean_lg": 2.4164,
+          "mean_pw": 0.0903,
+          "scr_snr": {
+            "CARD_REWARD": 27.41,
+            "SHOP": 21.48,
+            "REST": 6.75,
+            "DECK_UPGRADE": 17.52
+          }
+        },
+        "g_nna": {
+          "lg_snr": 18.74,
+          "pw_snr": 7.26,
+          "mean_lg": 2.3759,
+          "mean_pw": 0.1043,
+          "scr_snr": {
+            "CARD_REWARD": 27.36,
+            "SHOP": 21.18,
+            "REST": 7.34,
+            "DECK_UPGRADE": 16.36
+          }
+        },
+        "g_skip": {
+          "lg_snr": 6.81,
+          "pw_snr": 2.34,
+          "mean_lg": 0.8632,
+          "mean_pw": 0.0336,
+          "scr_snr": {
+            "CARD_REWARD": 6.48,
+            "SHOP": 9.69,
+            "REST": 2.95,
+            "DECK_UPGRADE": 5.29
+          }
+        },
+        "g_rest": {
+          "lg_snr": 10.42,
+          "pw_snr": 9.22,
+          "mean_lg": 1.3212,
+          "mean_pw": 0.1325,
+          "scr_snr": {
+            "CARD_REWARD": 13.76,
+            "SHOP": 10.11,
+            "REST": 13.17,
+            "DECK_UPGRADE": 6.62
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 5.26,
+          "pw_snr": 22.08,
+          "mean_lg": 0.6664,
+          "mean_pw": 0.3174,
+          "scr_snr": {
+            "CARD_REWARD": 7.5,
+            "SHOP": 5.44,
+            "REST": 4.89,
+            "DECK_UPGRADE": 3.59
+          }
+        }
+      }
+    },
+    "L7_all": {
+      "h_norm": 30.477,
+      "alpha": 7.619,
+      "theo_snr_top5": [
+        13.66,
+        8.03,
+        5.69,
+        5.28,
+        3.99
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 20.37,
+          "pw_snr": 7.33,
+          "mean_lg": 2.494,
+          "mean_pw": 0.058,
+          "scr_snr": {
+            "CARD_REWARD": 28.17,
+            "SHOP": 20.82,
+            "REST": 11.51,
+            "DECK_UPGRADE": 18.77
+          }
+        },
+        "eig1": {
+          "lg_snr": 10.35,
+          "pw_snr": 0.6,
+          "mean_lg": 1.2671,
+          "mean_pw": 0.0047,
+          "scr_snr": {
+            "CARD_REWARD": 4.49,
+            "SHOP": 17.52,
+            "REST": 2.97,
+            "DECK_UPGRADE": 5.09
+          }
+        },
+        "eig2": {
+          "lg_snr": 7.51,
+          "pw_snr": 5.5,
+          "mean_lg": 0.9191,
+          "mean_pw": 0.0435,
+          "scr_snr": {
+            "CARD_REWARD": 11.72,
+            "SHOP": 5.17,
+            "REST": 5.49,
+            "DECK_UPGRADE": 9.93
+          }
+        },
+        "g_margin": {
+          "lg_snr": 20.52,
+          "pw_snr": 6.95,
+          "mean_lg": 2.5132,
+          "mean_pw": 0.0549,
+          "scr_snr": {
+            "CARD_REWARD": 28.7,
+            "SHOP": 20.56,
+            "REST": 11.06,
+            "DECK_UPGRADE": 19.75
+          }
+        },
+        "g_nna": {
+          "lg_snr": 20.39,
+          "pw_snr": 7.24,
+          "mean_lg": 2.4966,
+          "mean_pw": 0.0573,
+          "scr_snr": {
+            "CARD_REWARD": 28.48,
+            "SHOP": 20.73,
+            "REST": 11.67,
+            "DECK_UPGRADE": 18.72
+          }
+        },
+        "g_skip": {
+          "lg_snr": 10.1,
+          "pw_snr": 0.79,
+          "mean_lg": 1.2366,
+          "mean_pw": 0.0062,
+          "scr_snr": {
+            "CARD_REWARD": 6.67,
+            "SHOP": 17.07,
+            "REST": 1.89,
+            "DECK_UPGRADE": 3.95
+          }
+        },
+        "g_rest": {
+          "lg_snr": 12.53,
+          "pw_snr": 7.02,
+          "mean_lg": 1.5338,
+          "mean_pw": 0.0555,
+          "scr_snr": {
+            "CARD_REWARD": 17.32,
+            "SHOP": 11.52,
+            "REST": 15.25,
+            "DECK_UPGRADE": 9.63
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 5.53,
+          "pw_snr": 27.0,
+          "mean_lg": 0.6777,
+          "mean_pw": 0.2134,
+          "scr_snr": {
+            "CARD_REWARD": 8.34,
+            "SHOP": 5.34,
+            "REST": 4.13,
+            "DECK_UPGRADE": 4.69
+          }
+        }
+      }
+    },
+    "L7_decision": {
+      "h_norm": 49.583,
+      "alpha": 12.396,
+      "theo_snr_top5": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 0.0,
+          "pw_snr": 0.0,
+          "mean_lg": 0.0,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 0.0,
+            "SHOP": 0.0,
+            "REST": 0.0,
+            "DECK_UPGRADE": 0.0
+          }
+        },
+        "eig1": {
+          "lg_snr": 0.0,
+          "pw_snr": 0.0,
+          "mean_lg": 0.0,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 0.0,
+            "SHOP": 0.0,
+            "REST": 0.0,
+            "DECK_UPGRADE": 0.0
+          }
+        },
+        "eig2": {
+          "lg_snr": 0.0,
+          "pw_snr": 0.0,
+          "mean_lg": 0.0,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 0.0,
+            "SHOP": 0.0,
+            "REST": 0.0,
+            "DECK_UPGRADE": 0.0
+          }
+        }
+      }
+    }
+  },
+  "IRONCLAD": {
+    "L5_global": {
+      "h_norm": 34.396,
+      "alpha": 8.599,
+      "theo_snr_top5": [
+        11.76,
+        8.59,
+        6.43,
+        5.44,
+        4.27
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 13.22,
+          "pw_snr": 6.03,
+          "mean_lg": 2.0652,
+          "mean_pw": 0.0713,
+          "scr_snr": {
+            "CARD_REWARD": 19.58,
+            "SHOP": 10.77,
+            "REST": 9.32,
+            "DECK_UPGRADE": 13.36
+          }
+        },
+        "eig1": {
+          "lg_snr": 8.82,
+          "pw_snr": 1.15,
+          "mean_lg": 1.3775,
+          "mean_pw": 0.0136,
+          "scr_snr": {
+            "CARD_REWARD": 7.36,
+            "SHOP": 8.51,
+            "REST": 14.27,
+            "DECK_UPGRADE": 8.37
+          }
+        },
+        "eig2": {
+          "lg_snr": 6.11,
+          "pw_snr": 9.11,
+          "mean_lg": 0.9548,
+          "mean_pw": 0.1077,
+          "scr_snr": {
+            "CARD_REWARD": 8.11,
+            "SHOP": 5.43,
+            "REST": 4.58,
+            "DECK_UPGRADE": 6.13
+          }
+        },
+        "g_margin": {
+          "lg_snr": 12.57,
+          "pw_snr": 2.99,
+          "mean_lg": 1.9635,
+          "mean_pw": 0.0354,
+          "scr_snr": {
+            "CARD_REWARD": 19.14,
+            "SHOP": 9.27,
+            "REST": 7.26,
+            "DECK_UPGRADE": 14.89
+          }
+        },
+        "g_nna": {
+          "lg_snr": 12.8,
+          "pw_snr": 3.55,
+          "mean_lg": 1.9992,
+          "mean_pw": 0.042,
+          "scr_snr": {
+            "CARD_REWARD": 19.27,
+            "SHOP": 9.81,
+            "REST": 7.33,
+            "DECK_UPGRADE": 14.66
+          }
+        },
+        "g_skip": {
+          "lg_snr": 7.76,
+          "pw_snr": 2.25,
+          "mean_lg": 1.2122,
+          "mean_pw": 0.0266,
+          "scr_snr": {
+            "CARD_REWARD": 6.2,
+            "SHOP": 9.02,
+            "REST": 13.32,
+            "DECK_UPGRADE": 4.2
+          }
+        },
+        "g_rest": {
+          "lg_snr": 8.21,
+          "pw_snr": 2.05,
+          "mean_lg": 1.2832,
+          "mean_pw": 0.0242,
+          "scr_snr": {
+            "CARD_REWARD": 7.46,
+            "SHOP": 7.8,
+            "REST": 19.87,
+            "DECK_UPGRADE": 4.33
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 5.71,
+          "pw_snr": 19.2,
+          "mean_lg": 0.8928,
+          "mean_pw": 0.2271,
+          "scr_snr": {
+            "CARD_REWARD": 8.38,
+            "SHOP": 4.56,
+            "REST": 3.73,
+            "DECK_UPGRADE": 6.2
+          }
+        }
+      }
+    },
+    "L5_all": {
+      "h_norm": 16.131,
+      "alpha": 4.033,
+      "theo_snr_top5": [
+        7.84,
+        7.26,
+        6.12,
+        5.47,
+        4.41
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 6.0,
+          "pw_snr": 2.65,
+          "mean_lg": 0.9454,
+          "mean_pw": 0.0141,
+          "scr_snr": {
+            "CARD_REWARD": 3.79,
+            "SHOP": 6.16,
+            "REST": 7.8,
+            "DECK_UPGRADE": 6.64
+          }
+        },
+        "eig1": {
+          "lg_snr": 8.08,
+          "pw_snr": 2.25,
+          "mean_lg": 1.2739,
+          "mean_pw": 0.012,
+          "scr_snr": {
+            "CARD_REWARD": 10.96,
+            "SHOP": 6.33,
+            "REST": 4.65,
+            "DECK_UPGRADE": 8.8
+          }
+        },
+        "eig2": {
+          "lg_snr": 5.75,
+          "pw_snr": 6.5,
+          "mean_lg": 0.9063,
+          "mean_pw": 0.0347,
+          "scr_snr": {
+            "CARD_REWARD": 4.49,
+            "SHOP": 7.0,
+            "REST": 5.15,
+            "DECK_UPGRADE": 5.48
+          }
+        },
+        "g_margin": {
+          "lg_snr": 7.92,
+          "pw_snr": 1.79,
+          "mean_lg": 1.2481,
+          "mean_pw": 0.0096,
+          "scr_snr": {
+            "CARD_REWARD": 11.23,
+            "SHOP": 6.7,
+            "REST": 4.64,
+            "DECK_UPGRADE": 7.92
+          }
+        },
+        "g_nna": {
+          "lg_snr": 8.21,
+          "pw_snr": 1.62,
+          "mean_lg": 1.2932,
+          "mean_pw": 0.0086,
+          "scr_snr": {
+            "CARD_REWARD": 11.15,
+            "SHOP": 7.35,
+            "REST": 6.07,
+            "DECK_UPGRADE": 7.85
+          }
+        },
+        "g_skip": {
+          "lg_snr": 5.69,
+          "pw_snr": 2.02,
+          "mean_lg": 0.8962,
+          "mean_pw": 0.0108,
+          "scr_snr": {
+            "CARD_REWARD": 3.42,
+            "SHOP": 10.57,
+            "REST": 5.88,
+            "DECK_UPGRADE": 2.68
+          }
+        },
+        "g_rest": {
+          "lg_snr": 5.09,
+          "pw_snr": 1.48,
+          "mean_lg": 0.8026,
+          "mean_pw": 0.0079,
+          "scr_snr": {
+            "CARD_REWARD": 2.93,
+            "SHOP": 4.86,
+            "REST": 17.1,
+            "DECK_UPGRADE": 3.87
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 3.45,
+          "pw_snr": 20.2,
+          "mean_lg": 0.5436,
+          "mean_pw": 0.1078,
+          "scr_snr": {
+            "CARD_REWARD": 4.72,
+            "SHOP": 3.63,
+            "REST": 3.22,
+            "DECK_UPGRADE": 2.68
+          }
+        }
+      }
+    },
+    "L5_decision": {
+      "h_norm": 32.736,
+      "alpha": 8.184,
+      "theo_snr_top5": [
+        9.9,
+        7.42,
+        6.49,
+        5.6,
+        4.7
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 11.78,
+          "pw_snr": 2.75,
+          "mean_lg": 0.3015,
+          "mean_pw": 0.0051,
+          "scr_snr": {
+            "CARD_REWARD": 11.56,
+            "SHOP": 5.26,
+            "REST": 7.85,
+            "DECK_UPGRADE": 18.86
+          }
+        },
+        "eig1": {
+          "lg_snr": 7.92,
+          "pw_snr": 9.85,
+          "mean_lg": 0.2026,
+          "mean_pw": 0.0181,
+          "scr_snr": {
+            "CARD_REWARD": 11.13,
+            "SHOP": 7.81,
+            "REST": 3.77,
+            "DECK_UPGRADE": 7.6
+          }
+        },
+        "eig2": {
+          "lg_snr": 6.04,
+          "pw_snr": 4.16,
+          "mean_lg": 0.1546,
+          "mean_pw": 0.0077,
+          "scr_snr": {
+            "CARD_REWARD": 4.27,
+            "SHOP": 3.65,
+            "REST": 13.08,
+            "DECK_UPGRADE": 6.74
+          }
+        },
+        "g_margin": {
+          "lg_snr": 10.3,
+          "pw_snr": 3.9,
+          "mean_lg": 0.2635,
+          "mean_pw": 0.0072,
+          "scr_snr": {
+            "CARD_REWARD": 12.58,
+            "SHOP": 5.69,
+            "REST": 4.84,
+            "DECK_UPGRADE": 14.83
+          }
+        },
+        "g_nna": {
+          "lg_snr": 9.95,
+          "pw_snr": 4.77,
+          "mean_lg": 0.2547,
+          "mean_pw": 0.0088,
+          "scr_snr": {
+            "CARD_REWARD": 13.14,
+            "SHOP": 6.6,
+            "REST": 5.33,
+            "DECK_UPGRADE": 12.61
+          }
+        },
+        "g_skip": {
+          "lg_snr": 5.2,
+          "pw_snr": 3.94,
+          "mean_lg": 0.1331,
+          "mean_pw": 0.0073,
+          "scr_snr": {
+            "CARD_REWARD": 5.33,
+            "SHOP": 6.82,
+            "REST": 4.18,
+            "DECK_UPGRADE": 4.07
+          }
+        },
+        "g_rest": {
+          "lg_snr": 5.96,
+          "pw_snr": 1.8,
+          "mean_lg": 0.1526,
+          "mean_pw": 0.0033,
+          "scr_snr": {
+            "CARD_REWARD": 5.45,
+            "SHOP": 3.1,
+            "REST": 13.19,
+            "DECK_UPGRADE": 6.31
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 6.91,
+          "pw_snr": 15.46,
+          "mean_lg": 0.1768,
+          "mean_pw": 0.0285,
+          "scr_snr": {
+            "CARD_REWARD": 10.35,
+            "SHOP": 7.78,
+            "REST": 3.54,
+            "DECK_UPGRADE": 5.35
+          }
+        }
+      }
+    },
+    "L6_global": {
+      "h_norm": 35.907,
+      "alpha": 8.977,
+      "theo_snr_top5": [
+        11.82,
+        9.39,
+        5.9,
+        5.53,
+        4.37
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 15.92,
+          "pw_snr": 4.25,
+          "mean_lg": 1.9512,
+          "mean_pw": 0.0449,
+          "scr_snr": {
+            "CARD_REWARD": 23.18,
+            "SHOP": 12.52,
+            "REST": 12.8,
+            "DECK_UPGRADE": 16.23
+          }
+        },
+        "eig1": {
+          "lg_snr": 11.1,
+          "pw_snr": 2.24,
+          "mean_lg": 1.3607,
+          "mean_pw": 0.0236,
+          "scr_snr": {
+            "CARD_REWARD": 9.14,
+            "SHOP": 10.14,
+            "REST": 22.12,
+            "DECK_UPGRADE": 10.72
+          }
+        },
+        "eig2": {
+          "lg_snr": 8.27,
+          "pw_snr": 6.7,
+          "mean_lg": 1.0133,
+          "mean_pw": 0.0708,
+          "scr_snr": {
+            "CARD_REWARD": 9.62,
+            "SHOP": 7.41,
+            "REST": 10.63,
+            "DECK_UPGRADE": 7.59
+          }
+        },
+        "g_margin": {
+          "lg_snr": 15.59,
+          "pw_snr": 2.5,
+          "mean_lg": 1.9106,
+          "mean_pw": 0.0264,
+          "scr_snr": {
+            "CARD_REWARD": 22.82,
+            "SHOP": 11.31,
+            "REST": 9.95,
+            "DECK_UPGRADE": 18.77
+          }
+        },
+        "g_nna": {
+          "lg_snr": 15.67,
+          "pw_snr": 2.72,
+          "mean_lg": 1.9207,
+          "mean_pw": 0.0287,
+          "scr_snr": {
+            "CARD_REWARD": 22.78,
+            "SHOP": 11.79,
+            "REST": 9.83,
+            "DECK_UPGRADE": 18.26
+          }
+        },
+        "g_skip": {
+          "lg_snr": 9.76,
+          "pw_snr": 2.47,
+          "mean_lg": 1.1963,
+          "mean_pw": 0.0261,
+          "scr_snr": {
+            "CARD_REWARD": 7.24,
+            "SHOP": 10.69,
+            "REST": 19.98,
+            "DECK_UPGRADE": 6.41
+          }
+        },
+        "g_rest": {
+          "lg_snr": 10.23,
+          "pw_snr": 3.34,
+          "mean_lg": 1.2543,
+          "mean_pw": 0.0352,
+          "scr_snr": {
+            "CARD_REWARD": 8.65,
+            "SHOP": 9.52,
+            "REST": 29.59,
+            "DECK_UPGRADE": 5.49
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 5.28,
+          "pw_snr": 20.94,
+          "mean_lg": 0.6467,
+          "mean_pw": 0.2212,
+          "scr_snr": {
+            "CARD_REWARD": 7.24,
+            "SHOP": 4.18,
+            "REST": 6.64,
+            "DECK_UPGRADE": 4.82
+          }
+        }
+      }
+    },
+    "L6_all": {
+      "h_norm": 16.81,
+      "alpha": 4.203,
+      "theo_snr_top5": [
+        9.15,
+        7.34,
+        6.87,
+        5.54,
+        4.08
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 9.44,
+          "pw_snr": 0.47,
+          "mean_lg": 1.2842,
+          "mean_pw": 0.0034,
+          "scr_snr": {
+            "CARD_REWARD": 14.12,
+            "SHOP": 5.94,
+            "REST": 11.96,
+            "DECK_UPGRADE": 10.99
+          }
+        },
+        "eig1": {
+          "lg_snr": 7.09,
+          "pw_snr": 2.59,
+          "mean_lg": 0.964,
+          "mean_pw": 0.0183,
+          "scr_snr": {
+            "CARD_REWARD": 3.6,
+            "SHOP": 9.02,
+            "REST": 10.37,
+            "DECK_UPGRADE": 5.85
+          }
+        },
+        "eig2": {
+          "lg_snr": 6.5,
+          "pw_snr": 1.72,
+          "mean_lg": 0.8845,
+          "mean_pw": 0.0122,
+          "scr_snr": {
+            "CARD_REWARD": 5.21,
+            "SHOP": 5.66,
+            "REST": 5.32,
+            "DECK_UPGRADE": 8.58
+          }
+        },
+        "g_margin": {
+          "lg_snr": 9.47,
+          "pw_snr": 0.81,
+          "mean_lg": 1.2883,
+          "mean_pw": 0.0057,
+          "scr_snr": {
+            "CARD_REWARD": 14.84,
+            "SHOP": 5.77,
+            "REST": 9.29,
+            "DECK_UPGRADE": 11.41
+          }
+        },
+        "g_nna": {
+          "lg_snr": 9.7,
+          "pw_snr": 0.8,
+          "mean_lg": 1.32,
+          "mean_pw": 0.0056,
+          "scr_snr": {
+            "CARD_REWARD": 14.86,
+            "SHOP": 6.28,
+            "REST": 10.74,
+            "DECK_UPGRADE": 11.17
+          }
+        },
+        "g_skip": {
+          "lg_snr": 6.65,
+          "pw_snr": 2.13,
+          "mean_lg": 0.9047,
+          "mean_pw": 0.0151,
+          "scr_snr": {
+            "CARD_REWARD": 4.85,
+            "SHOP": 10.12,
+            "REST": 7.88,
+            "DECK_UPGRADE": 2.81
+          }
+        },
+        "g_rest": {
+          "lg_snr": 5.94,
+          "pw_snr": 1.03,
+          "mean_lg": 0.8076,
+          "mean_pw": 0.0073,
+          "scr_snr": {
+            "CARD_REWARD": 5.72,
+            "SHOP": 4.78,
+            "REST": 24.38,
+            "DECK_UPGRADE": 4.13
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 2.97,
+          "pw_snr": 15.41,
+          "mean_lg": 0.4037,
+          "mean_pw": 0.1091,
+          "scr_snr": {
+            "CARD_REWARD": 4.21,
+            "SHOP": 2.42,
+            "REST": 4.27,
+            "DECK_UPGRADE": 2.75
+          }
+        }
+      }
+    },
+    "L6_decision": {
+      "h_norm": 33.972,
+      "alpha": 8.493,
+      "theo_snr_top5": [
+        14.18,
+        7.49,
+        5.29,
+        4.03,
+        3.26
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 24.48,
+          "pw_snr": 1.4,
+          "mean_lg": 0.2566,
+          "mean_pw": 0.0007,
+          "scr_snr": {
+            "CARD_REWARD": 22.87,
+            "SHOP": 4.78,
+            "REST": 7.83,
+            "DECK_UPGRADE": 55.7
+          }
+        },
+        "eig1": {
+          "lg_snr": 11.16,
+          "pw_snr": 3.78,
+          "mean_lg": 0.117,
+          "mean_pw": 0.0018,
+          "scr_snr": {
+            "CARD_REWARD": 10.74,
+            "SHOP": 9.24,
+            "REST": 21.3,
+            "DECK_UPGRADE": 7.12
+          }
+        },
+        "eig2": {
+          "lg_snr": 9.23,
+          "pw_snr": 2.59,
+          "mean_lg": 0.0967,
+          "mean_pw": 0.0013,
+          "scr_snr": {
+            "CARD_REWARD": 12.14,
+            "SHOP": 8.47,
+            "REST": 8.26,
+            "DECK_UPGRADE": 8.96
+          }
+        },
+        "g_margin": {
+          "lg_snr": 22.23,
+          "pw_snr": 1.68,
+          "mean_lg": 0.233,
+          "mean_pw": 0.0008,
+          "scr_snr": {
+            "CARD_REWARD": 26.17,
+            "SHOP": 6.36,
+            "REST": 3.73,
+            "DECK_UPGRADE": 47.55
+          }
+        },
+        "g_nna": {
+          "lg_snr": 20.3,
+          "pw_snr": 1.98,
+          "mean_lg": 0.2128,
+          "mean_pw": 0.001,
+          "scr_snr": {
+            "CARD_REWARD": 23.87,
+            "SHOP": 6.59,
+            "REST": 4.25,
+            "DECK_UPGRADE": 42.14
+          }
+        },
+        "g_skip": {
+          "lg_snr": 9.94,
+          "pw_snr": 2.14,
+          "mean_lg": 0.1042,
+          "mean_pw": 0.001,
+          "scr_snr": {
+            "CARD_REWARD": 12.44,
+            "SHOP": 11.54,
+            "REST": 5.33,
+            "DECK_UPGRADE": 9.74
+          }
+        },
+        "g_rest": {
+          "lg_snr": 9.22,
+          "pw_snr": 2.44,
+          "mean_lg": 0.0966,
+          "mean_pw": 0.0012,
+          "scr_snr": {
+            "CARD_REWARD": 5.0,
+            "SHOP": 4.56,
+            "REST": 17.5,
+            "DECK_UPGRADE": 11.25
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 4.87,
+          "pw_snr": 28.18,
+          "mean_lg": 0.051,
+          "mean_pw": 0.0137,
+          "scr_snr": {
+            "CARD_REWARD": 7.9,
+            "SHOP": 5.17,
+            "REST": 2.63,
+            "DECK_UPGRADE": 4.22
+          }
+        }
+      }
+    },
+    "L7_global": {
+      "h_norm": 37.81,
+      "alpha": 9.452,
+      "theo_snr_top5": [
+        11.88,
+        10.31,
+        6.22,
+        5.04,
+        4.12
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 13.11,
+          "pw_snr": 1.67,
+          "mean_lg": 1.7119,
+          "mean_pw": 0.0147,
+          "scr_snr": {
+            "CARD_REWARD": 20.17,
+            "SHOP": 12.85,
+            "REST": 5.89,
+            "DECK_UPGRADE": 11.99
+          }
+        },
+        "eig1": {
+          "lg_snr": 10.09,
+          "pw_snr": 4.0,
+          "mean_lg": 1.3174,
+          "mean_pw": 0.0352,
+          "scr_snr": {
+            "CARD_REWARD": 9.35,
+            "SHOP": 10.93,
+            "REST": 11.72,
+            "DECK_UPGRADE": 8.4
+          }
+        },
+        "eig2": {
+          "lg_snr": 7.35,
+          "pw_snr": 1.93,
+          "mean_lg": 0.9594,
+          "mean_pw": 0.017,
+          "scr_snr": {
+            "CARD_REWARD": 8.87,
+            "SHOP": 7.72,
+            "REST": 4.97,
+            "DECK_UPGRADE": 7.0
+          }
+        },
+        "g_margin": {
+          "lg_snr": 13.12,
+          "pw_snr": 2.59,
+          "mean_lg": 1.713,
+          "mean_pw": 0.0228,
+          "scr_snr": {
+            "CARD_REWARD": 20.52,
+            "SHOP": 11.62,
+            "REST": 5.07,
+            "DECK_UPGRADE": 14.11
+          }
+        },
+        "g_nna": {
+          "lg_snr": 13.14,
+          "pw_snr": 2.47,
+          "mean_lg": 1.7162,
+          "mean_pw": 0.0217,
+          "scr_snr": {
+            "CARD_REWARD": 20.3,
+            "SHOP": 12.2,
+            "REST": 4.93,
+            "DECK_UPGRADE": 13.63
+          }
+        },
+        "g_skip": {
+          "lg_snr": 9.14,
+          "pw_snr": 3.14,
+          "mean_lg": 1.1937,
+          "mean_pw": 0.0276,
+          "scr_snr": {
+            "CARD_REWARD": 7.89,
+            "SHOP": 11.61,
+            "REST": 10.41,
+            "DECK_UPGRADE": 5.7
+          }
+        },
+        "g_rest": {
+          "lg_snr": 9.09,
+          "pw_snr": 2.88,
+          "mean_lg": 1.1866,
+          "mean_pw": 0.0253,
+          "scr_snr": {
+            "CARD_REWARD": 7.82,
+            "SHOP": 10.47,
+            "REST": 15.31,
+            "DECK_UPGRADE": 4.05
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 2.93,
+          "pw_snr": 24.08,
+          "mean_lg": 0.3831,
+          "mean_pw": 0.2115,
+          "scr_snr": {
+            "CARD_REWARD": 2.94,
+            "SHOP": 2.95,
+            "REST": 3.04,
+            "DECK_UPGRADE": 2.83
+          }
+        }
+      }
+    },
+    "L7_all": {
+      "h_norm": 17.768,
+      "alpha": 4.442,
+      "theo_snr_top5": [
+        11.61,
+        8.91,
+        7.76,
+        4.52,
+        3.73
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 14.65,
+          "pw_snr": 0.81,
+          "mean_lg": 1.3397,
+          "mean_pw": 0.0034,
+          "scr_snr": {
+            "CARD_REWARD": 24.47,
+            "SHOP": 13.91,
+            "REST": 16.18,
+            "DECK_UPGRADE": 9.23
+          }
+        },
+        "eig1": {
+          "lg_snr": 11.49,
+          "pw_snr": 0.69,
+          "mean_lg": 1.0503,
+          "mean_pw": 0.0029,
+          "scr_snr": {
+            "CARD_REWARD": 8.14,
+            "SHOP": 18.53,
+            "REST": 7.44,
+            "DECK_UPGRADE": 6.0
+          }
+        },
+        "eig2": {
+          "lg_snr": 9.46,
+          "pw_snr": 3.0,
+          "mean_lg": 0.8649,
+          "mean_pw": 0.0125,
+          "scr_snr": {
+            "CARD_REWARD": 9.37,
+            "SHOP": 5.81,
+            "REST": 11.95,
+            "DECK_UPGRADE": 13.27
+          }
+        },
+        "g_margin": {
+          "lg_snr": 14.75,
+          "pw_snr": 1.86,
+          "mean_lg": 1.3487,
+          "mean_pw": 0.0078,
+          "scr_snr": {
+            "CARD_REWARD": 25.82,
+            "SHOP": 11.84,
+            "REST": 12.16,
+            "DECK_UPGRADE": 12.57
+          }
+        },
+        "g_nna": {
+          "lg_snr": 14.93,
+          "pw_snr": 1.66,
+          "mean_lg": 1.3647,
+          "mean_pw": 0.0069,
+          "scr_snr": {
+            "CARD_REWARD": 25.95,
+            "SHOP": 12.92,
+            "REST": 13.29,
+            "DECK_UPGRADE": 11.34
+          }
+        },
+        "g_skip": {
+          "lg_snr": 10.79,
+          "pw_snr": 0.68,
+          "mean_lg": 0.9868,
+          "mean_pw": 0.0029,
+          "scr_snr": {
+            "CARD_REWARD": 7.01,
+            "SHOP": 18.61,
+            "REST": 9.25,
+            "DECK_UPGRADE": 3.82
+          }
+        },
+        "g_rest": {
+          "lg_snr": 10.98,
+          "pw_snr": 1.33,
+          "mean_lg": 1.0036,
+          "mean_pw": 0.0056,
+          "scr_snr": {
+            "CARD_REWARD": 12.9,
+            "SHOP": 10.45,
+            "REST": 24.2,
+            "DECK_UPGRADE": 6.38
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 1.97,
+          "pw_snr": 24.16,
+          "mean_lg": 0.1806,
+          "mean_pw": 0.101,
+          "scr_snr": {
+            "CARD_REWARD": 2.01,
+            "SHOP": 1.52,
+            "REST": 2.27,
+            "DECK_UPGRADE": 2.42
+          }
+        }
+      }
+    },
+    "L7_decision": {
+      "h_norm": 37.904,
+      "alpha": 9.476,
+      "theo_snr_top5": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 0.0,
+          "pw_snr": 0.0,
+          "mean_lg": 0.0,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 0.0,
+            "SHOP": 0.0,
+            "REST": 0.0,
+            "DECK_UPGRADE": 0.0
+          }
+        },
+        "eig1": {
+          "lg_snr": 0.0,
+          "pw_snr": 0.0,
+          "mean_lg": 0.0,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 0.0,
+            "SHOP": 0.0,
+            "REST": 0.0,
+            "DECK_UPGRADE": 0.0
+          }
+        },
+        "eig2": {
+          "lg_snr": 0.0,
+          "pw_snr": 0.0,
+          "mean_lg": 0.0,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 0.0,
+            "SHOP": 0.0,
+            "REST": 0.0,
+            "DECK_UPGRADE": 0.0
+          }
+        }
+      }
+    }
+  },
+  "DEFECT": {
+    "L9_global": {
+      "h_norm": 44.462,
+      "alpha": 11.116,
+      "theo_snr_top5": [
+        11.87,
+        9.23,
+        6.43,
+        5.66,
+        4.56
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 11.98,
+          "pw_snr": 7.84,
+          "mean_lg": 1.8076,
+          "mean_pw": 0.0619,
+          "scr_snr": {
+            "CARD_REWARD": 17.68,
+            "SHOP": 8.08,
+            "REST": 17.27,
+            "DECK_UPGRADE": 12.55
+          }
+        },
+        "eig1": {
+          "lg_snr": 8.67,
+          "pw_snr": 3.51,
+          "mean_lg": 1.3078,
+          "mean_pw": 0.0277,
+          "scr_snr": {
+            "CARD_REWARD": 6.25,
+            "SHOP": 9.21,
+            "REST": 5.34,
+            "DECK_UPGRADE": 10.87
+          }
+        },
+        "eig2": {
+          "lg_snr": 6.04,
+          "pw_snr": 2.12,
+          "mean_lg": 0.9118,
+          "mean_pw": 0.0168,
+          "scr_snr": {
+            "CARD_REWARD": 5.5,
+            "SHOP": 3.97,
+            "REST": 14.02,
+            "DECK_UPGRADE": 7.18
+          }
+        },
+        "g_margin": {
+          "lg_snr": 12.18,
+          "pw_snr": 7.28,
+          "mean_lg": 1.8385,
+          "mean_pw": 0.0575,
+          "scr_snr": {
+            "CARD_REWARD": 18.16,
+            "SHOP": 8.32,
+            "REST": 14.56,
+            "DECK_UPGRADE": 13.61
+          }
+        },
+        "g_nna": {
+          "lg_snr": 12.04,
+          "pw_snr": 7.97,
+          "mean_lg": 1.8168,
+          "mean_pw": 0.063,
+          "scr_snr": {
+            "CARD_REWARD": 17.1,
+            "SHOP": 8.56,
+            "REST": 15.4,
+            "DECK_UPGRADE": 13.11
+          }
+        },
+        "g_skip": {
+          "lg_snr": 8.55,
+          "pw_snr": 1.11,
+          "mean_lg": 1.2896,
+          "mean_pw": 0.0087,
+          "scr_snr": {
+            "CARD_REWARD": 8.54,
+            "SHOP": 8.37,
+            "REST": 8.5,
+            "DECK_UPGRADE": 8.88
+          }
+        },
+        "g_rest": {
+          "lg_snr": 9.44,
+          "pw_snr": 6.64,
+          "mean_lg": 1.4242,
+          "mean_pw": 0.0524,
+          "scr_snr": {
+            "CARD_REWARD": 12.67,
+            "SHOP": 5.96,
+            "REST": 22.84,
+            "DECK_UPGRADE": 8.06
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 3.38,
+          "pw_snr": 33.82,
+          "mean_lg": 0.5103,
+          "mean_pw": 0.267,
+          "scr_snr": {
+            "CARD_REWARD": 4.03,
+            "SHOP": 2.33,
+            "REST": 5.08,
+            "DECK_UPGRADE": 4.14
+          }
+        }
+      }
+    },
+    "L9_all": {
+      "h_norm": 16.745,
+      "alpha": 4.186,
+      "theo_snr_top5": [
+        11.77,
+        8.26,
+        6.76,
+        4.92,
+        4.4
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 12.59,
+          "pw_snr": 2.49,
+          "mean_lg": 1.3843,
+          "mean_pw": 0.0084,
+          "scr_snr": {
+            "CARD_REWARD": 14.4,
+            "SHOP": 9.9,
+            "REST": 17.58,
+            "DECK_UPGRADE": 13.9
+          }
+        },
+        "eig1": {
+          "lg_snr": 7.54,
+          "pw_snr": 2.99,
+          "mean_lg": 0.8294,
+          "mean_pw": 0.0101,
+          "scr_snr": {
+            "CARD_REWARD": 3.5,
+            "SHOP": 12.41,
+            "REST": 5.97,
+            "DECK_UPGRADE": 3.39
+          }
+        },
+        "eig2": {
+          "lg_snr": 7.0,
+          "pw_snr": 1.41,
+          "mean_lg": 0.7697,
+          "mean_pw": 0.0047,
+          "scr_snr": {
+            "CARD_REWARD": 8.51,
+            "SHOP": 5.36,
+            "REST": 5.15,
+            "DECK_UPGRADE": 9.03
+          }
+        },
+        "g_margin": {
+          "lg_snr": 12.49,
+          "pw_snr": 2.13,
+          "mean_lg": 1.3734,
+          "mean_pw": 0.0072,
+          "scr_snr": {
+            "CARD_REWARD": 15.82,
+            "SHOP": 8.88,
+            "REST": 15.68,
+            "DECK_UPGRADE": 14.68
+          }
+        },
+        "g_nna": {
+          "lg_snr": 12.52,
+          "pw_snr": 2.48,
+          "mean_lg": 1.3769,
+          "mean_pw": 0.0083,
+          "scr_snr": {
+            "CARD_REWARD": 14.64,
+            "SHOP": 9.74,
+            "REST": 16.34,
+            "DECK_UPGRADE": 14.12
+          }
+        },
+        "g_skip": {
+          "lg_snr": 7.37,
+          "pw_snr": 2.77,
+          "mean_lg": 0.8109,
+          "mean_pw": 0.0093,
+          "scr_snr": {
+            "CARD_REWARD": 3.89,
+            "SHOP": 11.96,
+            "REST": 7.87,
+            "DECK_UPGRADE": 2.6
+          }
+        },
+        "g_rest": {
+          "lg_snr": 9.44,
+          "pw_snr": 3.44,
+          "mean_lg": 1.0379,
+          "mean_pw": 0.0116,
+          "scr_snr": {
+            "CARD_REWARD": 9.94,
+            "SHOP": 7.07,
+            "REST": 23.19,
+            "DECK_UPGRADE": 8.46
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 1.62,
+          "pw_snr": 30.68,
+          "mean_lg": 0.1781,
+          "mean_pw": 0.1033,
+          "scr_snr": {
+            "CARD_REWARD": 1.47,
+            "SHOP": 1.68,
+            "REST": 2.8,
+            "DECK_UPGRADE": 1.26
+          }
+        }
+      }
+    },
+    "L9_decision": {
+      "h_norm": 43.478,
+      "alpha": 10.869,
+      "theo_snr_top5": [
+        15.22,
+        7.62,
+        4.55,
+        4.38,
+        3.74
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 22.16,
+          "pw_snr": 1.33,
+          "mean_lg": 0.0065,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 24.76,
+            "SHOP": 16.86,
+            "REST": 31.46,
+            "DECK_UPGRADE": 22.28
+          }
+        },
+        "eig1": {
+          "lg_snr": 11.61,
+          "pw_snr": 2.38,
+          "mean_lg": 0.0034,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 11.61,
+            "SHOP": 11.77,
+            "REST": 7.42,
+            "DECK_UPGRADE": 12.91
+          }
+        },
+        "eig2": {
+          "lg_snr": 7.64,
+          "pw_snr": 1.69,
+          "mean_lg": 0.0022,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 5.78,
+            "SHOP": 11.07,
+            "REST": 8.59,
+            "DECK_UPGRADE": 5.3
+          }
+        },
+        "g_margin": {
+          "lg_snr": 21.69,
+          "pw_snr": 1.38,
+          "mean_lg": 0.0063,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 25.23,
+            "SHOP": 15.54,
+            "REST": 29.93,
+            "DECK_UPGRADE": 22.31
+          }
+        },
+        "g_nna": {
+          "lg_snr": 21.98,
+          "pw_snr": 1.34,
+          "mean_lg": 0.0064,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 24.07,
+            "SHOP": 17.56,
+            "REST": 30.03,
+            "DECK_UPGRADE": 22.06
+          }
+        },
+        "g_skip": {
+          "lg_snr": 8.65,
+          "pw_snr": 1.79,
+          "mean_lg": 0.0025,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 6.7,
+            "SHOP": 11.8,
+            "REST": 11.41,
+            "DECK_UPGRADE": 6.03
+          }
+        },
+        "g_rest": {
+          "lg_snr": 19.95,
+          "pw_snr": 2.9,
+          "mean_lg": 0.0058,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 22.23,
+            "SHOP": 14.72,
+            "REST": 33.02,
+            "DECK_UPGRADE": 18.94
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 3.02,
+          "pw_snr": 20.94,
+          "mean_lg": 0.0009,
+          "mean_pw": 0.0003,
+          "scr_snr": {
+            "CARD_REWARD": 2.67,
+            "SHOP": 2.87,
+            "REST": 4.97,
+            "DECK_UPGRADE": 2.76
+          }
+        }
+      }
+    },
+    "L10_global": {
+      "h_norm": 44.496,
+      "alpha": 11.124,
+      "theo_snr_top5": [
+        11.86,
+        9.22,
+        6.44,
+        5.67,
+        4.57
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 15.05,
+          "pw_snr": 6.53,
+          "mean_lg": 1.8048,
+          "mean_pw": 0.0621,
+          "scr_snr": {
+            "CARD_REWARD": 18.67,
+            "SHOP": 11.49,
+            "REST": 22.68,
+            "DECK_UPGRADE": 14.59
+          }
+        },
+        "eig1": {
+          "lg_snr": 10.89,
+          "pw_snr": 2.89,
+          "mean_lg": 1.3057,
+          "mean_pw": 0.0275,
+          "scr_snr": {
+            "CARD_REWARD": 6.57,
+            "SHOP": 13.13,
+            "REST": 7.03,
+            "DECK_UPGRADE": 12.63
+          }
+        },
+        "eig2": {
+          "lg_snr": 7.6,
+          "pw_snr": 1.74,
+          "mean_lg": 0.9111,
+          "mean_pw": 0.0165,
+          "scr_snr": {
+            "CARD_REWARD": 5.76,
+            "SHOP": 5.71,
+            "REST": 18.39,
+            "DECK_UPGRADE": 8.31
+          }
+        },
+        "g_margin": {
+          "lg_snr": 15.31,
+          "pw_snr": 6.07,
+          "mean_lg": 1.8362,
+          "mean_pw": 0.0577,
+          "scr_snr": {
+            "CARD_REWARD": 19.19,
+            "SHOP": 11.83,
+            "REST": 19.09,
+            "DECK_UPGRADE": 15.84
+          }
+        },
+        "g_nna": {
+          "lg_snr": 15.13,
+          "pw_snr": 6.65,
+          "mean_lg": 1.8143,
+          "mean_pw": 0.0632,
+          "scr_snr": {
+            "CARD_REWARD": 18.06,
+            "SHOP": 12.18,
+            "REST": 20.17,
+            "DECK_UPGRADE": 15.25
+          }
+        },
+        "g_skip": {
+          "lg_snr": 10.73,
+          "pw_snr": 0.91,
+          "mean_lg": 1.2872,
+          "mean_pw": 0.0087,
+          "scr_snr": {
+            "CARD_REWARD": 9.0,
+            "SHOP": 11.93,
+            "REST": 11.12,
+            "DECK_UPGRADE": 10.32
+          }
+        },
+        "g_rest": {
+          "lg_snr": 11.86,
+          "pw_snr": 5.49,
+          "mean_lg": 1.4224,
+          "mean_pw": 0.0521,
+          "scr_snr": {
+            "CARD_REWARD": 13.4,
+            "SHOP": 8.46,
+            "REST": 29.94,
+            "DECK_UPGRADE": 9.38
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 4.25,
+          "pw_snr": 28.1,
+          "mean_lg": 0.51,
+          "mean_pw": 0.2671,
+          "scr_snr": {
+            "CARD_REWARD": 4.26,
+            "SHOP": 3.33,
+            "REST": 6.61,
+            "DECK_UPGRADE": 4.82
+          }
+        }
+      }
+    },
+    "L10_all": {
+      "h_norm": 16.764,
+      "alpha": 4.191,
+      "theo_snr_top5": [
+        11.75,
+        8.25,
+        6.78,
+        4.94,
+        4.39
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 16.37,
+          "pw_snr": 2.36,
+          "mean_lg": 1.3811,
+          "mean_pw": 0.0085,
+          "scr_snr": {
+            "CARD_REWARD": 18.39,
+            "SHOP": 13.39,
+            "REST": 20.72,
+            "DECK_UPGRADE": 17.82
+          }
+        },
+        "eig1": {
+          "lg_snr": 9.78,
+          "pw_snr": 2.8,
+          "mean_lg": 0.8245,
+          "mean_pw": 0.0101,
+          "scr_snr": {
+            "CARD_REWARD": 4.33,
+            "SHOP": 16.84,
+            "REST": 7.13,
+            "DECK_UPGRADE": 4.27
+          }
+        },
+        "eig2": {
+          "lg_snr": 9.13,
+          "pw_snr": 1.16,
+          "mean_lg": 0.7703,
+          "mean_pw": 0.0042,
+          "scr_snr": {
+            "CARD_REWARD": 10.89,
+            "SHOP": 7.32,
+            "REST": 6.03,
+            "DECK_UPGRADE": 11.57
+          }
+        },
+        "g_margin": {
+          "lg_snr": 16.24,
+          "pw_snr": 2.04,
+          "mean_lg": 1.3699,
+          "mean_pw": 0.0074,
+          "scr_snr": {
+            "CARD_REWARD": 20.19,
+            "SHOP": 12.02,
+            "REST": 18.47,
+            "DECK_UPGRADE": 18.8
+          }
+        },
+        "g_nna": {
+          "lg_snr": 16.29,
+          "pw_snr": 2.34,
+          "mean_lg": 1.3741,
+          "mean_pw": 0.0085,
+          "scr_snr": {
+            "CARD_REWARD": 18.67,
+            "SHOP": 13.2,
+            "REST": 19.26,
+            "DECK_UPGRADE": 18.09
+          }
+        },
+        "g_skip": {
+          "lg_snr": 9.54,
+          "pw_snr": 2.6,
+          "mean_lg": 0.8046,
+          "mean_pw": 0.0094,
+          "scr_snr": {
+            "CARD_REWARD": 4.88,
+            "SHOP": 16.19,
+            "REST": 9.14,
+            "DECK_UPGRADE": 3.27
+          }
+        },
+        "g_rest": {
+          "lg_snr": 12.26,
+          "pw_snr": 3.3,
+          "mean_lg": 1.0339,
+          "mean_pw": 0.0119,
+          "scr_snr": {
+            "CARD_REWARD": 12.72,
+            "SHOP": 9.51,
+            "REST": 27.4,
+            "DECK_UPGRADE": 10.81
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 2.12,
+          "pw_snr": 28.71,
+          "mean_lg": 0.179,
+          "mean_pw": 0.1038,
+          "scr_snr": {
+            "CARD_REWARD": 1.88,
+            "SHOP": 2.3,
+            "REST": 3.39,
+            "DECK_UPGRADE": 1.6
+          }
+        }
+      }
+    },
+    "L10_decision": {
+      "h_norm": 43.51,
+      "alpha": 10.877,
+      "theo_snr_top5": [
+        15.07,
+        7.8,
+        4.84,
+        4.27,
+        3.73
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 21.7,
+          "pw_snr": 1.31,
+          "mean_lg": 0.0038,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 25.22,
+            "SHOP": 16.53,
+            "REST": 32.19,
+            "DECK_UPGRADE": 21.19
+          }
+        },
+        "eig1": {
+          "lg_snr": 11.79,
+          "pw_snr": 1.64,
+          "mean_lg": 0.0021,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 12.97,
+            "SHOP": 11.27,
+            "REST": 8.03,
+            "DECK_UPGRADE": 12.74
+          }
+        },
+        "eig2": {
+          "lg_snr": 8.0,
+          "pw_snr": 1.49,
+          "mean_lg": 0.0014,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 6.52,
+            "SHOP": 10.32,
+            "REST": 11.4,
+            "DECK_UPGRADE": 5.47
+          }
+        },
+        "g_margin": {
+          "lg_snr": 21.27,
+          "pw_snr": 1.1,
+          "mean_lg": 0.0037,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 25.97,
+            "SHOP": 15.1,
+            "REST": 30.26,
+            "DECK_UPGRADE": 21.49
+          }
+        },
+        "g_nna": {
+          "lg_snr": 21.55,
+          "pw_snr": 1.21,
+          "mean_lg": 0.0038,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 24.67,
+            "SHOP": 17.08,
+            "REST": 30.56,
+            "DECK_UPGRADE": 21.07
+          }
+        },
+        "g_skip": {
+          "lg_snr": 8.81,
+          "pw_snr": 1.75,
+          "mean_lg": 0.0015,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 7.48,
+            "SHOP": 11.1,
+            "REST": 11.59,
+            "DECK_UPGRADE": 6.41
+          }
+        },
+        "g_rest": {
+          "lg_snr": 19.32,
+          "pw_snr": 1.13,
+          "mean_lg": 0.0034,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 22.09,
+            "SHOP": 14.51,
+            "REST": 33.8,
+            "DECK_UPGRADE": 17.64
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 3.4,
+          "pw_snr": 17.24,
+          "mean_lg": 0.0006,
+          "mean_pw": 0.0002,
+          "scr_snr": {
+            "CARD_REWARD": 3.48,
+            "SHOP": 3.39,
+            "REST": 3.39,
+            "DECK_UPGRADE": 3.36
+          }
+        }
+      }
+    },
+    "L11_global": {
+      "h_norm": 44.526,
+      "alpha": 11.131,
+      "theo_snr_top5": [
+        11.85,
+        9.2,
+        6.46,
+        5.68,
+        4.58
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 14.85,
+          "pw_snr": 4.26,
+          "mean_lg": 1.8021,
+          "mean_pw": 0.0624,
+          "scr_snr": {
+            "CARD_REWARD": 18.97,
+            "SHOP": 12.19,
+            "REST": 18.62,
+            "DECK_UPGRADE": 13.55
+          }
+        },
+        "eig1": {
+          "lg_snr": 10.74,
+          "pw_snr": 1.84,
+          "mean_lg": 1.3039,
+          "mean_pw": 0.027,
+          "scr_snr": {
+            "CARD_REWARD": 6.66,
+            "SHOP": 13.96,
+            "REST": 5.82,
+            "DECK_UPGRADE": 11.73
+          }
+        },
+        "eig2": {
+          "lg_snr": 7.51,
+          "pw_snr": 1.13,
+          "mean_lg": 0.9115,
+          "mean_pw": 0.0166,
+          "scr_snr": {
+            "CARD_REWARD": 5.83,
+            "SHOP": 6.12,
+            "REST": 15.07,
+            "DECK_UPGRADE": 7.71
+          }
+        },
+        "g_margin": {
+          "lg_snr": 15.11,
+          "pw_snr": 3.96,
+          "mean_lg": 1.8339,
+          "mean_pw": 0.058,
+          "scr_snr": {
+            "CARD_REWARD": 19.51,
+            "SHOP": 12.57,
+            "REST": 15.64,
+            "DECK_UPGRADE": 14.72
+          }
+        },
+        "g_nna": {
+          "lg_snr": 14.93,
+          "pw_snr": 4.32,
+          "mean_lg": 1.8123,
+          "mean_pw": 0.0633,
+          "scr_snr": {
+            "CARD_REWARD": 18.36,
+            "SHOP": 12.94,
+            "REST": 16.52,
+            "DECK_UPGRADE": 14.17
+          }
+        },
+        "g_skip": {
+          "lg_snr": 10.58,
+          "pw_snr": 0.59,
+          "mean_lg": 1.2843,
+          "mean_pw": 0.0087,
+          "scr_snr": {
+            "CARD_REWARD": 9.12,
+            "SHOP": 12.69,
+            "REST": 9.09,
+            "DECK_UPGRADE": 9.56
+          }
+        },
+        "g_rest": {
+          "lg_snr": 11.7,
+          "pw_snr": 3.57,
+          "mean_lg": 1.4198,
+          "mean_pw": 0.0522,
+          "scr_snr": {
+            "CARD_REWARD": 13.62,
+            "SHOP": 8.97,
+            "REST": 24.55,
+            "DECK_UPGRADE": 8.7
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 4.19,
+          "pw_snr": 18.28,
+          "mean_lg": 0.5088,
+          "mean_pw": 0.2677,
+          "scr_snr": {
+            "CARD_REWARD": 4.31,
+            "SHOP": 3.53,
+            "REST": 5.42,
+            "DECK_UPGRADE": 4.48
+          }
+        }
+      }
+    },
+    "L11_all": {
+      "h_norm": 16.778,
+      "alpha": 4.195,
+      "theo_snr_top5": [
+        11.73,
+        8.24,
+        6.84,
+        4.95,
+        4.37
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 14.93,
+          "pw_snr": 1.43,
+          "mean_lg": 1.3837,
+          "mean_pw": 0.0087,
+          "scr_snr": {
+            "CARD_REWARD": 16.82,
+            "SHOP": 11.93,
+            "REST": 19.66,
+            "DECK_UPGRADE": 16.51
+          }
+        },
+        "eig1": {
+          "lg_snr": 8.89,
+          "pw_snr": 1.63,
+          "mean_lg": 0.8244,
+          "mean_pw": 0.01,
+          "scr_snr": {
+            "CARD_REWARD": 3.88,
+            "SHOP": 15.08,
+            "REST": 6.94,
+            "DECK_UPGRADE": 3.84
+          }
+        },
+        "eig2": {
+          "lg_snr": 8.4,
+          "pw_snr": 0.63,
+          "mean_lg": 0.7783,
+          "mean_pw": 0.0038,
+          "scr_snr": {
+            "CARD_REWARD": 10.04,
+            "SHOP": 6.6,
+            "REST": 5.74,
+            "DECK_UPGRADE": 10.79
+          }
+        },
+        "g_margin": {
+          "lg_snr": 14.81,
+          "pw_snr": 1.24,
+          "mean_lg": 1.3726,
+          "mean_pw": 0.0076,
+          "scr_snr": {
+            "CARD_REWARD": 18.47,
+            "SHOP": 10.71,
+            "REST": 17.51,
+            "DECK_UPGRADE": 17.42
+          }
+        },
+        "g_nna": {
+          "lg_snr": 14.86,
+          "pw_snr": 1.39,
+          "mean_lg": 1.3773,
+          "mean_pw": 0.0085,
+          "scr_snr": {
+            "CARD_REWARD": 17.06,
+            "SHOP": 11.8,
+            "REST": 18.27,
+            "DECK_UPGRADE": 16.75
+          }
+        },
+        "g_skip": {
+          "lg_snr": 8.65,
+          "pw_snr": 1.55,
+          "mean_lg": 0.8015,
+          "mean_pw": 0.0095,
+          "scr_snr": {
+            "CARD_REWARD": 4.41,
+            "SHOP": 14.46,
+            "REST": 8.56,
+            "DECK_UPGRADE": 2.94
+          }
+        },
+        "g_rest": {
+          "lg_snr": 11.18,
+          "pw_snr": 2.02,
+          "mean_lg": 1.0368,
+          "mean_pw": 0.0123,
+          "scr_snr": {
+            "CARD_REWARD": 11.66,
+            "SHOP": 8.47,
+            "REST": 26.03,
+            "DECK_UPGRADE": 10.02
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 1.94,
+          "pw_snr": 17.19,
+          "mean_lg": 0.1796,
+          "mean_pw": 0.1048,
+          "scr_snr": {
+            "CARD_REWARD": 1.73,
+            "SHOP": 2.04,
+            "REST": 3.3,
+            "DECK_UPGRADE": 1.47
+          }
+        }
+      }
+    },
+    "L11_decision": {
+      "h_norm": 43.512,
+      "alpha": 10.878,
+      "theo_snr_top5": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 0.0,
+          "pw_snr": 0.0,
+          "mean_lg": 0.0,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 0.0,
+            "SHOP": 0.0,
+            "REST": 0.0,
+            "DECK_UPGRADE": 0.0
+          }
+        },
+        "eig1": {
+          "lg_snr": 0.0,
+          "pw_snr": 0.0,
+          "mean_lg": 0.0,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 0.0,
+            "SHOP": 0.0,
+            "REST": 0.0,
+            "DECK_UPGRADE": 0.0
+          }
+        },
+        "eig2": {
+          "lg_snr": 0.0,
+          "pw_snr": 0.0,
+          "mean_lg": 0.0,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 0.0,
+            "SHOP": 0.0,
+            "REST": 0.0,
+            "DECK_UPGRADE": 0.0
+          }
+        }
+      }
+    }
+  },
+  "REGENT": {
+    "L5_global": {
+      "h_norm": 43.052,
+      "alpha": 10.763,
+      "theo_snr_top5": [
+        12.72,
+        8.45,
+        5.56,
+        4.86,
+        4.33
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 15.85,
+          "pw_snr": 3.43,
+          "mean_lg": 1.8423,
+          "mean_pw": 0.0484,
+          "scr_snr": {
+            "CARD_REWARD": 19.67,
+            "SHOP": 15.83,
+            "REST": 8.25,
+            "DECK_UPGRADE": 20.43
+          }
+        },
+        "eig1": {
+          "lg_snr": 8.57,
+          "pw_snr": 1.62,
+          "mean_lg": 0.9958,
+          "mean_pw": 0.0229,
+          "scr_snr": {
+            "CARD_REWARD": 7.48,
+            "SHOP": 7.27,
+            "REST": 13.36,
+            "DECK_UPGRADE": 6.51
+          }
+        },
+        "eig2": {
+          "lg_snr": 6.45,
+          "pw_snr": 3.93,
+          "mean_lg": 0.7499,
+          "mean_pw": 0.0553,
+          "scr_snr": {
+            "CARD_REWARD": 7.43,
+            "SHOP": 7.09,
+            "REST": 3.82,
+            "DECK_UPGRADE": 7.26
+          }
+        },
+        "g_margin": {
+          "lg_snr": 15.86,
+          "pw_snr": 2.61,
+          "mean_lg": 1.8435,
+          "mean_pw": 0.0367,
+          "scr_snr": {
+            "CARD_REWARD": 20.79,
+            "SHOP": 15.91,
+            "REST": 6.76,
+            "DECK_UPGRADE": 20.8
+          }
+        },
+        "g_nna": {
+          "lg_snr": 15.95,
+          "pw_snr": 2.53,
+          "mean_lg": 1.854,
+          "mean_pw": 0.0356,
+          "scr_snr": {
+            "CARD_REWARD": 20.53,
+            "SHOP": 16.12,
+            "REST": 7.01,
+            "DECK_UPGRADE": 20.88
+          }
+        },
+        "g_skip": {
+          "lg_snr": 7.06,
+          "pw_snr": 1.64,
+          "mean_lg": 0.8209,
+          "mean_pw": 0.0231,
+          "scr_snr": {
+            "CARD_REWARD": 6.61,
+            "SHOP": 8.86,
+            "REST": 5.35,
+            "DECK_UPGRADE": 6.36
+          }
+        },
+        "g_rest": {
+          "lg_snr": 10.64,
+          "pw_snr": 1.94,
+          "mean_lg": 1.2364,
+          "mean_pw": 0.0273,
+          "scr_snr": {
+            "CARD_REWARD": 9.31,
+            "SHOP": 9.03,
+            "REST": 14.94,
+            "DECK_UPGRADE": 10.0
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 4.14,
+          "pw_snr": 17.76,
+          "mean_lg": 0.4812,
+          "mean_pw": 0.2502,
+          "scr_snr": {
+            "CARD_REWARD": 5.89,
+            "SHOP": 3.78,
+            "REST": 2.65,
+            "DECK_UPGRADE": 4.51
+          }
+        }
+      }
+    },
+    "L5_all": {
+      "h_norm": 22.714,
+      "alpha": 5.679,
+      "theo_snr_top5": [
+        10.29,
+        6.1,
+        5.52,
+        4.9,
+        4.06
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 10.28,
+          "pw_snr": 2.12,
+          "mean_lg": 1.6137,
+          "mean_pw": 0.0149,
+          "scr_snr": {
+            "CARD_REWARD": 12.94,
+            "SHOP": 8.98,
+            "REST": 3.78,
+            "DECK_UPGRADE": 13.15
+          }
+        },
+        "eig1": {
+          "lg_snr": 5.89,
+          "pw_snr": 3.89,
+          "mean_lg": 0.9242,
+          "mean_pw": 0.0274,
+          "scr_snr": {
+            "CARD_REWARD": 3.12,
+            "SHOP": 11.45,
+            "REST": 4.81,
+            "DECK_UPGRADE": 2.68
+          }
+        },
+        "eig2": {
+          "lg_snr": 5.38,
+          "pw_snr": 2.03,
+          "mean_lg": 0.8454,
+          "mean_pw": 0.0143,
+          "scr_snr": {
+            "CARD_REWARD": 4.48,
+            "SHOP": 4.67,
+            "REST": 10.36,
+            "DECK_UPGRADE": 4.15
+          }
+        },
+        "g_margin": {
+          "lg_snr": 10.77,
+          "pw_snr": 1.85,
+          "mean_lg": 1.6913,
+          "mean_pw": 0.013,
+          "scr_snr": {
+            "CARD_REWARD": 13.55,
+            "SHOP": 9.79,
+            "REST": 4.81,
+            "DECK_UPGRADE": 12.99
+          }
+        },
+        "g_nna": {
+          "lg_snr": 10.56,
+          "pw_snr": 1.32,
+          "mean_lg": 1.658,
+          "mean_pw": 0.0093,
+          "scr_snr": {
+            "CARD_REWARD": 13.31,
+            "SHOP": 9.77,
+            "REST": 4.48,
+            "DECK_UPGRADE": 12.65
+          }
+        },
+        "g_skip": {
+          "lg_snr": 6.01,
+          "pw_snr": 3.23,
+          "mean_lg": 0.944,
+          "mean_pw": 0.0227,
+          "scr_snr": {
+            "CARD_REWARD": 3.54,
+            "SHOP": 11.9,
+            "REST": 1.8,
+            "DECK_UPGRADE": 3.89
+          }
+        },
+        "g_rest": {
+          "lg_snr": 4.49,
+          "pw_snr": 1.57,
+          "mean_lg": 0.705,
+          "mean_pw": 0.011,
+          "scr_snr": {
+            "CARD_REWARD": 3.79,
+            "SHOP": 2.96,
+            "REST": 11.47,
+            "DECK_UPGRADE": 2.93
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 2.63,
+          "pw_snr": 19.4,
+          "mean_lg": 0.4124,
+          "mean_pw": 0.1367,
+          "scr_snr": {
+            "CARD_REWARD": 3.19,
+            "SHOP": 2.86,
+            "REST": 1.71,
+            "DECK_UPGRADE": 2.5
+          }
+        }
+      }
+    },
+    "L5_decision": {
+      "h_norm": 30.548,
+      "alpha": 7.637,
+      "theo_snr_top5": [
+        13.75,
+        7.29,
+        5.44,
+        4.09,
+        3.6
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 11.03,
+          "pw_snr": 4.75,
+          "mean_lg": 0.2739,
+          "mean_pw": 0.0036,
+          "scr_snr": {
+            "CARD_REWARD": 5.61,
+            "SHOP": 8.2,
+            "REST": 31.54,
+            "DECK_UPGRADE": 5.08
+          }
+        },
+        "eig1": {
+          "lg_snr": 8.35,
+          "pw_snr": 4.09,
+          "mean_lg": 0.2074,
+          "mean_pw": 0.0031,
+          "scr_snr": {
+            "CARD_REWARD": 5.42,
+            "SHOP": 4.91,
+            "REST": 14.75,
+            "DECK_UPGRADE": 7.99
+          }
+        },
+        "eig2": {
+          "lg_snr": 7.73,
+          "pw_snr": 1.56,
+          "mean_lg": 0.1919,
+          "mean_pw": 0.0012,
+          "scr_snr": {
+            "CARD_REWARD": 9.26,
+            "SHOP": 4.32,
+            "REST": 4.62,
+            "DECK_UPGRADE": 9.95
+          }
+        },
+        "g_margin": {
+          "lg_snr": 13.14,
+          "pw_snr": 4.25,
+          "mean_lg": 0.3263,
+          "mean_pw": 0.0033,
+          "scr_snr": {
+            "CARD_REWARD": 12.24,
+            "SHOP": 12.41,
+            "REST": 20.34,
+            "DECK_UPGRADE": 10.58
+          }
+        },
+        "g_nna": {
+          "lg_snr": 13.05,
+          "pw_snr": 4.62,
+          "mean_lg": 0.3241,
+          "mean_pw": 0.0035,
+          "scr_snr": {
+            "CARD_REWARD": 11.85,
+            "SHOP": 12.62,
+            "REST": 22.1,
+            "DECK_UPGRADE": 9.66
+          }
+        },
+        "g_skip": {
+          "lg_snr": 5.99,
+          "pw_snr": 3.56,
+          "mean_lg": 0.1487,
+          "mean_pw": 0.0027,
+          "scr_snr": {
+            "CARD_REWARD": 6.44,
+            "SHOP": 9.55,
+            "REST": 6.28,
+            "DECK_UPGRADE": 4.23
+          }
+        },
+        "g_rest": {
+          "lg_snr": 10.36,
+          "pw_snr": 1.81,
+          "mean_lg": 0.2574,
+          "mean_pw": 0.0014,
+          "scr_snr": {
+            "CARD_REWARD": 2.33,
+            "SHOP": 3.73,
+            "REST": 38.91,
+            "DECK_UPGRADE": 3.37
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 3.22,
+          "pw_snr": 16.08,
+          "mean_lg": 0.08,
+          "mean_pw": 0.0123,
+          "scr_snr": {
+            "CARD_REWARD": 3.61,
+            "SHOP": 3.74,
+            "REST": 3.64,
+            "DECK_UPGRADE": 2.69
+          }
+        }
+      }
+    },
+    "L6_global": {
+      "h_norm": 44.791,
+      "alpha": 11.198,
+      "theo_snr_top5": [
+        13.24,
+        8.81,
+        5.82,
+        4.65,
+        4.09
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 16.95,
+          "pw_snr": 2.28,
+          "mean_lg": 1.8334,
+          "mean_pw": 0.0371,
+          "scr_snr": {
+            "CARD_REWARD": 21.87,
+            "SHOP": 15.52,
+            "REST": 10.07,
+            "DECK_UPGRADE": 21.38
+          }
+        },
+        "eig1": {
+          "lg_snr": 9.25,
+          "pw_snr": 1.36,
+          "mean_lg": 1.001,
+          "mean_pw": 0.022,
+          "scr_snr": {
+            "CARD_REWARD": 8.34,
+            "SHOP": 7.18,
+            "REST": 16.69,
+            "DECK_UPGRADE": 6.93
+          }
+        },
+        "eig2": {
+          "lg_snr": 6.84,
+          "pw_snr": 1.68,
+          "mean_lg": 0.7403,
+          "mean_pw": 0.0273,
+          "scr_snr": {
+            "CARD_REWARD": 7.48,
+            "SHOP": 7.24,
+            "REST": 5.17,
+            "DECK_UPGRADE": 7.04
+          }
+        },
+        "g_margin": {
+          "lg_snr": 17.13,
+          "pw_snr": 1.61,
+          "mean_lg": 1.8529,
+          "mean_pw": 0.0261,
+          "scr_snr": {
+            "CARD_REWARD": 23.44,
+            "SHOP": 15.64,
+            "REST": 8.62,
+            "DECK_UPGRADE": 21.82
+          }
+        },
+        "g_nna": {
+          "lg_snr": 17.26,
+          "pw_snr": 1.54,
+          "mean_lg": 1.8669,
+          "mean_pw": 0.025,
+          "scr_snr": {
+            "CARD_REWARD": 23.2,
+            "SHOP": 15.86,
+            "REST": 8.95,
+            "DECK_UPGRADE": 21.96
+          }
+        },
+        "g_skip": {
+          "lg_snr": 7.52,
+          "pw_snr": 1.1,
+          "mean_lg": 0.813,
+          "mean_pw": 0.0179,
+          "scr_snr": {
+            "CARD_REWARD": 6.84,
+            "SHOP": 8.86,
+            "REST": 6.8,
+            "DECK_UPGRADE": 6.28
+          }
+        },
+        "g_rest": {
+          "lg_snr": 11.3,
+          "pw_snr": 2.06,
+          "mean_lg": 1.2225,
+          "mean_pw": 0.0334,
+          "scr_snr": {
+            "CARD_REWARD": 10.16,
+            "SHOP": 8.8,
+            "REST": 18.52,
+            "DECK_UPGRADE": 10.31
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 3.06,
+          "pw_snr": 14.86,
+          "mean_lg": 0.3315,
+          "mean_pw": 0.2412,
+          "scr_snr": {
+            "CARD_REWARD": 4.22,
+            "SHOP": 2.59,
+            "REST": 2.5,
+            "DECK_UPGRADE": 3.32
+          }
+        }
+      }
+    },
+    "L6_all": {
+      "h_norm": 22.972,
+      "alpha": 5.743,
+      "theo_snr_top5": [
+        11.9,
+        6.55,
+        6.02,
+        4.73,
+        3.7
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 13.55,
+          "pw_snr": 1.87,
+          "mean_lg": 1.6184,
+          "mean_pw": 0.0182,
+          "scr_snr": {
+            "CARD_REWARD": 16.85,
+            "SHOP": 9.4,
+            "REST": 6.99,
+            "DECK_UPGRADE": 19.34
+          }
+        },
+        "eig1": {
+          "lg_snr": 7.57,
+          "pw_snr": 4.1,
+          "mean_lg": 0.9038,
+          "mean_pw": 0.04,
+          "scr_snr": {
+            "CARD_REWARD": 4.2,
+            "SHOP": 11.93,
+            "REST": 8.57,
+            "DECK_UPGRADE": 3.64
+          }
+        },
+        "eig2": {
+          "lg_snr": 6.19,
+          "pw_snr": 1.21,
+          "mean_lg": 0.7393,
+          "mean_pw": 0.0118,
+          "scr_snr": {
+            "CARD_REWARD": 4.87,
+            "SHOP": 4.14,
+            "REST": 20.32,
+            "DECK_UPGRADE": 4.68
+          }
+        },
+        "g_margin": {
+          "lg_snr": 13.93,
+          "pw_snr": 1.14,
+          "mean_lg": 1.664,
+          "mean_pw": 0.0111,
+          "scr_snr": {
+            "CARD_REWARD": 17.26,
+            "SHOP": 10.08,
+            "REST": 7.55,
+            "DECK_UPGRADE": 19.21
+          }
+        },
+        "g_nna": {
+          "lg_snr": 13.85,
+          "pw_snr": 1.44,
+          "mean_lg": 1.6542,
+          "mean_pw": 0.014,
+          "scr_snr": {
+            "CARD_REWARD": 17.06,
+            "SHOP": 10.28,
+            "REST": 7.18,
+            "DECK_UPGRADE": 18.93
+          }
+        },
+        "g_skip": {
+          "lg_snr": 8.4,
+          "pw_snr": 3.55,
+          "mean_lg": 1.0035,
+          "mean_pw": 0.0346,
+          "scr_snr": {
+            "CARD_REWARD": 4.98,
+            "SHOP": 12.18,
+            "REST": 4.59,
+            "DECK_UPGRADE": 7.21
+          }
+        },
+        "g_rest": {
+          "lg_snr": 7.13,
+          "pw_snr": 2.76,
+          "mean_lg": 0.8521,
+          "mean_pw": 0.0269,
+          "scr_snr": {
+            "CARD_REWARD": 6.59,
+            "SHOP": 3.96,
+            "REST": 21.37,
+            "DECK_UPGRADE": 6.58
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 3.66,
+          "pw_snr": 13.96,
+          "mean_lg": 0.4368,
+          "mean_pw": 0.1363,
+          "scr_snr": {
+            "CARD_REWARD": 3.61,
+            "SHOP": 3.42,
+            "REST": 4.27,
+            "DECK_UPGRADE": 3.78
+          }
+        }
+      }
+    },
+    "L6_decision": {
+      "h_norm": 31.961,
+      "alpha": 7.99,
+      "theo_snr_top5": [
+        13.51,
+        6.21,
+        5.77,
+        4.4,
+        3.96
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 19.61,
+          "pw_snr": 1.47,
+          "mean_lg": 0.213,
+          "mean_pw": 0.0008,
+          "scr_snr": {
+            "CARD_REWARD": 19.8,
+            "SHOP": 9.62,
+            "REST": 4.69,
+            "DECK_UPGRADE": 33.88
+          }
+        },
+        "eig1": {
+          "lg_snr": 8.62,
+          "pw_snr": 10.63,
+          "mean_lg": 0.0936,
+          "mean_pw": 0.0057,
+          "scr_snr": {
+            "CARD_REWARD": 8.88,
+            "SHOP": 5.72,
+            "REST": 20.91,
+            "DECK_UPGRADE": 6.66
+          }
+        },
+        "eig2": {
+          "lg_snr": 8.3,
+          "pw_snr": 3.63,
+          "mean_lg": 0.0902,
+          "mean_pw": 0.0019,
+          "scr_snr": {
+            "CARD_REWARD": 10.3,
+            "SHOP": 7.86,
+            "REST": 9.34,
+            "DECK_UPGRADE": 6.97
+          }
+        },
+        "g_margin": {
+          "lg_snr": 19.82,
+          "pw_snr": 1.68,
+          "mean_lg": 0.2152,
+          "mean_pw": 0.0009,
+          "scr_snr": {
+            "CARD_REWARD": 19.67,
+            "SHOP": 12.09,
+            "REST": 4.48,
+            "DECK_UPGRADE": 32.4
+          }
+        },
+        "g_nna": {
+          "lg_snr": 19.99,
+          "pw_snr": 1.33,
+          "mean_lg": 0.2171,
+          "mean_pw": 0.0007,
+          "scr_snr": {
+            "CARD_REWARD": 20.2,
+            "SHOP": 12.38,
+            "REST": 5.64,
+            "DECK_UPGRADE": 31.87
+          }
+        },
+        "g_skip": {
+          "lg_snr": 9.74,
+          "pw_snr": 4.1,
+          "mean_lg": 0.1058,
+          "mean_pw": 0.0022,
+          "scr_snr": {
+            "CARD_REWARD": 8.88,
+            "SHOP": 10.6,
+            "REST": 3.87,
+            "DECK_UPGRADE": 11.66
+          }
+        },
+        "g_rest": {
+          "lg_snr": 9.05,
+          "pw_snr": 5.81,
+          "mean_lg": 0.0983,
+          "mean_pw": 0.0031,
+          "scr_snr": {
+            "CARD_REWARD": 5.56,
+            "SHOP": 6.9,
+            "REST": 24.76,
+            "DECK_UPGRADE": 7.72
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 5.74,
+          "pw_snr": 22.02,
+          "mean_lg": 0.0623,
+          "mean_pw": 0.0117,
+          "scr_snr": {
+            "CARD_REWARD": 5.46,
+            "SHOP": 6.73,
+            "REST": 6.5,
+            "DECK_UPGRADE": 4.76
+          }
+        }
+      }
+    },
+    "L7_global": {
+      "h_norm": 47.673,
+      "alpha": 11.918,
+      "theo_snr_top5": [
+        13.37,
+        9.35,
+        6.0,
+        4.86,
+        4.0
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 17.51,
+          "pw_snr": 1.51,
+          "mean_lg": 1.8266,
+          "mean_pw": 0.0166,
+          "scr_snr": {
+            "CARD_REWARD": 18.82,
+            "SHOP": 17.32,
+            "REST": 12.75,
+            "DECK_UPGRADE": 19.69
+          }
+        },
+        "eig1": {
+          "lg_snr": 9.65,
+          "pw_snr": 3.66,
+          "mean_lg": 1.006,
+          "mean_pw": 0.0404,
+          "scr_snr": {
+            "CARD_REWARD": 7.2,
+            "SHOP": 7.66,
+            "REST": 23.23,
+            "DECK_UPGRADE": 6.15
+          }
+        },
+        "eig2": {
+          "lg_snr": 7.09,
+          "pw_snr": 0.58,
+          "mean_lg": 0.7397,
+          "mean_pw": 0.0064,
+          "scr_snr": {
+            "CARD_REWARD": 6.34,
+            "SHOP": 8.39,
+            "REST": 6.77,
+            "DECK_UPGRADE": 6.02
+          }
+        },
+        "g_margin": {
+          "lg_snr": 17.54,
+          "pw_snr": 1.48,
+          "mean_lg": 1.8298,
+          "mean_pw": 0.0163,
+          "scr_snr": {
+            "CARD_REWARD": 19.91,
+            "SHOP": 16.99,
+            "REST": 12.43,
+            "DECK_UPGRADE": 19.43
+          }
+        },
+        "g_nna": {
+          "lg_snr": 17.71,
+          "pw_snr": 1.64,
+          "mean_lg": 1.8473,
+          "mean_pw": 0.0181,
+          "scr_snr": {
+            "CARD_REWARD": 19.71,
+            "SHOP": 17.29,
+            "REST": 12.9,
+            "DECK_UPGRADE": 19.57
+          }
+        },
+        "g_skip": {
+          "lg_snr": 8.32,
+          "pw_snr": 2.91,
+          "mean_lg": 0.8673,
+          "mean_pw": 0.0321,
+          "scr_snr": {
+            "CARD_REWARD": 5.94,
+            "SHOP": 10.31,
+            "REST": 9.79,
+            "DECK_UPGRADE": 6.61
+          }
+        },
+        "g_rest": {
+          "lg_snr": 11.08,
+          "pw_snr": 2.69,
+          "mean_lg": 1.1554,
+          "mean_pw": 0.0297,
+          "scr_snr": {
+            "CARD_REWARD": 7.79,
+            "SHOP": 9.19,
+            "REST": 24.48,
+            "DECK_UPGRADE": 8.44
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 2.13,
+          "pw_snr": 22.48,
+          "mean_lg": 0.2226,
+          "mean_pw": 0.248,
+          "scr_snr": {
+            "CARD_REWARD": 2.32,
+            "SHOP": 2.03,
+            "REST": 2.31,
+            "DECK_UPGRADE": 1.99
+          }
+        }
+      }
+    },
+    "L7_all": {
+      "h_norm": 24.0,
+      "alpha": 6.0,
+      "theo_snr_top5": [
+        13.13,
+        8.12,
+        7.18,
+        3.98,
+        3.7
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 17.24,
+          "pw_snr": 2.83,
+          "mean_lg": 1.6899,
+          "mean_pw": 0.0154,
+          "scr_snr": {
+            "CARD_REWARD": 22.54,
+            "SHOP": 15.4,
+            "REST": 9.64,
+            "DECK_UPGRADE": 21.47
+          }
+        },
+        "eig1": {
+          "lg_snr": 10.56,
+          "pw_snr": 1.1,
+          "mean_lg": 1.0346,
+          "mean_pw": 0.006,
+          "scr_snr": {
+            "CARD_REWARD": 5.81,
+            "SHOP": 16.35,
+            "REST": 8.05,
+            "DECK_UPGRADE": 6.23
+          }
+        },
+        "eig2": {
+          "lg_snr": 8.3,
+          "pw_snr": 1.55,
+          "mean_lg": 0.8135,
+          "mean_pw": 0.0085,
+          "scr_snr": {
+            "CARD_REWARD": 6.0,
+            "SHOP": 7.22,
+            "REST": 17.0,
+            "DECK_UPGRADE": 5.8
+          }
+        },
+        "g_margin": {
+          "lg_snr": 17.47,
+          "pw_snr": 2.7,
+          "mean_lg": 1.7121,
+          "mean_pw": 0.0147,
+          "scr_snr": {
+            "CARD_REWARD": 22.84,
+            "SHOP": 15.53,
+            "REST": 9.92,
+            "DECK_UPGRADE": 21.76
+          }
+        },
+        "g_nna": {
+          "lg_snr": 17.41,
+          "pw_snr": 3.05,
+          "mean_lg": 1.7065,
+          "mean_pw": 0.0166,
+          "scr_snr": {
+            "CARD_REWARD": 22.35,
+            "SHOP": 15.99,
+            "REST": 9.66,
+            "DECK_UPGRADE": 21.31
+          }
+        },
+        "g_skip": {
+          "lg_snr": 11.36,
+          "pw_snr": 2.0,
+          "mean_lg": 1.1135,
+          "mean_pw": 0.0109,
+          "scr_snr": {
+            "CARD_REWARD": 8.32,
+            "SHOP": 17.67,
+            "REST": 3.91,
+            "DECK_UPGRADE": 8.25
+          }
+        },
+        "g_rest": {
+          "lg_snr": 11.2,
+          "pw_snr": 1.28,
+          "mean_lg": 1.0972,
+          "mean_pw": 0.007,
+          "scr_snr": {
+            "CARD_REWARD": 12.12,
+            "SHOP": 7.54,
+            "REST": 17.92,
+            "DECK_UPGRADE": 11.95
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 2.49,
+          "pw_snr": 24.32,
+          "mean_lg": 0.2438,
+          "mean_pw": 0.1325,
+          "scr_snr": {
+            "CARD_REWARD": 3.0,
+            "SHOP": 2.73,
+            "REST": 1.1,
+            "DECK_UPGRADE": 2.62
+          }
+        }
+      }
+    },
+    "L7_decision": {
+      "h_norm": 34.316,
+      "alpha": 8.579,
+      "theo_snr_top5": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 0.0,
+          "pw_snr": 0.0,
+          "mean_lg": 0.0,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 0.0,
+            "SHOP": 0.0,
+            "REST": 0.0,
+            "DECK_UPGRADE": 0.0
+          }
+        },
+        "eig1": {
+          "lg_snr": 0.0,
+          "pw_snr": 0.0,
+          "mean_lg": 0.0,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 0.0,
+            "SHOP": 0.0,
+            "REST": 0.0,
+            "DECK_UPGRADE": 0.0
+          }
+        },
+        "eig2": {
+          "lg_snr": 0.0,
+          "pw_snr": 0.0,
+          "mean_lg": 0.0,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 0.0,
+            "SHOP": 0.0,
+            "REST": 0.0,
+            "DECK_UPGRADE": 0.0
+          }
+        }
+      }
+    }
+  },
+  "NECROBINDER": {
+    "L5_global": {
+      "h_norm": 33.55,
+      "alpha": 8.387,
+      "theo_snr_top5": [
+        12.57,
+        8.16,
+        5.58,
+        5.37,
+        4.09
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 16.02,
+          "pw_snr": 7.35,
+          "mean_lg": 2.2685,
+          "mean_pw": 0.1001,
+          "scr_snr": {
+            "CARD_REWARD": 19.68,
+            "SHOP": 17.01,
+            "REST": 7.56,
+            "DECK_UPGRADE": 16.39
+          }
+        },
+        "eig1": {
+          "lg_snr": 8.86,
+          "pw_snr": 0.9,
+          "mean_lg": 1.2546,
+          "mean_pw": 0.0122,
+          "scr_snr": {
+            "CARD_REWARD": 7.05,
+            "SHOP": 9.84,
+            "REST": 16.15,
+            "DECK_UPGRADE": 5.13
+          }
+        },
+        "eig2": {
+          "lg_snr": 7.25,
+          "pw_snr": 1.59,
+          "mean_lg": 1.0271,
+          "mean_pw": 0.0216,
+          "scr_snr": {
+            "CARD_REWARD": 7.4,
+            "SHOP": 8.0,
+            "REST": 7.43,
+            "DECK_UPGRADE": 6.13
+          }
+        },
+        "g_margin": {
+          "lg_snr": 16.25,
+          "pw_snr": 5.72,
+          "mean_lg": 2.3009,
+          "mean_pw": 0.0779,
+          "scr_snr": {
+            "CARD_REWARD": 20.24,
+            "SHOP": 17.23,
+            "REST": 7.68,
+            "DECK_UPGRADE": 16.38
+          }
+        },
+        "g_nna": {
+          "lg_snr": 16.4,
+          "pw_snr": 6.08,
+          "mean_lg": 2.3217,
+          "mean_pw": 0.0828,
+          "scr_snr": {
+            "CARD_REWARD": 20.09,
+            "SHOP": 17.79,
+            "REST": 7.26,
+            "DECK_UPGRADE": 16.66
+          }
+        },
+        "g_skip": {
+          "lg_snr": 9.21,
+          "pw_snr": 1.75,
+          "mean_lg": 1.3043,
+          "mean_pw": 0.0239,
+          "scr_snr": {
+            "CARD_REWARD": 8.96,
+            "SHOP": 10.7,
+            "REST": 11.35,
+            "DECK_UPGRADE": 6.43
+          }
+        },
+        "g_rest": {
+          "lg_snr": 10.64,
+          "pw_snr": 2.84,
+          "mean_lg": 1.5069,
+          "mean_pw": 0.0387,
+          "scr_snr": {
+            "CARD_REWARD": 10.57,
+            "SHOP": 9.17,
+            "REST": 18.21,
+            "DECK_UPGRADE": 7.99
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 9.86,
+          "pw_snr": 14.88,
+          "mean_lg": 1.3968,
+          "mean_pw": 0.2027,
+          "scr_snr": {
+            "CARD_REWARD": 11.93,
+            "SHOP": 9.9,
+            "REST": 4.84,
+            "DECK_UPGRADE": 10.83
+          }
+        }
+      }
+    },
+    "L5_all": {
+      "h_norm": 15.019,
+      "alpha": 3.755,
+      "theo_snr_top5": [
+        8.38,
+        7.27,
+        6.25,
+        5.08,
+        4.23
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 10.23,
+          "pw_snr": 4.04,
+          "mean_lg": 1.282,
+          "mean_pw": 0.0179,
+          "scr_snr": {
+            "CARD_REWARD": 11.12,
+            "SHOP": 6.55,
+            "REST": 4.62,
+            "DECK_UPGRADE": 16.21
+          }
+        },
+        "eig1": {
+          "lg_snr": 7.54,
+          "pw_snr": 15.26,
+          "mean_lg": 0.9445,
+          "mean_pw": 0.0678,
+          "scr_snr": {
+            "CARD_REWARD": 8.44,
+            "SHOP": 6.72,
+            "REST": 6.59,
+            "DECK_UPGRADE": 8.12
+          }
+        },
+        "eig2": {
+          "lg_snr": 6.82,
+          "pw_snr": 4.92,
+          "mean_lg": 0.8541,
+          "mean_pw": 0.0219,
+          "scr_snr": {
+            "CARD_REWARD": 5.24,
+            "SHOP": 8.73,
+            "REST": 8.34,
+            "DECK_UPGRADE": 5.2
+          }
+        },
+        "g_margin": {
+          "lg_snr": 10.41,
+          "pw_snr": 3.17,
+          "mean_lg": 1.3041,
+          "mean_pw": 0.0141,
+          "scr_snr": {
+            "CARD_REWARD": 11.6,
+            "SHOP": 7.26,
+            "REST": 7.11,
+            "DECK_UPGRADE": 14.62
+          }
+        },
+        "g_nna": {
+          "lg_snr": 10.53,
+          "pw_snr": 3.52,
+          "mean_lg": 1.3194,
+          "mean_pw": 0.0157,
+          "scr_snr": {
+            "CARD_REWARD": 11.39,
+            "SHOP": 7.66,
+            "REST": 6.47,
+            "DECK_UPGRADE": 14.94
+          }
+        },
+        "g_skip": {
+          "lg_snr": 6.19,
+          "pw_snr": 4.77,
+          "mean_lg": 0.7752,
+          "mean_pw": 0.0212,
+          "scr_snr": {
+            "CARD_REWARD": 4.74,
+            "SHOP": 9.01,
+            "REST": 2.49,
+            "DECK_UPGRADE": 4.96
+          }
+        },
+        "g_rest": {
+          "lg_snr": 4.75,
+          "pw_snr": 3.59,
+          "mean_lg": 0.5949,
+          "mean_pw": 0.016,
+          "scr_snr": {
+            "CARD_REWARD": 4.66,
+            "SHOP": 3.11,
+            "REST": 16.11,
+            "DECK_UPGRADE": 3.27
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 6.14,
+          "pw_snr": 24.0,
+          "mean_lg": 0.7696,
+          "mean_pw": 0.1066,
+          "scr_snr": {
+            "CARD_REWARD": 7.68,
+            "SHOP": 5.02,
+            "REST": 4.38,
+            "DECK_UPGRADE": 6.81
+          }
+        }
+      }
+    },
+    "L5_decision": {
+      "h_norm": 31.091,
+      "alpha": 7.773,
+      "theo_snr_top5": [
+        10.93,
+        8.94,
+        6.26,
+        5.01,
+        3.56
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 6.15,
+          "pw_snr": 2.92,
+          "mean_lg": 0.1481,
+          "mean_pw": 0.0024,
+          "scr_snr": {
+            "CARD_REWARD": 2.9,
+            "SHOP": 2.18,
+            "REST": 16.25,
+            "DECK_UPGRADE": 4.44
+          }
+        },
+        "eig1": {
+          "lg_snr": 13.93,
+          "pw_snr": 6.29,
+          "mean_lg": 0.3353,
+          "mean_pw": 0.0051,
+          "scr_snr": {
+            "CARD_REWARD": 15.11,
+            "SHOP": 20.02,
+            "REST": 10.55,
+            "DECK_UPGRADE": 10.89
+          }
+        },
+        "eig2": {
+          "lg_snr": 6.29,
+          "pw_snr": 6.01,
+          "mean_lg": 0.1513,
+          "mean_pw": 0.0048,
+          "scr_snr": {
+            "CARD_REWARD": 7.33,
+            "SHOP": 6.45,
+            "REST": 5.64,
+            "DECK_UPGRADE": 6.0
+          }
+        },
+        "g_margin": {
+          "lg_snr": 11.05,
+          "pw_snr": 3.7,
+          "mean_lg": 0.2659,
+          "mean_pw": 0.003,
+          "scr_snr": {
+            "CARD_REWARD": 12.9,
+            "SHOP": 12.26,
+            "REST": 9.87,
+            "DECK_UPGRADE": 9.86
+          }
+        },
+        "g_nna": {
+          "lg_snr": 10.02,
+          "pw_snr": 2.78,
+          "mean_lg": 0.2412,
+          "mean_pw": 0.0022,
+          "scr_snr": {
+            "CARD_REWARD": 11.28,
+            "SHOP": 10.25,
+            "REST": 10.75,
+            "DECK_UPGRADE": 8.67
+          }
+        },
+        "g_skip": {
+          "lg_snr": 4.72,
+          "pw_snr": 4.92,
+          "mean_lg": 0.1137,
+          "mean_pw": 0.004,
+          "scr_snr": {
+            "CARD_REWARD": 5.66,
+            "SHOP": 6.12,
+            "REST": 4.07,
+            "DECK_UPGRADE": 3.57
+          }
+        },
+        "g_rest": {
+          "lg_snr": 6.68,
+          "pw_snr": 3.6,
+          "mean_lg": 0.1607,
+          "mean_pw": 0.0029,
+          "scr_snr": {
+            "CARD_REWARD": 3.58,
+            "SHOP": 4.94,
+            "REST": 13.14,
+            "DECK_UPGRADE": 5.55
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 4.24,
+          "pw_snr": 14.26,
+          "mean_lg": 0.1021,
+          "mean_pw": 0.0115,
+          "scr_snr": {
+            "CARD_REWARD": 5.62,
+            "SHOP": 4.57,
+            "REST": 3.03,
+            "DECK_UPGRADE": 4.0
+          }
+        }
+      }
+    },
+    "L6_global": {
+      "h_norm": 33.392,
+      "alpha": 8.348,
+      "theo_snr_top5": [
+        12.28,
+        8.65,
+        5.97,
+        4.86,
+        4.4
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 17.01,
+          "pw_snr": 8.95,
+          "mean_lg": 2.1862,
+          "mean_pw": 0.0728,
+          "scr_snr": {
+            "CARD_REWARD": 20.7,
+            "SHOP": 16.36,
+            "REST": 9.73,
+            "DECK_UPGRADE": 18.15
+          }
+        },
+        "eig1": {
+          "lg_snr": 8.85,
+          "pw_snr": 2.58,
+          "mean_lg": 1.1368,
+          "mean_pw": 0.0209,
+          "scr_snr": {
+            "CARD_REWARD": 7.11,
+            "SHOP": 8.56,
+            "REST": 18.26,
+            "DECK_UPGRADE": 5.9
+          }
+        },
+        "eig2": {
+          "lg_snr": 6.93,
+          "pw_snr": 3.4,
+          "mean_lg": 0.89,
+          "mean_pw": 0.0276,
+          "scr_snr": {
+            "CARD_REWARD": 7.23,
+            "SHOP": 6.87,
+            "REST": 7.66,
+            "DECK_UPGRADE": 6.29
+          }
+        },
+        "g_margin": {
+          "lg_snr": 16.7,
+          "pw_snr": 7.19,
+          "mean_lg": 2.1456,
+          "mean_pw": 0.0584,
+          "scr_snr": {
+            "CARD_REWARD": 20.54,
+            "SHOP": 15.88,
+            "REST": 9.52,
+            "DECK_UPGRADE": 17.85
+          }
+        },
+        "g_nna": {
+          "lg_snr": 16.92,
+          "pw_snr": 7.45,
+          "mean_lg": 2.1751,
+          "mean_pw": 0.0606,
+          "scr_snr": {
+            "CARD_REWARD": 20.51,
+            "SHOP": 16.57,
+            "REST": 8.97,
+            "DECK_UPGRADE": 18.11
+          }
+        },
+        "g_skip": {
+          "lg_snr": 8.84,
+          "pw_snr": 1.56,
+          "mean_lg": 1.136,
+          "mean_pw": 0.0127,
+          "scr_snr": {
+            "CARD_REWARD": 7.91,
+            "SHOP": 9.44,
+            "REST": 13.43,
+            "DECK_UPGRADE": 6.43
+          }
+        },
+        "g_rest": {
+          "lg_snr": 10.55,
+          "pw_snr": 4.29,
+          "mean_lg": 1.3561,
+          "mean_pw": 0.0349,
+          "scr_snr": {
+            "CARD_REWARD": 10.41,
+            "SHOP": 7.92,
+            "REST": 21.21,
+            "DECK_UPGRADE": 8.68
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 7.9,
+          "pw_snr": 24.4,
+          "mean_lg": 1.0151,
+          "mean_pw": 0.1983,
+          "scr_snr": {
+            "CARD_REWARD": 9.4,
+            "SHOP": 7.26,
+            "REST": 4.97,
+            "DECK_UPGRADE": 8.88
+          }
+        }
+      }
+    },
+    "L6_all": {
+      "h_norm": 15.116,
+      "alpha": 3.779,
+      "theo_snr_top5": [
+        9.47,
+        7.64,
+        6.71,
+        4.62,
+        4.43
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 10.48,
+          "pw_snr": 1.51,
+          "mean_lg": 1.2462,
+          "mean_pw": 0.0091,
+          "scr_snr": {
+            "CARD_REWARD": 11.95,
+            "SHOP": 8.04,
+            "REST": 5.79,
+            "DECK_UPGRADE": 14.66
+          }
+        },
+        "eig1": {
+          "lg_snr": 7.37,
+          "pw_snr": 7.41,
+          "mean_lg": 0.877,
+          "mean_pw": 0.0451,
+          "scr_snr": {
+            "CARD_REWARD": 6.84,
+            "SHOP": 9.5,
+            "REST": 3.08,
+            "DECK_UPGRADE": 6.85
+          }
+        },
+        "eig2": {
+          "lg_snr": 6.89,
+          "pw_snr": 8.42,
+          "mean_lg": 0.8196,
+          "mean_pw": 0.0512,
+          "scr_snr": {
+            "CARD_REWARD": 6.82,
+            "SHOP": 7.73,
+            "REST": 9.47,
+            "DECK_UPGRADE": 4.62
+          }
+        },
+        "g_margin": {
+          "lg_snr": 10.49,
+          "pw_snr": 1.61,
+          "mean_lg": 1.2476,
+          "mean_pw": 0.0098,
+          "scr_snr": {
+            "CARD_REWARD": 12.33,
+            "SHOP": 7.96,
+            "REST": 6.24,
+            "DECK_UPGRADE": 14.29
+          }
+        },
+        "g_nna": {
+          "lg_snr": 10.52,
+          "pw_snr": 1.93,
+          "mean_lg": 1.2513,
+          "mean_pw": 0.0117,
+          "scr_snr": {
+            "CARD_REWARD": 12.02,
+            "SHOP": 8.32,
+            "REST": 5.52,
+            "DECK_UPGRADE": 14.5
+          }
+        },
+        "g_skip": {
+          "lg_snr": 6.88,
+          "pw_snr": 2.03,
+          "mean_lg": 0.8185,
+          "mean_pw": 0.0123,
+          "scr_snr": {
+            "CARD_REWARD": 5.26,
+            "SHOP": 10.52,
+            "REST": 3.54,
+            "DECK_UPGRADE": 4.78
+          }
+        },
+        "g_rest": {
+          "lg_snr": 5.36,
+          "pw_snr": 3.36,
+          "mean_lg": 0.6375,
+          "mean_pw": 0.0204,
+          "scr_snr": {
+            "CARD_REWARD": 5.4,
+            "SHOP": 4.03,
+            "REST": 13.35,
+            "DECK_UPGRADE": 3.53
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 5.4,
+          "pw_snr": 17.17,
+          "mean_lg": 0.6427,
+          "mean_pw": 0.1043,
+          "scr_snr": {
+            "CARD_REWARD": 6.86,
+            "SHOP": 4.85,
+            "REST": 3.69,
+            "DECK_UPGRADE": 5.68
+          }
+        }
+      }
+    },
+    "L6_decision": {
+      "h_norm": 31.859,
+      "alpha": 7.965,
+      "theo_snr_top5": [
+        12.31,
+        7.9,
+        5.13,
+        4.48,
+        3.95
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 14.67,
+          "pw_snr": 6.04,
+          "mean_lg": 0.1736,
+          "mean_pw": 0.0032,
+          "scr_snr": {
+            "CARD_REWARD": 14.57,
+            "SHOP": 5.86,
+            "REST": 10.34,
+            "DECK_UPGRADE": 23.51
+          }
+        },
+        "eig1": {
+          "lg_snr": 7.8,
+          "pw_snr": 4.58,
+          "mean_lg": 0.0923,
+          "mean_pw": 0.0024,
+          "scr_snr": {
+            "CARD_REWARD": 5.62,
+            "SHOP": 5.28,
+            "REST": 14.28,
+            "DECK_UPGRADE": 7.86
+          }
+        },
+        "eig2": {
+          "lg_snr": 4.81,
+          "pw_snr": 9.44,
+          "mean_lg": 0.057,
+          "mean_pw": 0.005,
+          "scr_snr": {
+            "CARD_REWARD": 4.25,
+            "SHOP": 4.72,
+            "REST": 8.48,
+            "DECK_UPGRADE": 3.36
+          }
+        },
+        "g_margin": {
+          "lg_snr": 14.75,
+          "pw_snr": 3.4,
+          "mean_lg": 0.1746,
+          "mean_pw": 0.0018,
+          "scr_snr": {
+            "CARD_REWARD": 16.66,
+            "SHOP": 7.58,
+            "REST": 5.91,
+            "DECK_UPGRADE": 23.28
+          }
+        },
+        "g_nna": {
+          "lg_snr": 14.37,
+          "pw_snr": 2.98,
+          "mean_lg": 0.1701,
+          "mean_pw": 0.0016,
+          "scr_snr": {
+            "CARD_REWARD": 15.82,
+            "SHOP": 8.35,
+            "REST": 5.06,
+            "DECK_UPGRADE": 22.65
+          }
+        },
+        "g_skip": {
+          "lg_snr": 6.55,
+          "pw_snr": 7.32,
+          "mean_lg": 0.0775,
+          "mean_pw": 0.0038,
+          "scr_snr": {
+            "CARD_REWARD": 6.51,
+            "SHOP": 8.36,
+            "REST": 7.68,
+            "DECK_UPGRADE": 4.65
+          }
+        },
+        "g_rest": {
+          "lg_snr": 9.12,
+          "pw_snr": 5.76,
+          "mean_lg": 0.108,
+          "mean_pw": 0.003,
+          "scr_snr": {
+            "CARD_REWARD": 5.81,
+            "SHOP": 5.15,
+            "REST": 19.14,
+            "DECK_UPGRADE": 9.22
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 7.47,
+          "pw_snr": 19.27,
+          "mean_lg": 0.0884,
+          "mean_pw": 0.0101,
+          "scr_snr": {
+            "CARD_REWARD": 7.21,
+            "SHOP": 6.48,
+            "REST": 6.6,
+            "DECK_UPGRADE": 8.85
+          }
+        }
+      }
+    },
+    "L7_global": {
+      "h_norm": 36.102,
+      "alpha": 9.025,
+      "theo_snr_top5": [
+        11.15,
+        10.03,
+        6.73,
+        5.3,
+        4.22
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 16.87,
+          "pw_snr": 1.64,
+          "mean_lg": 1.7789,
+          "mean_pw": 0.0209,
+          "scr_snr": {
+            "CARD_REWARD": 21.35,
+            "SHOP": 19.45,
+            "REST": 6.47,
+            "DECK_UPGRADE": 17.77
+          }
+        },
+        "eig1": {
+          "lg_snr": 10.81,
+          "pw_snr": 2.67,
+          "mean_lg": 1.1399,
+          "mean_pw": 0.0342,
+          "scr_snr": {
+            "CARD_REWARD": 9.25,
+            "SHOP": 10.75,
+            "REST": 16.23,
+            "DECK_UPGRADE": 7.95
+          }
+        },
+        "eig2": {
+          "lg_snr": 8.26,
+          "pw_snr": 1.29,
+          "mean_lg": 0.8712,
+          "mean_pw": 0.0164,
+          "scr_snr": {
+            "CARD_REWARD": 9.09,
+            "SHOP": 9.76,
+            "REST": 5.56,
+            "DECK_UPGRADE": 7.77
+          }
+        },
+        "g_margin": {
+          "lg_snr": 16.64,
+          "pw_snr": 1.59,
+          "mean_lg": 1.7554,
+          "mean_pw": 0.0203,
+          "scr_snr": {
+            "CARD_REWARD": 21.3,
+            "SHOP": 18.65,
+            "REST": 6.82,
+            "DECK_UPGRADE": 17.63
+          }
+        },
+        "g_nna": {
+          "lg_snr": 16.94,
+          "pw_snr": 1.68,
+          "mean_lg": 1.7864,
+          "mean_pw": 0.0215,
+          "scr_snr": {
+            "CARD_REWARD": 21.29,
+            "SHOP": 19.6,
+            "REST": 6.36,
+            "DECK_UPGRADE": 18.02
+          }
+        },
+        "g_skip": {
+          "lg_snr": 10.46,
+          "pw_snr": 2.17,
+          "mean_lg": 1.1037,
+          "mean_pw": 0.0277,
+          "scr_snr": {
+            "CARD_REWARD": 9.29,
+            "SHOP": 12.74,
+            "REST": 11.92,
+            "DECK_UPGRADE": 7.54
+          }
+        },
+        "g_rest": {
+          "lg_snr": 10.29,
+          "pw_snr": 1.83,
+          "mean_lg": 1.0857,
+          "mean_pw": 0.0234,
+          "scr_snr": {
+            "CARD_REWARD": 9.27,
+            "SHOP": 8.42,
+            "REST": 17.36,
+            "DECK_UPGRADE": 7.86
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 2.74,
+          "pw_snr": 15.32,
+          "mean_lg": 0.2889,
+          "mean_pw": 0.1957,
+          "scr_snr": {
+            "CARD_REWARD": 2.82,
+            "SHOP": 2.69,
+            "REST": 2.51,
+            "DECK_UPGRADE": 2.92
+          }
+        }
+      }
+    },
+    "L7_all": {
+      "h_norm": 16.252,
+      "alpha": 4.063,
+      "theo_snr_top5": [
+        10.45,
+        8.23,
+        6.52,
+        5.32,
+        4.76
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 16.01,
+          "pw_snr": 2.52,
+          "mean_lg": 1.0883,
+          "mean_pw": 0.0143,
+          "scr_snr": {
+            "CARD_REWARD": 20.39,
+            "SHOP": 14.15,
+            "REST": 11.96,
+            "DECK_UPGRADE": 17.01
+          }
+        },
+        "eig1": {
+          "lg_snr": 11.83,
+          "pw_snr": 2.66,
+          "mean_lg": 0.8041,
+          "mean_pw": 0.015,
+          "scr_snr": {
+            "CARD_REWARD": 9.93,
+            "SHOP": 15.15,
+            "REST": 13.89,
+            "DECK_UPGRADE": 7.5
+          }
+        },
+        "eig2": {
+          "lg_snr": 7.85,
+          "pw_snr": 0.82,
+          "mean_lg": 0.5338,
+          "mean_pw": 0.0046,
+          "scr_snr": {
+            "CARD_REWARD": 6.33,
+            "SHOP": 7.14,
+            "REST": 15.66,
+            "DECK_UPGRADE": 6.29
+          }
+        },
+        "g_margin": {
+          "lg_snr": 16.13,
+          "pw_snr": 1.76,
+          "mean_lg": 1.0967,
+          "mean_pw": 0.01,
+          "scr_snr": {
+            "CARD_REWARD": 20.98,
+            "SHOP": 13.69,
+            "REST": 11.95,
+            "DECK_UPGRADE": 17.67
+          }
+        },
+        "g_nna": {
+          "lg_snr": 15.98,
+          "pw_snr": 1.98,
+          "mean_lg": 1.0868,
+          "mean_pw": 0.0112,
+          "scr_snr": {
+            "CARD_REWARD": 20.35,
+            "SHOP": 14.56,
+            "REST": 10.1,
+            "DECK_UPGRADE": 17.28
+          }
+        },
+        "g_skip": {
+          "lg_snr": 10.98,
+          "pw_snr": 2.84,
+          "mean_lg": 0.7467,
+          "mean_pw": 0.0161,
+          "scr_snr": {
+            "CARD_REWARD": 9.25,
+            "SHOP": 16.58,
+            "REST": 6.31,
+            "DECK_UPGRADE": 6.52
+          }
+        },
+        "g_rest": {
+          "lg_snr": 8.39,
+          "pw_snr": 1.19,
+          "mean_lg": 0.5706,
+          "mean_pw": 0.0067,
+          "scr_snr": {
+            "CARD_REWARD": 7.96,
+            "SHOP": 5.57,
+            "REST": 22.78,
+            "DECK_UPGRADE": 5.72
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 2.77,
+          "pw_snr": 15.84,
+          "mean_lg": 0.1885,
+          "mean_pw": 0.0895,
+          "scr_snr": {
+            "CARD_REWARD": 3.61,
+            "SHOP": 2.61,
+            "REST": 2.45,
+            "DECK_UPGRADE": 2.45
+          }
+        }
+      }
+    },
+    "L7_decision": {
+      "h_norm": 32.797,
+      "alpha": 8.199,
+      "theo_snr_top5": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 0.0,
+          "pw_snr": 0.0,
+          "mean_lg": 0.0,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 0.0,
+            "SHOP": 0.0,
+            "REST": 0.0,
+            "DECK_UPGRADE": 0.0
+          }
+        },
+        "eig1": {
+          "lg_snr": 0.0,
+          "pw_snr": 0.0,
+          "mean_lg": 0.0,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 0.0,
+            "SHOP": 0.0,
+            "REST": 0.0,
+            "DECK_UPGRADE": 0.0
+          }
+        },
+        "eig2": {
+          "lg_snr": 0.0,
+          "pw_snr": 0.0,
+          "mean_lg": 0.0,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 0.0,
+            "SHOP": 0.0,
+            "REST": 0.0,
+            "DECK_UPGRADE": 0.0
+          }
+        }
+      }
+    }
+  },
+  "FOOL": {
+    "L5_global": {
+      "h_norm": 47.052,
+      "alpha": 11.763,
+      "theo_snr_top5": [
+        12.98,
+        6.99,
+        6.36,
+        4.79,
+        4.5
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 20.24,
+          "pw_snr": 7.15,
+          "mean_lg": 2.2667,
+          "mean_pw": 0.0863,
+          "scr_snr": {
+            "CARD_REWARD": 22.58,
+            "SHOP": 21.4,
+            "REST": 11.29,
+            "DECK_UPGRADE": 23.13
+          }
+        },
+        "eig1": {
+          "lg_snr": 7.35,
+          "pw_snr": 7.68,
+          "mean_lg": 0.8237,
+          "mean_pw": 0.0927,
+          "scr_snr": {
+            "CARD_REWARD": 6.36,
+            "SHOP": 7.72,
+            "REST": 7.75,
+            "DECK_UPGRADE": 7.48
+          }
+        },
+        "eig2": {
+          "lg_snr": 5.84,
+          "pw_snr": 6.65,
+          "mean_lg": 0.6543,
+          "mean_pw": 0.0802,
+          "scr_snr": {
+            "CARD_REWARD": 5.38,
+            "SHOP": 6.12,
+            "REST": 7.35,
+            "DECK_UPGRADE": 4.78
+          }
+        },
+        "g_margin": {
+          "lg_snr": 20.02,
+          "pw_snr": 5.4,
+          "mean_lg": 2.2421,
+          "mean_pw": 0.0652,
+          "scr_snr": {
+            "CARD_REWARD": 22.44,
+            "SHOP": 21.33,
+            "REST": 11.07,
+            "DECK_UPGRADE": 22.64
+          }
+        },
+        "g_nna": {
+          "lg_snr": 20.21,
+          "pw_snr": 5.67,
+          "mean_lg": 2.2641,
+          "mean_pw": 0.0684,
+          "scr_snr": {
+            "CARD_REWARD": 22.7,
+            "SHOP": 21.59,
+            "REST": 11.06,
+            "DECK_UPGRADE": 22.84
+          }
+        },
+        "g_skip": {
+          "lg_snr": 17.23,
+          "pw_snr": 4.42,
+          "mean_lg": 1.9294,
+          "mean_pw": 0.0533,
+          "scr_snr": {
+            "CARD_REWARD": 17.98,
+            "SHOP": 18.8,
+            "REST": 11.3,
+            "DECK_UPGRADE": 18.8
+          }
+        },
+        "g_rest": {
+          "lg_snr": 13.29,
+          "pw_snr": 2.04,
+          "mean_lg": 1.489,
+          "mean_pw": 0.0246,
+          "scr_snr": {
+            "CARD_REWARD": 12.56,
+            "SHOP": 13.0,
+            "REST": 13.6,
+            "DECK_UPGRADE": 14.16
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 12.64,
+          "pw_snr": 13.03,
+          "mean_lg": 1.4154,
+          "mean_pw": 0.1573,
+          "scr_snr": {
+            "CARD_REWARD": 14.03,
+            "SHOP": 13.69,
+            "REST": 6.24,
+            "DECK_UPGRADE": 14.67
+          }
+        }
+      }
+    },
+    "L5_all": {
+      "h_norm": 28.79,
+      "alpha": 7.198,
+      "theo_snr_top5": [
+        8.66,
+        6.71,
+        5.52,
+        5.06,
+        4.96
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 7.32,
+          "pw_snr": 5.12,
+          "mean_lg": 1.4928,
+          "mean_pw": 0.0336,
+          "scr_snr": {
+            "CARD_REWARD": 8.2,
+            "SHOP": 7.15,
+            "REST": 4.45,
+            "DECK_UPGRADE": 8.15
+          }
+        },
+        "eig1": {
+          "lg_snr": 7.0,
+          "pw_snr": 4.07,
+          "mean_lg": 1.4287,
+          "mean_pw": 0.0267,
+          "scr_snr": {
+            "CARD_REWARD": 9.05,
+            "SHOP": 7.12,
+            "REST": 8.54,
+            "DECK_UPGRADE": 5.09
+          }
+        },
+        "eig2": {
+          "lg_snr": 4.64,
+          "pw_snr": 2.67,
+          "mean_lg": 0.9465,
+          "mean_pw": 0.0175,
+          "scr_snr": {
+            "CARD_REWARD": 4.41,
+            "SHOP": 3.86,
+            "REST": 3.35,
+            "DECK_UPGRADE": 6.1
+          }
+        },
+        "g_margin": {
+          "lg_snr": 9.53,
+          "pw_snr": 3.01,
+          "mean_lg": 1.9446,
+          "mean_pw": 0.0198,
+          "scr_snr": {
+            "CARD_REWARD": 12.62,
+            "SHOP": 8.98,
+            "REST": 7.47,
+            "DECK_UPGRADE": 9.18
+          }
+        },
+        "g_nna": {
+          "lg_snr": 9.43,
+          "pw_snr": 2.46,
+          "mean_lg": 1.9243,
+          "mean_pw": 0.0162,
+          "scr_snr": {
+            "CARD_REWARD": 11.75,
+            "SHOP": 9.5,
+            "REST": 7.12,
+            "DECK_UPGRADE": 8.99
+          }
+        },
+        "g_skip": {
+          "lg_snr": 6.34,
+          "pw_snr": 2.03,
+          "mean_lg": 1.2933,
+          "mean_pw": 0.0133,
+          "scr_snr": {
+            "CARD_REWARD": 4.84,
+            "SHOP": 11.25,
+            "REST": 4.78,
+            "DECK_UPGRADE": 2.76
+          }
+        },
+        "g_rest": {
+          "lg_snr": 6.15,
+          "pw_snr": 1.51,
+          "mean_lg": 1.2538,
+          "mean_pw": 0.0099,
+          "scr_snr": {
+            "CARD_REWARD": 6.84,
+            "SHOP": 4.86,
+            "REST": 11.49,
+            "DECK_UPGRADE": 4.92
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 4.36,
+          "pw_snr": 17.75,
+          "mean_lg": 0.889,
+          "mean_pw": 0.1165,
+          "scr_snr": {
+            "CARD_REWARD": 5.66,
+            "SHOP": 5.33,
+            "REST": 2.38,
+            "DECK_UPGRADE": 3.41
+          }
+        }
+      }
+    },
+    "L5_decision": {
+      "h_norm": 40.134,
+      "alpha": 10.033,
+      "theo_snr_top5": [
+        11.07,
+        7.14,
+        6.38,
+        4.51,
+        4.31
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 16.57,
+          "pw_snr": 5.15,
+          "mean_lg": 0.7864,
+          "mean_pw": 0.008,
+          "scr_snr": {
+            "CARD_REWARD": 5.54,
+            "SHOP": 5.99,
+            "REST": 11.56,
+            "DECK_UPGRADE": 25.05
+          }
+        },
+        "eig1": {
+          "lg_snr": 9.05,
+          "pw_snr": 2.42,
+          "mean_lg": 0.4296,
+          "mean_pw": 0.0038,
+          "scr_snr": {
+            "CARD_REWARD": 5.13,
+            "SHOP": 5.77,
+            "REST": 14.51,
+            "DECK_UPGRADE": 9.44
+          }
+        },
+        "eig2": {
+          "lg_snr": 7.13,
+          "pw_snr": 3.97,
+          "mean_lg": 0.3385,
+          "mean_pw": 0.0062,
+          "scr_snr": {
+            "CARD_REWARD": 3.59,
+            "SHOP": 6.04,
+            "REST": 6.47,
+            "DECK_UPGRADE": 8.64
+          }
+        },
+        "g_margin": {
+          "lg_snr": 9.33,
+          "pw_snr": 2.07,
+          "mean_lg": 0.4429,
+          "mean_pw": 0.0032,
+          "scr_snr": {
+            "CARD_REWARD": 8.01,
+            "SHOP": 7.62,
+            "REST": 12.98,
+            "DECK_UPGRADE": 9.08
+          }
+        },
+        "g_nna": {
+          "lg_snr": 9.49,
+          "pw_snr": 2.25,
+          "mean_lg": 0.4502,
+          "mean_pw": 0.0035,
+          "scr_snr": {
+            "CARD_REWARD": 8.48,
+            "SHOP": 7.99,
+            "REST": 13.55,
+            "DECK_UPGRADE": 8.93
+          }
+        },
+        "g_skip": {
+          "lg_snr": 5.75,
+          "pw_snr": 2.51,
+          "mean_lg": 0.2728,
+          "mean_pw": 0.0039,
+          "scr_snr": {
+            "CARD_REWARD": 5.6,
+            "SHOP": 10.32,
+            "REST": 6.36,
+            "DECK_UPGRADE": 3.81
+          }
+        },
+        "g_rest": {
+          "lg_snr": 8.18,
+          "pw_snr": 2.09,
+          "mean_lg": 0.3882,
+          "mean_pw": 0.0032,
+          "scr_snr": {
+            "CARD_REWARD": 5.5,
+            "SHOP": 5.21,
+            "REST": 19.28,
+            "DECK_UPGRADE": 6.23
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 7.03,
+          "pw_snr": 18.28,
+          "mean_lg": 0.3335,
+          "mean_pw": 0.0284,
+          "scr_snr": {
+            "CARD_REWARD": 8.85,
+            "SHOP": 8.39,
+            "REST": 4.44,
+            "DECK_UPGRADE": 6.93
+          }
+        }
+      }
+    },
+    "L6_global": {
+      "h_norm": 52.066,
+      "alpha": 13.016,
+      "theo_snr_top5": [
+        15.03,
+        7.37,
+        4.89,
+        4.26,
+        3.08
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 23.16,
+          "pw_snr": 9.79,
+          "mean_lg": 2.2721,
+          "mean_pw": 0.0624,
+          "scr_snr": {
+            "CARD_REWARD": 30.09,
+            "SHOP": 23.6,
+            "REST": 11.68,
+            "DECK_UPGRADE": 26.39
+          }
+        },
+        "eig1": {
+          "lg_snr": 8.2,
+          "pw_snr": 4.37,
+          "mean_lg": 0.8045,
+          "mean_pw": 0.0278,
+          "scr_snr": {
+            "CARD_REWARD": 6.95,
+            "SHOP": 8.49,
+            "REST": 10.99,
+            "DECK_UPGRADE": 6.5
+          }
+        },
+        "eig2": {
+          "lg_snr": 6.0,
+          "pw_snr": 11.43,
+          "mean_lg": 0.5883,
+          "mean_pw": 0.0729,
+          "scr_snr": {
+            "CARD_REWARD": 8.59,
+            "SHOP": 6.01,
+            "REST": 2.92,
+            "DECK_UPGRADE": 6.4
+          }
+        },
+        "g_margin": {
+          "lg_snr": 23.11,
+          "pw_snr": 9.22,
+          "mean_lg": 2.2665,
+          "mean_pw": 0.0587,
+          "scr_snr": {
+            "CARD_REWARD": 30.01,
+            "SHOP": 23.72,
+            "REST": 11.39,
+            "DECK_UPGRADE": 26.28
+          }
+        },
+        "g_nna": {
+          "lg_snr": 23.39,
+          "pw_snr": 9.33,
+          "mean_lg": 2.294,
+          "mean_pw": 0.0594,
+          "scr_snr": {
+            "CARD_REWARD": 30.42,
+            "SHOP": 24.11,
+            "REST": 11.38,
+            "DECK_UPGRADE": 26.54
+          }
+        },
+        "g_skip": {
+          "lg_snr": 19.63,
+          "pw_snr": 6.97,
+          "mean_lg": 1.9259,
+          "mean_pw": 0.0444,
+          "scr_snr": {
+            "CARD_REWARD": 23.48,
+            "SHOP": 20.54,
+            "REST": 12.02,
+            "DECK_UPGRADE": 21.48
+          }
+        },
+        "g_rest": {
+          "lg_snr": 16.03,
+          "pw_snr": 3.61,
+          "mean_lg": 1.5721,
+          "mean_pw": 0.023,
+          "scr_snr": {
+            "CARD_REWARD": 18.09,
+            "SHOP": 14.8,
+            "REST": 14.61,
+            "DECK_UPGRADE": 17.31
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 13.58,
+          "pw_snr": 22.33,
+          "mean_lg": 1.3318,
+          "mean_pw": 0.1423,
+          "scr_snr": {
+            "CARD_REWARD": 17.63,
+            "SHOP": 14.31,
+            "REST": 6.38,
+            "DECK_UPGRADE": 15.16
+          }
+        }
+      }
+    },
+    "L6_all": {
+      "h_norm": 31.273,
+      "alpha": 7.818,
+      "theo_snr_top5": [
+        9.95,
+        7.2,
+        5.99,
+        5.39,
+        4.45
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 13.57,
+          "pw_snr": 2.98,
+          "mean_lg": 1.8793,
+          "mean_pw": 0.0115,
+          "scr_snr": {
+            "CARD_REWARD": 18.29,
+            "SHOP": 11.59,
+            "REST": 10.16,
+            "DECK_UPGRADE": 15.28
+          }
+        },
+        "eig1": {
+          "lg_snr": 8.52,
+          "pw_snr": 15.23,
+          "mean_lg": 1.1792,
+          "mean_pw": 0.0585,
+          "scr_snr": {
+            "CARD_REWARD": 8.6,
+            "SHOP": 7.07,
+            "REST": 12.97,
+            "DECK_UPGRADE": 8.53
+          }
+        },
+        "eig2": {
+          "lg_snr": 8.13,
+          "pw_snr": 1.36,
+          "mean_lg": 1.1261,
+          "mean_pw": 0.0052,
+          "scr_snr": {
+            "CARD_REWARD": 4.16,
+            "SHOP": 11.16,
+            "REST": 8.43,
+            "DECK_UPGRADE": 5.89
+          }
+        },
+        "g_margin": {
+          "lg_snr": 14.01,
+          "pw_snr": 3.14,
+          "mean_lg": 1.9391,
+          "mean_pw": 0.0121,
+          "scr_snr": {
+            "CARD_REWARD": 20.45,
+            "SHOP": 11.64,
+            "REST": 11.61,
+            "DECK_UPGRADE": 14.76
+          }
+        },
+        "g_nna": {
+          "lg_snr": 13.95,
+          "pw_snr": 2.44,
+          "mean_lg": 1.9313,
+          "mean_pw": 0.0094,
+          "scr_snr": {
+            "CARD_REWARD": 19.57,
+            "SHOP": 12.23,
+            "REST": 10.79,
+            "DECK_UPGRADE": 14.6
+          }
+        },
+        "g_skip": {
+          "lg_snr": 10.15,
+          "pw_snr": 2.99,
+          "mean_lg": 1.4057,
+          "mean_pw": 0.0115,
+          "scr_snr": {
+            "CARD_REWARD": 9.77,
+            "SHOP": 14.58,
+            "REST": 6.44,
+            "DECK_UPGRADE": 5.56
+          }
+        },
+        "g_rest": {
+          "lg_snr": 8.1,
+          "pw_snr": 3.12,
+          "mean_lg": 1.1221,
+          "mean_pw": 0.012,
+          "scr_snr": {
+            "CARD_REWARD": 10.15,
+            "SHOP": 5.3,
+            "REST": 16.87,
+            "DECK_UPGRADE": 6.94
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 6.07,
+          "pw_snr": 27.97,
+          "mean_lg": 0.8408,
+          "mean_pw": 0.1075,
+          "scr_snr": {
+            "CARD_REWARD": 8.73,
+            "SHOP": 5.92,
+            "REST": 5.38,
+            "DECK_UPGRADE": 5.03
+          }
+        }
+      }
+    },
+    "L6_decision": {
+      "h_norm": 40.552,
+      "alpha": 10.138,
+      "theo_snr_top5": [
+        11.7,
+        8.2,
+        6.03,
+        5.24,
+        4.93
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 19.9,
+          "pw_snr": 16.51,
+          "mean_lg": 0.5187,
+          "mean_pw": 0.0115,
+          "scr_snr": {
+            "CARD_REWARD": 8.85,
+            "SHOP": 11.82,
+            "REST": 6.58,
+            "DECK_UPGRADE": 39.64
+          }
+        },
+        "eig1": {
+          "lg_snr": 10.05,
+          "pw_snr": 2.68,
+          "mean_lg": 0.2619,
+          "mean_pw": 0.0019,
+          "scr_snr": {
+            "CARD_REWARD": 10.06,
+            "SHOP": 8.88,
+            "REST": 10.62,
+            "DECK_UPGRADE": 10.07
+          }
+        },
+        "eig2": {
+          "lg_snr": 7.57,
+          "pw_snr": 12.84,
+          "mean_lg": 0.1973,
+          "mean_pw": 0.0089,
+          "scr_snr": {
+            "CARD_REWARD": 8.74,
+            "SHOP": 8.37,
+            "REST": 4.64,
+            "DECK_UPGRADE": 9.53
+          }
+        },
+        "g_margin": {
+          "lg_snr": 13.61,
+          "pw_snr": 3.13,
+          "mean_lg": 0.3547,
+          "mean_pw": 0.0022,
+          "scr_snr": {
+            "CARD_REWARD": 10.27,
+            "SHOP": 9.04,
+            "REST": 8.19,
+            "DECK_UPGRADE": 21.85
+          }
+        },
+        "g_nna": {
+          "lg_snr": 13.76,
+          "pw_snr": 3.54,
+          "mean_lg": 0.3586,
+          "mean_pw": 0.0025,
+          "scr_snr": {
+            "CARD_REWARD": 10.17,
+            "SHOP": 10.39,
+            "REST": 9.59,
+            "DECK_UPGRADE": 20.37
+          }
+        },
+        "g_skip": {
+          "lg_snr": 7.46,
+          "pw_snr": 4.53,
+          "mean_lg": 0.1943,
+          "mean_pw": 0.0031,
+          "scr_snr": {
+            "CARD_REWARD": 9.15,
+            "SHOP": 13.89,
+            "REST": 4.94,
+            "DECK_UPGRADE": 6.25
+          }
+        },
+        "g_rest": {
+          "lg_snr": 9.62,
+          "pw_snr": 3.02,
+          "mean_lg": 0.2507,
+          "mean_pw": 0.0021,
+          "scr_snr": {
+            "CARD_REWARD": 5.17,
+            "SHOP": 6.77,
+            "REST": 11.74,
+            "DECK_UPGRADE": 10.45
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 9.9,
+          "pw_snr": 34.25,
+          "mean_lg": 0.258,
+          "mean_pw": 0.0238,
+          "scr_snr": {
+            "CARD_REWARD": 12.6,
+            "SHOP": 12.08,
+            "REST": 3.44,
+            "DECK_UPGRADE": 13.99
+          }
+        }
+      }
+    },
+    "L7_global": {
+      "h_norm": 66.619,
+      "alpha": 16.655,
+      "theo_snr_top5": [
+        15.03,
+        8.67,
+        5.07,
+        3.95,
+        3.36
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 25.05,
+          "pw_snr": 2.36,
+          "mean_lg": 2.0127,
+          "mean_pw": 0.0214,
+          "scr_snr": {
+            "CARD_REWARD": 27.31,
+            "SHOP": 24.61,
+            "REST": 20.07,
+            "DECK_UPGRADE": 26.85
+          }
+        },
+        "eig1": {
+          "lg_snr": 11.18,
+          "pw_snr": 3.75,
+          "mean_lg": 0.8983,
+          "mean_pw": 0.0341,
+          "scr_snr": {
+            "CARD_REWARD": 8.87,
+            "SHOP": 12.63,
+            "REST": 16.28,
+            "DECK_UPGRADE": 7.86
+          }
+        },
+        "eig2": {
+          "lg_snr": 7.92,
+          "pw_snr": 1.35,
+          "mean_lg": 0.6367,
+          "mean_pw": 0.0123,
+          "scr_snr": {
+            "CARD_REWARD": 7.08,
+            "SHOP": 9.3,
+            "REST": 4.27,
+            "DECK_UPGRADE": 9.06
+          }
+        },
+        "g_margin": {
+          "lg_snr": 25.79,
+          "pw_snr": 2.25,
+          "mean_lg": 2.0729,
+          "mean_pw": 0.0204,
+          "scr_snr": {
+            "CARD_REWARD": 28.64,
+            "SHOP": 25.93,
+            "REST": 18.18,
+            "DECK_UPGRADE": 27.98
+          }
+        },
+        "g_nna": {
+          "lg_snr": 26.17,
+          "pw_snr": 2.22,
+          "mean_lg": 2.1028,
+          "mean_pw": 0.0202,
+          "scr_snr": {
+            "CARD_REWARD": 29.22,
+            "SHOP": 26.48,
+            "REST": 17.9,
+            "DECK_UPGRADE": 28.32
+          }
+        },
+        "g_skip": {
+          "lg_snr": 20.57,
+          "pw_snr": 1.78,
+          "mean_lg": 1.6528,
+          "mean_pw": 0.0162,
+          "scr_snr": {
+            "CARD_REWARD": 19.23,
+            "SHOP": 21.15,
+            "REST": 20.63,
+            "DECK_UPGRADE": 20.9
+          }
+        },
+        "g_rest": {
+          "lg_snr": 18.34,
+          "pw_snr": 2.94,
+          "mean_lg": 1.4742,
+          "mean_pw": 0.0267,
+          "scr_snr": {
+            "CARD_REWARD": 17.23,
+            "SHOP": 16.21,
+            "REST": 23.91,
+            "DECK_UPGRADE": 18.79
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 4.33,
+          "pw_snr": 15.01,
+          "mean_lg": 0.3477,
+          "mean_pw": 0.1364,
+          "scr_snr": {
+            "CARD_REWARD": 4.28,
+            "SHOP": 3.48,
+            "REST": 6.74,
+            "DECK_UPGRADE": 4.02
+          }
+        }
+      }
+    },
+    "L7_all": {
+      "h_norm": 36.007,
+      "alpha": 9.002,
+      "theo_snr_top5": [
+        12.57,
+        7.68,
+        6.87,
+        5.13,
+        4.43
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 18.41,
+          "pw_snr": 4.73,
+          "mean_lg": 1.7838,
+          "mean_pw": 0.0208,
+          "scr_snr": {
+            "CARD_REWARD": 29.29,
+            "SHOP": 14.78,
+            "REST": 11.77,
+            "DECK_UPGRADE": 22.55
+          }
+        },
+        "eig1": {
+          "lg_snr": 9.38,
+          "pw_snr": 0.59,
+          "mean_lg": 0.9092,
+          "mean_pw": 0.0026,
+          "scr_snr": {
+            "CARD_REWARD": 9.41,
+            "SHOP": 5.43,
+            "REST": 15.29,
+            "DECK_UPGRADE": 11.75
+          }
+        },
+        "eig2": {
+          "lg_snr": 10.0,
+          "pw_snr": 0.3,
+          "mean_lg": 0.9691,
+          "mean_pw": 0.0013,
+          "scr_snr": {
+            "CARD_REWARD": 3.13,
+            "SHOP": 17.71,
+            "REST": 5.89,
+            "DECK_UPGRADE": 4.29
+          }
+        },
+        "g_margin": {
+          "lg_snr": 19.67,
+          "pw_snr": 3.52,
+          "mean_lg": 1.906,
+          "mean_pw": 0.0155,
+          "scr_snr": {
+            "CARD_REWARD": 31.56,
+            "SHOP": 16.13,
+            "REST": 12.95,
+            "DECK_UPGRADE": 23.09
+          }
+        },
+        "g_nna": {
+          "lg_snr": 19.21,
+          "pw_snr": 4.21,
+          "mean_lg": 1.861,
+          "mean_pw": 0.0185,
+          "scr_snr": {
+            "CARD_REWARD": 30.37,
+            "SHOP": 16.4,
+            "REST": 11.39,
+            "DECK_UPGRADE": 22.63
+          }
+        },
+        "g_skip": {
+          "lg_snr": 11.84,
+          "pw_snr": 0.69,
+          "mean_lg": 1.1467,
+          "mean_pw": 0.003,
+          "scr_snr": {
+            "CARD_REWARD": 9.37,
+            "SHOP": 19.39,
+            "REST": 3.28,
+            "DECK_UPGRADE": 6.84
+          }
+        },
+        "g_rest": {
+          "lg_snr": 13.16,
+          "pw_snr": 2.72,
+          "mean_lg": 1.275,
+          "mean_pw": 0.012,
+          "scr_snr": {
+            "CARD_REWARD": 18.65,
+            "SHOP": 8.08,
+            "REST": 18.52,
+            "DECK_UPGRADE": 14.39
+          }
+        },
+        "g_pwin": {
+          "lg_snr": 4.51,
+          "pw_snr": 18.39,
+          "mean_lg": 0.437,
+          "mean_pw": 0.081,
+          "scr_snr": {
+            "CARD_REWARD": 5.28,
+            "SHOP": 4.13,
+            "REST": 3.35,
+            "DECK_UPGRADE": 5.52
+          }
+        }
+      }
+    },
+    "L7_decision": {
+      "h_norm": 42.633,
+      "alpha": 10.658,
+      "theo_snr_top5": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "live": {
+        "eig0": {
+          "lg_snr": 0.0,
+          "pw_snr": 0.0,
+          "mean_lg": 0.0,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 0.0,
+            "SHOP": 0.0,
+            "REST": 0.0,
+            "DECK_UPGRADE": 0.0
+          }
+        },
+        "eig1": {
+          "lg_snr": 0.0,
+          "pw_snr": 0.0,
+          "mean_lg": 0.0,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 0.0,
+            "SHOP": 0.0,
+            "REST": 0.0,
+            "DECK_UPGRADE": 0.0
+          }
+        },
+        "eig2": {
+          "lg_snr": 0.0,
+          "pw_snr": 0.0,
+          "mean_lg": 0.0,
+          "mean_pw": 0.0,
+          "scr_snr": {
+            "CARD_REWARD": 0.0,
+            "SHOP": 0.0,
+            "REST": 0.0,
+            "DECK_UPGRADE": 0.0
+          }
+        }
+      }
+    }
+  }
+}

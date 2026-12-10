@@ -131,7 +131,8 @@ def fig1_autoresearch_progression(harv: dict[str, Any], auto: dict[str, Any]) ->
 
 
 def fig2_causal_steering_faithfulness(mech: dict[str, Any]) -> None:
-    sv = mech["steering_verification"]
+    sv = mech.get("steering_verification_test") or mech["steering_verification"]
+    cos_key = "test_action_cosine" if sv and "test_action_cosine" in sv[0] else "val_action_cosine"
     chars = ["SILENT", "IRONCLAD", "DEFECT", "REGENT", "NECROBINDER", "FOOL"]
     short = ["Silent", "Ironclad", "Defect", "Regent", "Necro", "Fool"]
 
@@ -143,44 +144,55 @@ def fig2_causal_steering_faithfulness(mech: dict[str, Any]) -> None:
         rows = [r for r in sv if r["character"] == ch]
         feat_norm.append(float(np.mean([r["mean_logit_delta_norm"] for r in rows])))
         ctrl_norm.append(float(np.mean([r["ctrl_logit_delta_norm"] for r in rows])))
-        val_cos.append(float(np.mean([r["val_action_cosine"] for r in rows])))
+        val_cos.append(float(np.mean([r[cos_key] for r in rows])))
         ratios.append(float(np.mean([r["logit_ratio_vs_rand"] for r in rows])))
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.6, 5.0))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.8, 5.2))
     x = np.arange(len(chars))
     w = 0.36
 
-    b1 = ax1.bar(x - w / 2, feat_norm, width=w, color=OKABE["blue"], edgecolor="#222222", lw=1.1, hatch="///", label="Extracted SAE Concept Direction")
-    b2 = ax1.bar(x + w / 2, ctrl_norm, width=w, color=OKABE["vermilion"], edgecolor="#222222", lw=1.1, hatch="...", label="Orthogonal Random Control (8x)")
+    ax1.bar(x - w / 2, feat_norm, width=w, color=OKABE["blue"], edgecolor="#222222", lw=1.1, hatch="///", label="Extracted Sparse SAE Concept")
+    ax1.bar(x + w / 2, ctrl_norm, width=w, color=OKABE["vermilion"], edgecolor="#222222", lw=1.1, hatch="...", label="Orthogonal Random Control (8x)")
     for i, r in enumerate(ratios):
-        ax1.text(x[i] - w / 2, feat_norm[i] + 0.04 * max(feat_norm), f"{r:.1f}x", ha="center", va="bottom", fontsize=13, fontweight="bold", color="#111111")
+        ax1.text(x[i] - w / 2, feat_norm[i] + 0.03 * max(feat_norm), f"{r:.1f}x", ha="center", va="bottom", fontsize=13, fontweight="bold", color="#111111")
     ax1.set_xticks(x)
     ax1.set_xticklabels(short)
     ax1.set_ylabel(r"Mean Steering Effect $\|\Delta \mathrm{logits}\|_2$")
     ax1.set_xlabel("SpireNet v2.2 Character Checkpoint")
-    ax1.set_ylim(0, max(feat_norm) * 1.24)
+    ax1.set_ylim(0, max(feat_norm) * 1.32)
     style_ax(ax1, "y")
     ax1.legend(loc="upper left")
 
-    # Right panel: Directional alignment (cosine similarity) by feature type across characters
-    ftypes = [("pwin_health", "Run-Health / P(Win)", OKABE["blue"], "///"),
-              ("skip_discipline", "Draft / Shop Discipline", OKABE["green"], "\\\\\\"),
-              ("rest_survival", "Campfire Survival", OKABE["orange"], "...")]
+    # Right panel: Held-out test directional alignment (cosine similarity) by concept role across characters
+    has_v2_roles = any(r.get("role") == "policy_valuation" for r in sv)
+    if has_v2_roles:
+        ftypes = [
+            ("policy_valuation", "Policy Valuation", OKABE["blue"], "///"),
+            ("skip_discipline", "Draft / Shop Discipline", OKABE["green"], "\\\\\\"),
+            ("survival_health", "Survival & Run-Health", OKABE["orange"], "..."),
+        ]
+    else:
+        ftypes = [
+            ("pwin_health", "Run-Health / P(Win)", OKABE["blue"], "///"),
+            ("skip_discipline", "Draft / Shop Discipline", OKABE["green"], "\\\\\\"),
+            ("rest_survival", "Campfire Survival", OKABE["orange"], "..."),
+        ]
     w3 = 0.25
     for idx_t, (tag, lbl, col, ht) in enumerate(ftypes):
         vals = []
         for ch in chars:
-            row = next((r for r in sv if r["character"] == ch and tag in r["feature_id"]), None)
-            vals.append(row["val_action_cosine"] if row else 0.0)
+            row = next((r for r in sv if r["character"] == ch and (r.get("role") == tag or tag in r["feature_id"])), None)
+            vals.append(row[cos_key] if row else 0.0)
         ax2.bar(x + (idx_t - 1) * w3, vals, width=w3, color=col, edgecolor="#222222", lw=1.1, hatch=ht, label=lbl)
     ax2.axhline(0.0, color="#222222", lw=1.0)
     ax2.set_xticks(x)
     ax2.set_xticklabels(short)
-    ax2.set_ylabel("Held-Out Steering Alignment (Cosine)")
+    ax2.set_ylabel("Held-Out Test Alignment (Cosine)")
     ax2.set_xlabel("SpireNet v2.2 Character Checkpoint")
-    ax2.set_ylim(-0.05, 1.10)
+    ax2.set_ylim(0.0, 1.24)
+    ax2.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
     style_ax(ax2, "y")
-    ax2.legend(loc="upper right")
+    ax2.legend(loc="upper center", ncol=2, fontsize=12.5)
 
     fig.tight_layout(w_pad=2.4)
     save_dual(fig, "fig2_causal_steering_faithfulness", {
@@ -188,7 +200,7 @@ def fig2_causal_steering_faithfulness(mech: dict[str, Any]) -> None:
         "mean_feat_logit_delta_norm": feat_norm,
         "mean_ctrl_logit_delta_norm": ctrl_norm,
         "mean_effect_ratio": ratios,
-        "mean_val_action_cosine": val_cos,
+        "mean_test_action_cosine": val_cos,
         "steering_verification": sv,
     })
 

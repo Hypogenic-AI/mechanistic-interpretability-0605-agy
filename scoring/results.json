@@ -15,11 +15,11 @@
       "gap": -0.20276690296973687
     },
     "causal_faithfulness_score": {
-      "value": 0.7276045830729301,
+      "value": 0.8198007439028315,
       "direction": "max",
       "target": 0.45,
       "satisfied": true,
-      "gap": 0.27760458307293007
+      "gap": 0.3698007439028315
     },
     "artifact_and_emergence_score": {
       "value": 0.8496825123818605,
@@ -47,13 +47,16 @@
     "causal_features_evaluated": 8,
     "causal_characters_covered": [
       "DEFECT",
+      "FOOL",
       "IRONCLAD",
+      "NECROBINDER",
+      "REGENT",
       "SILENT"
     ],
-    "causal_mean_snr": 5.2313,
-    "causal_mean_alignment": 0.6644,
+    "causal_mean_snr": 9.8293,
+    "causal_mean_alignment": 0.7504,
     "artifact_macro_f1": 0.9792,
     "emergence_spearman_rho": 0.7202,
-    "eval_runtime_s": 54.55
+    "eval_runtime_s": 35.83
   }
 }

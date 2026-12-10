@@ -1,17 +1,26 @@
-"""Mechanistic Decomposition: TopK SAEs, Skip Transcoders, Sparse Crosscoders,
-and Live Forward-Hook Causal Steering Verification inside SpireNet v2.2.
+"""Mechanistic Decomposition v2: Multi-Screen High-SNR Sparse TopK SAE / Skip-Transcoder
+Direction Selection, Live Forward-Hook Causal Steering Verification, and Entity/Context-
+Conditioned Symbolic `predict_feature_effect()` Fitting inside SpireNet v2.2.
+
+Zero-leakage split protocol (strictly preserving disjoint `(character, cluster_id)` clusters):
+  - `train` (600 states/char: 150 per screen): TopK SAE / Skip Transcoder training,
+    Jacobian/gradient concept extraction, and Ridge fitting of symbolic `feature_effects`.
+  - `val` (280 states/char: 70 per screen): Live SNR + predictability screening across
+    late blocks (`blocks[5..7]` for 8L; `blocks[8..11]` for 12L Defect) and valid
+    `token_scope`s (`"global"`, `"decision"`, `"all"`), diverse 3-concept selection
+    enforcing pairwise `|cos| < 0.50`, and Ridge hyperparameter/weighting selection.
+  - `test` (320 states/char: 80 per screen): 100% untouched until final evaluation of
+    live SNR vs 8 matched-norm orthogonal random controls and held-out alignment
+    (both symmetric `+/- alpha` and one-sided `+alpha - 0`, plus low-alpha robustness).
 
 Outputs:
-  - `results/mechanistic_decomp_summary.json`: SAE vs Skip Transcoder vs PCA metrics,
-    Sparse Crosscoder (v2.1 <-> v2.2) MAS & Swap Readout stats, and live steering
-    effect ratios + held-out alignment scores vs 8 orthogonal random controls.
-  - `results/mechanistic_features.json`: Protocol-conforming exported residual-stream
-    directions (`blocks[layer]`, `d=384`) for live verification.
-  - `results/feature_effect_params.json`: Compact symbolic non-neural steering effect
-    parameters (fitted strictly on train steering deltas, validated on val steering deltas)
-    to embed into `results/rulebook.json` for `predict_feature_effect(feature_id, state)`.
-  - `results/sae_feature_cards.json`: Maximally activating states and contrast summaries
-    for automated `agy` CLI verbalization.
+  - `results/mechanistic_features.json` (18 unit-norm 384-d sparse SAE directions,
+    ordered round-robin across all 6 characters by validation SNR x alignment)
+  - `results/feature_effect_params.json` (compact named symbolic dicts for `predict_feature_effect`)
+  - `results/rulebook.json` (updates ONLY `feature_effects` and `rule["feature_id"]` links;
+    preserves `predict()` and `classify_diagnostic_probe()` strictly bit-exact)
+  - `results/mechanistic_decomp_summary.json`
+  - `results/sae_feature_cards.json`
 """
 from __future__ import annotations
 
@@ -26,8 +35,8 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from scipy.stats import spearmanr, wilcoxon
-from sklearn.linear_model import Lasso, Ridge
+from scipy.stats import wilcoxon
+from sklearn.linear_model import LogisticRegression, Ridge
 
 _WS = Path(__file__).resolve().parent.parent
 _SERVER_DIR = _WS / "code" / "spire-advisor" / "server"
@@ -40,11 +49,15 @@ from infer import load_model
 from spire.tokenize import batch_to
 from frame_builder import state_to_frame
 from harvest_and_baselines import DEV_CKPTS, layers_for_char
-from state_generator import CHARACTERS, STS2Ontology
+from state_generator import CHARACTERS
+import non_neural_advisor as nna
+
+SCREENS = ("CARD_REWARD", "SHOP", "REST", "DECK_UPGRADE")
 
 
 # ---------------------------------------------------------------------------
-# 1. TopK Sparse Autoencoder (Gao et al., 2024) + Skip Transcoder (Paulo et al., 2025)
+# 1. TopK SAE (Gao et al., 2024), Skip Transcoder (Paulo et al., 2025),
+#    and BatchTopK Sparse Crosscoder (Yu et al., 2026)
 # ---------------------------------------------------------------------------
 
 
@@ -61,7 +74,7 @@ class TopKSAE(nn.Module):
         self.W_dec = nn.Parameter(torch.randn(n_latents, d_in))
         with torch.no_grad():
             self.W_dec.data = F.normalize(self.W_dec.data, dim=-1)
-        self.W_enc = nn.Parameter(self.W_dec.data.clone())  # (n_latents, d_in)
+        self.W_enc = nn.Parameter(self.W_dec.data.clone())
         self.b_enc = nn.Parameter(torch.zeros(n_latents))
         self.register_buffer("latent_counts", torch.zeros(n_latents, dtype=torch.long))
 
@@ -78,7 +91,6 @@ class TopKSAE(nn.Module):
         z, pre = self.encode(x)
         x_hat = F.linear(z, self.W_dec.t(), self.b_pre)
         recon_loss = F.mse_loss(x_hat, x)
-        # AuxK loss on dead latents
         with torch.no_grad():
             active = (z > 0).sum(dim=0)
             self.latent_counts += active
@@ -159,7 +171,7 @@ class BatchTopKCrosscoder(nn.Module):
 
 
 def train_topk_sae(
-    X_tr: np.ndarray, X_val: np.ndarray, device: torch.device, *, n_latents: int = 1024, k: int = 16, epochs: int = 140
+    X_tr: np.ndarray, X_val: np.ndarray, device: torch.device, *, n_latents: int = 2048, k: int = 16, epochs: int = 120
 ) -> tuple[TopKSAE, dict[str, float]]:
     torch.manual_seed(42)
     mu = X_tr.mean(axis=0, keepdims=True)
@@ -167,14 +179,28 @@ def train_topk_sae(
     Xt = torch.tensor((X_tr - mu) / scale, dtype=torch.float32, device=device)
     Xv = torch.tensor((X_val - mu) / scale, dtype=torch.float32, device=device)
 
-    sae = TopKSAE(d_in=X_tr.shape[1], n_latents=n_latents, k=k, auxk=32).to(device)
-    opt = torch.optim.AdamW(sae.parameters(), lr=2e-3, weight_decay=1e-4)
+    sae = TopKSAE(d_in=X_tr.shape[1], n_latents=n_latents, k=k, auxk=64).to(device)
+    opt = torch.optim.AdamW(sae.parameters(), lr=2.5e-3, weight_decay=1e-4)
     bs = 256
     N = Xt.shape[0]
     for ep in range(epochs):
         perm = torch.randperm(N, device=device)
-        if ep == epochs // 2:
-            sae.latent_counts.zero_()
+        if ep in (35, 70):
+            # Re-seed completely dead latents onto high-error training residuals
+            with torch.no_grad():
+                dead = torch.nonzero(sae.latent_counts == 0, as_tuple=False).squeeze(-1)
+                if dead.numel() > 0:
+                    xh, _, _ = sae(Xt)
+                    err = Xt - xh
+                    err_norms = err.norm(dim=-1)
+                    probs = (err_norms ** 2 + 1e-8)
+                    probs = probs / probs.sum()
+                    pick = torch.multinomial(probs, num_samples=dead.numel(), replacement=True)
+                    dirs = F.normalize(err[pick], dim=-1)
+                    sae.W_dec.data[dead] = dirs
+                    sae.W_enc.data[dead] = dirs
+                    sae.b_enc.data[dead] = 0.0
+                sae.latent_counts.zero_()
         for i in range(0, N, bs):
             xb = Xt[perm[i : i + bs]]
             _, _, loss = sae(xb)
@@ -197,7 +223,7 @@ def train_topk_sae(
 
 def train_skip_transcoder(
     Xin_tr: np.ndarray, Yout_tr: np.ndarray, Xin_val: np.ndarray, Yout_val: np.ndarray, device: torch.device,
-    *, n_latents: int = 1024, k: int = 16, epochs: int = 140
+    *, n_latents: int = 1024, k: int = 16, epochs: int = 120
 ) -> tuple[SkipTranscoder, dict[str, float]]:
     torch.manual_seed(42)
     x_mu, x_sc = Xin_tr.mean(axis=0, keepdims=True), float(np.std(Xin_tr) + 1e-6)
@@ -254,12 +280,10 @@ def train_crosscoder(
         ha_h, hb_h, z = cc(Ta, Tb)
         r2_a = 1.0 - ((Ta - ha_h) ** 2).sum().item() / max(1e-12, ((Ta - Ta.mean(0, keepdim=True)) ** 2).sum().item())
         r2_b = 1.0 - ((Tb - hb_h) ** 2).sum().item() / max(1e-12, ((Tb - Tb.mean(0, keepdim=True)) ** 2).sum().item())
-        # Model Attribution Score (MAS): ||D_b|| / (||D_a|| + ||D_b||)
         norm_a = cc.D_a.norm(dim=-1)
         norm_b = cc.D_b.norm(dim=-1)
         active = (z > 0).sum(dim=0) >= 3
         mas = (norm_b / (norm_a + norm_b + 1e-8))[active].cpu().numpy()
-        # Swap Readout: compare encoding (Ta, Ta) vs (Tb, Tb)
         z_self_a = cc.encode(Ta, Ta)
         z_self_b = cc.encode(Tb, Tb)
         swap_delta = (z_self_b.mean(dim=0) - z_self_a.mean(dim=0))[active].cpu().numpy()
@@ -275,11 +299,6 @@ def train_crosscoder(
     }
 
 
-# ---------------------------------------------------------------------------
-# 2. Sparse SAE Concept Direction Discovery + Live Forward-Hook Causal Steering
-# ---------------------------------------------------------------------------
-
-
 def sae_encode_numpy(sae: TopKSAE, X: np.ndarray, device: torch.device) -> np.ndarray:
     Xn = (X - sae._norm_mu) / sae._norm_scale  # type: ignore[attr-defined]
     with torch.inference_mode():
@@ -288,117 +307,15 @@ def sae_encode_numpy(sae: TopKSAE, X: np.ndarray, device: torch.device) -> np.nd
     return z.cpu().numpy()
 
 
-def extract_sparse_sae_direction(
-    sae: TopKSAE, Z_tr: np.ndarray, y_tr: np.ndarray, *, top_m: int = 8
-) -> tuple[np.ndarray, list[int], list[float]]:
-    """Select top-m target-predictive SAE latents via Ridge/L1 and return unit residual direction."""
-    # Standardize y for stable alpha
-    y_std = float(np.std(y_tr))
-    if y_std < 1e-8:
-        w = np.zeros(Z_tr.shape[1])
-        w[0] = 1.0
-    else:
-        yn = (y_tr - np.mean(y_tr)) / y_std
-        reg = Ridge(alpha=20.0).fit(Z_tr, yn)
-        w = reg.coef_
-    # Weight by latent std to rank actual variance contribution
-    contrib = np.abs(w) * (np.std(Z_tr, axis=0) + 1e-8)
-    top_idx = np.argsort(contrib)[::-1][:top_m]
-    W_dec = sae.W_dec.detach().cpu().numpy()  # (n_latents, 384)
-    direction = np.zeros(W_dec.shape[1], dtype=np.float64)
-    weights = []
-    for idx in top_idx:
-        direction += float(w[idx]) * W_dec[int(idx)]
-        weights.append(float(w[idx]))
-    norm = float(np.linalg.norm(direction))
-    if norm < 1e-8:
-        direction = W_dec[int(top_idx[0])].astype(np.float64)
-        norm = float(np.linalg.norm(direction))
-    direction = direction / norm
-    return direction.astype(np.float32), [int(i) for i in top_idx], weights
+# ---------------------------------------------------------------------------
+# 2. Fast Multi-Layer Activation Harvest, Pre-Collation & Steering Utilities
+# ---------------------------------------------------------------------------
 
 
-def extract_causal_sae_direction(
-    loaded: Any,
-    sae: TopKSAE,
-    states: list[dict[str, Any]],
-    layer: int,
-    token_scope: str,
-    objective: str,
-    device: torch.device,
-    *,
-    top_m: int = 16,
-) -> tuple[np.ndarray, list[int]]:
-    """Attribution-patched TopK SAE concept direction (Marks et al. 2024 + Gao et al. 2024).
-
-    Computes the exact mean causal gradient g = E[d Phi(s) / d h_scope^(layer)] on `train`
-    states and projects g onto the top-m most aligned decoder columns of the trained TopK SAE.
-    """
-    samples = [
-        loaded.tok.encode(
-            state_to_frame(st, loaded.vocab, loaded.catalog, tok_cfg=loaded.tok.config, episode_id=i + 1)
-        )
-        for i, st in enumerate(states)
-    ]
-    batch = batch_to(loaded.tok.collate(samples), device)
-    n_acts = [len(st["actions"]) for st in states]
-    grad_box: dict[str, torch.Tensor] = {}
-
-    def _hook(_mod, _inp, out_t):
-        h_req = out_t.detach().requires_grad_(True)
-        grad_box["h"] = h_req
-        return h_req
-
-    hk = loaded.net.blocks[layer].register_forward_hook(_hook)
-    try:
-        with torch.enable_grad():
-            out = loaded.net(batch)
-            loss_terms = []
-            if objective == "pwin":
-                loss_terms.append(out["pwin_logit"].float().mean())
-            elif objective == "skip":
-                lg = out["logits"].float()
-                for i, st in enumerate(states):
-                    na = n_acts[i]
-                    if st["screen"] in ("CARD_REWARD", "SHOP") and na >= 2:
-                        # Last action is SKIP (CARD_REWARD) or LEAVE_SHOP (SHOP)
-                        loss_terms.append(lg[i, na - 1] - lg[i, : na - 1].mean())
-            elif objective == "rest":
-                lg = out["logits"].float()
-                for i, st in enumerate(states):
-                    if st["screen"] == "REST" and n_acts[i] >= 2:
-                        loss_terms.append(lg[i, 0] - lg[i, 1])  # HEAL - SMITH
-            obj = torch.stack(loss_terms).mean() if len(loss_terms) > 1 else loss_terms[0]
-            obj.backward()
-            g_h = grad_box["h"].grad.detach().float()  # (B, T, d)
-            if token_scope == "global":
-                g_mean = g_h[:, 0, :].mean(dim=0)
-            elif token_scope == "decision":
-                g_mean = g_h[:, 1, :].mean(dim=0)
-            else:
-                mask_f = batch["tok_mask"].unsqueeze(-1).float()
-                g_mean = (g_h * mask_f).sum(dim=(0, 1)) / mask_f.sum().clamp_min(1.0)
-    finally:
-        hk.remove()
-        loaded.net.zero_grad(set_to_none=True)
-
-    g_np = g_mean.cpu().numpy().astype(np.float64)
-    g_np = g_np / (np.linalg.norm(g_np) + 1e-12)
-
-    # Project onto top-m highest-alignment TopK SAE decoder vectors (strictly inside SAE feature manifold!)
-    W_dec = sae.W_dec.detach().cpu().numpy().astype(np.float64)  # (n_latents, 384), unit-norm rows
-    dots = W_dec @ g_np
-    top_idx = np.argsort(np.abs(dots))[::-1][:top_m]
-    D_sub = W_dec[top_idx]  # (top_m, 384)
-    # Least-squares projection of g_np onto span(D_sub)
-    coeffs, *_ = np.linalg.lstsq(D_sub.T, g_np, rcond=None)
-    d_proj = D_sub.T @ coeffs
-    d_proj = d_proj / (np.linalg.norm(d_proj) + 1e-12)
-    return d_proj.astype(np.float32), [int(i) for i in top_idx]
-
-
-def precollate_panel(loaded: Any, states: list[dict[str, Any]], device: torch.device, batch_size: int = 160) -> list[tuple[dict[str, torch.Tensor], list[int]]]:
-    """Pre-tokenize and pre-collate a state panel onto GPU ONCE (10x faster steering sweeps)."""
+def precollate_panel(
+    loaded: Any, states: list[dict[str, Any]], device: torch.device, batch_size: int = 160
+) -> list[tuple[dict[str, torch.Tensor], list[int]]]:
+    """Pre-tokenize and pre-collate a state panel onto GPU once."""
     batches = []
     for start in range(0, len(states), batch_size):
         chunk = states[start : start + batch_size]
@@ -414,27 +331,83 @@ def precollate_panel(loaded: Any, states: list[dict[str, Any]], device: torch.de
     return batches
 
 
-def steer_and_measure(
+def harvest_multilayer_acts(
     loaded: Any,
     states: list[dict[str, Any]],
+    layers: list[int],
+    device: torch.device,
+    batch_size: int = 256,
+) -> dict[tuple[int, str], np.ndarray]:
+    """Single-pass GPU capture of (layer, token_scope) residual activations across `states`."""
+    store: dict[tuple[int, str], list[np.ndarray]] = {
+        (lyr, sc): [] for lyr in layers for sc in ("global", "decision", "all")
+    }
+    batches = precollate_panel(loaded, states, device, batch_size=batch_size)
+    buf: dict[int, torch.Tensor] = {}
+    hooks = []
+    for lyr in layers:
+        def _mk(L: int):
+            def _hk(_mod, _inp, out_t):
+                buf[L] = out_t.detach().float()
+            return _hk
+        hooks.append(loaded.net.blocks[lyr].register_forward_hook(_mk(lyr)))
+    try:
+        with torch.inference_mode():
+            for batch, _ in batches:
+                buf.clear()
+                _ = loaded.net(batch)
+                mask_f = batch["tok_mask"].unsqueeze(-1).float()
+                tok_cnt = mask_f.sum(dim=1).clamp_min(1.0)
+                for lyr in layers:
+                    h = buf[lyr]
+                    store[(lyr, "global")].append(h[:, 0, :].cpu().numpy())
+                    store[(lyr, "decision")].append(h[:, 1, :].cpu().numpy())
+                    h_all = (h * mask_f).sum(dim=1) / tok_cnt
+                    store[(lyr, "all")].append(h_all.cpu().numpy())
+    finally:
+        for hk in hooks:
+            hk.remove()
+    return {k: np.concatenate(v, axis=0).astype(np.float32) for k, v in store.items()}
+
+
+def run_baseline_outputs(
+    loaded: Any,
+    precollated: list[tuple[dict[str, torch.Tensor], list[int]]],
+) -> tuple[list[np.ndarray], np.ndarray]:
+    """Compute unsteered centered logits and P(Win) on a pre-collated panel."""
+    all_lg: list[np.ndarray] = []
+    all_pw: list[float] = []
+    with torch.inference_mode():
+        for batch, n_acts in precollated:
+            out = loaded.net(batch)
+            lg = out["logits"].float().cpu().numpy()
+            pw = torch.sigmoid(out["pwin_logit"].float()).cpu().numpy()
+            for i, na in enumerate(n_acts):
+                v = lg[i, :na]
+                all_lg.append(v - np.mean(v))
+                all_pw.append(float(pw[i]))
+    return all_lg, np.array(all_pw, dtype=np.float64)
+
+
+def steer_and_measure_full(
+    loaded: Any,
     layer: int,
     token_scope: str,
     direction: np.ndarray,
     alpha: float,
     device: torch.device,
-    *,
-    batch_size: int = 160,
-    precollated: list[tuple[dict[str, torch.Tensor], list[int]]] | None = None,
-) -> tuple[list[np.ndarray], np.ndarray]:
-    """Run live forward-hook directional steering on SpireNet `blocks[layer]` at +/- alpha."""
+    precollated: list[tuple[dict[str, torch.Tensor], list[int]]],
+    base_out: tuple[list[np.ndarray], np.ndarray] | None = None,
+) -> dict[str, Any]:
+    """Run live forward-hook directional steering at +alpha and -alpha, returning both
+    symmetric `0.5*(+a - -a)` and one-sided `(+a - 0)` deltas."""
     d_vec = torch.tensor(direction, dtype=torch.float32, device=device)
     d_vec = d_vec / (d_vec.norm() + 1e-12)
-    batches = precollated if precollated is not None else precollate_panel(loaded, states, device, batch_size)
 
     def _run_signed(sign: float) -> tuple[list[np.ndarray], np.ndarray]:
         all_lg: list[np.ndarray] = []
         all_pw: list[float] = []
-        for batch, n_acts in batches:
+        for batch, n_acts in precollated:
             tok_mask = batch["tok_mask"]
 
             def _hook(_mod, _inp, out_t):
@@ -444,7 +417,7 @@ def steer_and_measure(
                     res[:, 0, :] = res[:, 0, :] + delta
                 elif token_scope == "decision":
                     res[:, 1, :] = res[:, 1, :] + delta
-                else:  # "all"
+                else:
                     res = res + delta.view(1, 1, -1) * tok_mask.unsqueeze(-1).to(out_t.dtype)
                 return res
 
@@ -464,120 +437,31 @@ def steer_and_measure(
 
     lg_pos, pw_pos = _run_signed(+1.0)
     lg_neg, pw_neg = _run_signed(-1.0)
-    d_lg = [0.5 * (p - n) for p, n in zip(lg_pos, lg_neg)]
-    d_pw = 0.5 * (pw_pos - pw_neg)
-    return d_lg, d_pw
+    d_lg_sym = [0.5 * (p - n) for p, n in zip(lg_pos, lg_neg)]
+    d_pw_sym = 0.5 * (pw_pos - pw_neg)
+    res: dict[str, Any] = {"sym_lg": d_lg_sym, "sym_pw": d_pw_sym}
+    if base_out is not None:
+        b_lg, b_pw = base_out
+        res["pos_lg"] = [p - b for p, b in zip(lg_pos, b_lg)]
+        res["pos_pw"] = pw_pos - b_pw
+    return res
 
 
-def action_effect_basis(ont: STS2Ontology, st: dict[str, Any], a: dict[str, Any]) -> np.ndarray:
-    """Compact 24-dim human-readable action-context basis for `predict_feature_effect`."""
-    atype = str(a.get("type", ""))
-    cname = str(a.get("card", ""))
-    meta = ont.card_meta.get(cname, {})
-    rating_c = (float(ont.ratings.get(cname, 3)) - 2.5) / 2.5 if cname else 0.0
-    is_rare = 1.0 if meta.get("rarity") == "Rare" else 0.0
-    is_uncommon = 1.0 if meta.get("rarity") == "Uncommon" else 0.0
-    is_power = 1.0 if meta.get("type") == "Power" else 0.0
-    is_attack = 1.0 if meta.get("type") == "Attack" else 0.0
-    is_skill = 1.0 if meta.get("type") == "Skill" else 0.0
-    is_basic = 1.0 if (meta.get("rarity") == "Basic" or "STRIKE" in cname or "DEFEND" in cname) else 0.0
-    cost = meta.get("energy_cost", 1)
-    cost_v = float(cost) if isinstance(cost, (int, float)) and cost >= 0 else 1.0
-    is_0cost = 1.0 if (cname and cost_v == 0.0) else 0.0
-    up = float(a.get("upgraded", 0))
-    hp_r = float(st.get("hp", 60)) / max(1.0, float(st.get("max_hp", 70)))
-    deck_sz = sum(int(c.get("count", 1)) for c in st.get("deck", []))
-    act = float(st.get("act", 1)) / 3.0
-    gold_n = float(st.get("gold", 100)) / 200.0
-    price_n = float(a.get("price", 0)) / 150.0
-    return np.array([
-        1.0 if atype == "PICK_CARD" else 0.0,
-        1.0 if atype == "SKIP" else 0.0,
-        1.0 if atype == "BUY_CARD" else 0.0,
-        1.0 if atype == "BUY_RELIC" else 0.0,
-        1.0 if atype == "REMOVE_CARD" else 0.0,
-        1.0 if atype == "LEAVE_SHOP" else 0.0,
-        1.0 if atype == "HEAL" else 0.0,
-        1.0 if atype == "SMITH" else 0.0,
-        1.0 if atype == "UPGRADE_CARD" else 0.0,
-        rating_c,
-        is_rare,
-        is_uncommon,
-        is_power,
-        is_attack,
-        is_skill,
-        is_basic,
-        is_0cost,
-        up,
-        price_n,
-        hp_r * (1.0 if atype == "HEAL" else 0.0),
-        (deck_sz / 25.0) * (1.0 if atype == "SKIP" else 0.0),
-        act * (1.0 if atype == "SKIP" else 0.0),
-        act * (1.0 if atype == "LEAVE_SHOP" else 0.0),
-        gold_n * (1.0 if atype == "LEAVE_SHOP" else 0.0),
-    ], dtype=np.float64)
-
-
-def state_pwin_basis(st: dict[str, Any]) -> np.ndarray:
-    hp_r = float(st.get("hp", 60)) / max(1.0, float(st.get("max_hp", 70)))
-    act = float(st.get("act", 1)) / 3.0
-    scr = str(st.get("screen", "CARD_REWARD"))
-    return np.array([
-        1.0,
-        hp_r,
-        act,
-        1.0 if scr == "CARD_REWARD" else 0.0,
-        1.0 if scr == "SHOP" else 0.0,
-        1.0 if scr == "REST" else 0.0,
-        1.0 if scr == "DECK_UPGRADE" else 0.0,
-    ], dtype=np.float64)
-
-
-def fit_and_eval_symbolic_effect(
-    ont: STS2Ontology,
-    tr_states: list[dict[str, Any]],
-    tr_dlg: list[np.ndarray],
-    tr_dpw: np.ndarray,
-    va_states: list[dict[str, Any]],
-    va_dlg: list[np.ndarray],
-    va_dpw: np.ndarray,
-) -> tuple[dict[str, Any], dict[str, float]]:
-    """Fit compact 16-term symbolic effect predictor on train steering deltas, evaluate on val."""
-    Xa, ya = [], []
-    for st, dlg in zip(tr_states, tr_dlg):
-        for i, a in enumerate(st["actions"]):
-            Xa.append(action_effect_basis(ont, st, a))
-            ya.append(float(dlg[i]))
-    reg_a = Ridge(alpha=5.0, fit_intercept=False).fit(np.array(Xa), np.array(ya))
-    Xp = np.stack([state_pwin_basis(st) for st in tr_states], axis=0)
-    reg_p = Ridge(alpha=5.0, fit_intercept=False).fit(Xp, tr_dpw)
-
-    # Evaluate on held-out val states: mean per-state cosine similarity & pwin sign accuracy
-    cos_list = []
-    pw_preds = []
-    for st, dlg in zip(va_states, va_dlg):
-        pred_a = np.array([float(reg_a.predict(action_effect_basis(ont, st, a)[None, :])[0]) for a in st["actions"]])
-        pred_a = pred_a - np.mean(pred_a)
-        n1 = float(np.linalg.norm(pred_a))
-        n2 = float(np.linalg.norm(dlg))
-        if n1 > 1e-8 and n2 > 1e-8:
-            cos_list.append(float(np.dot(pred_a, dlg) / (n1 * n2)))
-        pw_preds.append(float(reg_p.predict(state_pwin_basis(st)[None, :])[0]))
-    pw_preds_arr = np.array(pw_preds)
-    pw_sign_acc = float(np.mean(np.sign(pw_preds_arr) == np.sign(va_dpw)))
-    pw_corr = float(np.corrcoef(pw_preds_arr, va_dpw)[0, 1]) if np.std(pw_preds_arr) > 1e-9 and np.std(va_dpw) > 1e-9 else 0.0
-
-    params = {
-        "action_weights": [round(float(x), 5) for x in reg_a.coef_.tolist()],
-        "pwin_weights": [round(float(x), 5) for x in reg_p.coef_.tolist()],
-    }
-    metrics = {
-        "val_action_cosine": round(float(np.mean(cos_list)) if cos_list else 0.0, 4),
-        "val_pwin_sign_acc": round(pw_sign_acc, 4),
-        "val_pwin_corr": round(pw_corr, 4),
-        "val_mean_dpwin": round(float(np.mean(va_dpw)), 5),
-    }
-    return params, metrics
+def steer_and_measure(
+    loaded: Any,
+    states: list[dict[str, Any]],
+    layer: int,
+    token_scope: str,
+    direction: np.ndarray,
+    alpha: float,
+    device: torch.device,
+    *,
+    batch_size: int = 160,
+    precollated: list[tuple[dict[str, torch.Tensor], list[int]]] | None = None,
+) -> tuple[list[np.ndarray], np.ndarray]:
+    batches = precollated if precollated is not None else precollate_panel(loaded, states, device, batch_size)
+    out = steer_and_measure_full(loaded, layer, token_scope, direction, alpha, device, batches)
+    return out["sym_lg"], out["sym_pw"]
 
 
 def make_orthogonal_random_controls(d: np.ndarray, n_ctrl: int = 8, seed: int = 42) -> list[np.ndarray]:
@@ -592,6 +476,776 @@ def make_orthogonal_random_controls(d: np.ndarray, n_ctrl: int = 8, seed: int = 
     return ctrls
 
 
+# ---------------------------------------------------------------------------
+# 3. Jacobian / Semantic Concept Extraction + Sparse 1-4 Latent OMP Projection
+# ---------------------------------------------------------------------------
+
+
+def _unit(v: np.ndarray) -> np.ndarray:
+    nrm = float(np.linalg.norm(v))
+    return (v / nrm).astype(np.float64) if nrm > 1e-12 else np.zeros_like(v, dtype=np.float64)
+
+
+def sparse_omp_project(
+    target: np.ndarray, D_rows: np.ndarray, m: int, active_mask: np.ndarray | None = None
+) -> tuple[np.ndarray, list[int], list[float]]:
+    """Orthogonal Matching Pursuit projecting unit target onto <= m unit-norm decoder atoms."""
+    t = _unit(target)
+    if np.linalg.norm(t) < 0.5:
+        return np.zeros(D_rows.shape[1], dtype=np.float32), [], []
+    D = D_rows.astype(np.float64)
+    # Normalize rows defensively
+    rn = np.linalg.norm(D, axis=1, keepdims=True)
+    D = D / np.maximum(rn, 1e-12)
+
+    selected: list[int] = []
+    resid = t.copy()
+    for _ in range(m):
+        dots = np.abs(D @ resid)
+        if active_mask is not None:
+            dots = np.where(active_mask, dots, -1.0)
+        for s in selected:
+            dots[s] = -1.0
+        best = int(np.argmax(dots))
+        if dots[best] <= 1e-9:
+            break
+        selected.append(best)
+        sub = D[selected].T  # (384, k)
+        coeffs, *_ = np.linalg.lstsq(sub, t, rcond=None)
+        resid = t - sub @ coeffs
+        if float(np.linalg.norm(resid)) < 1e-6:
+            break
+
+    if not selected:
+        return np.zeros(D_rows.shape[1], dtype=np.float32), [], []
+    sub = D[selected].T
+    coeffs, *_ = np.linalg.lstsq(sub, t, rcond=None)
+    proj = sub @ coeffs
+    # Keep sign aligned with target
+    if float(np.dot(proj, t)) < 0:
+        proj = -proj
+        coeffs = -coeffs
+    proj = _unit(proj)
+    return proj.astype(np.float32), selected, [round(float(c), 4) for c in coeffs.tolist()]
+
+
+def compute_layer_concepts(
+    loaded: Any,
+    states: list[dict[str, Any]],
+    precollated: list[tuple[dict[str, torch.Tensor], list[int]]],
+    layer: int,
+    token_scope: str,
+    device: torch.device,
+) -> dict[str, Any]:
+    """Compute exact centered-logit Jacobian Gram M_pol & semantic gradients on train states."""
+    nna_scores = []
+    for st in states:
+        sc = np.array(nna.predict(st)["action_scores"], dtype=np.float64)
+        sc = sc - np.mean(sc)
+        nrm = float(np.linalg.norm(sc))
+        if nrm > 1e-6:
+            sc = sc / nrm
+        nna_scores.append(sc)
+
+    M_pol = np.zeros((384, 384), dtype=np.float64)
+    g_pwin = np.zeros(384, dtype=np.float64)
+    g_margin = np.zeros(384, dtype=np.float64)
+    g_nna = np.zeros(384, dtype=np.float64)
+    g_skip = np.zeros(384, dtype=np.float64)
+    g_shop_rem = np.zeros(384, dtype=np.float64)
+    g_rest = np.zeros(384, dtype=np.float64)
+
+    n_states = 0
+    idx_off = 0
+    for batch, n_acts in precollated:
+        B = len(n_acts)
+        max_a = max(n_acts)
+        mask_f = batch["tok_mask"].unsqueeze(-1).float()
+
+        def _reduce_grad(g_h: torch.Tensor) -> torch.Tensor:
+            if token_scope == "global":
+                return g_h[:, 0, :]
+            elif token_scope == "decision":
+                return g_h[:, 1, :]
+            return (g_h * mask_f).sum(dim=1)
+
+        box: dict[str, torch.Tensor] = {}
+
+        def _hook(_mod, _inp, out_t):
+            h_req = out_t.detach().requires_grad_(True)
+            box["h"] = h_req
+            return h_req
+
+        hk = loaded.net.blocks[layer].register_forward_hook(_hook)
+        try:
+            with torch.enable_grad():
+                out = loaded.net(batch)
+                h_req = box["h"]
+                lg = out["logits"].float()
+                pw = out["pwin_logit"].float()
+
+                gp = torch.autograd.grad(pw.sum(), h_req, retain_graph=True)[0]
+                g_pwin += _reduce_grad(gp.detach().float()).sum(dim=0).cpu().numpy()
+
+                margin_terms, nna_terms, skip_terms, rem_terms, rest_terms = [], [], [], [], []
+                for i in range(B):
+                    na = n_acts[i]
+                    st = states[idx_off + i]
+                    v = lg[i, :na]
+                    vc = v - v.mean()
+                    probs = torch.softmax(v.detach(), dim=-1)
+                    margin_terms.append((probs * vc).sum())
+                    w_nna = torch.tensor(nna_scores[idx_off + i], dtype=torch.float32, device=device)
+                    nna_terms.append((w_nna * vc).sum())
+                    if st["screen"] in ("CARD_REWARD", "SHOP") and na >= 2:
+                        skip_terms.append(v[na - 1] - v[: na - 1].mean())
+                    if st["screen"] == "SHOP" and na >= 2:
+                        # Economy discipline: REMOVE_CARD + LEAVE_SHOP vs BUY_CARD + BUY_RELIC
+                        pos_i = [j for j, a in enumerate(st["actions"]) if a["type"] in ("REMOVE_CARD", "LEAVE_SHOP")]
+                        neg_i = [j for j, a in enumerate(st["actions"]) if a["type"] in ("BUY_CARD", "BUY_RELIC")]
+                        if pos_i and neg_i:
+                            rem_terms.append(v[pos_i].mean() - v[neg_i].mean())
+                    elif st["screen"] == "REST" and na >= 2:
+                        rest_terms.append(v[0] - v[1])
+
+                gm = torch.autograd.grad(torch.stack(margin_terms).sum(), h_req, retain_graph=True)[0]
+                g_margin += _reduce_grad(gm.detach().float()).sum(dim=0).cpu().numpy()
+
+                gn = torch.autograd.grad(torch.stack(nna_terms).sum(), h_req, retain_graph=True)[0]
+                g_nna += _reduce_grad(gn.detach().float()).sum(dim=0).cpu().numpy()
+
+                if skip_terms:
+                    gs = torch.autograd.grad(torch.stack(skip_terms).sum(), h_req, retain_graph=True)[0]
+                    g_skip += _reduce_grad(gs.detach().float()).sum(dim=0).cpu().numpy()
+                if rem_terms:
+                    grm = torch.autograd.grad(torch.stack(rem_terms).sum(), h_req, retain_graph=True)[0]
+                    g_shop_rem += _reduce_grad(grm.detach().float()).sum(dim=0).cpu().numpy()
+                if rest_terms:
+                    gr = torch.autograd.grad(torch.stack(rest_terms).sum(), h_req, retain_graph=True)[0]
+                    g_rest += _reduce_grad(gr.detach().float()).sum(dim=0).cpu().numpy()
+
+                for a_idx in range(max_a):
+                    terms, valid_i = [], []
+                    for i in range(B):
+                        na = n_acts[i]
+                        if a_idx < na:
+                            v = lg[i, :na]
+                            vc = v - v.mean()
+                            terms.append(vc[a_idx])
+                            valid_i.append(i)
+                    if not terms:
+                        continue
+                    ga = torch.autograd.grad(torch.stack(terms).sum(), h_req, retain_graph=(a_idx < max_a - 1))[0]
+                    ga_red = _reduce_grad(ga.detach().float())[valid_i].cpu().numpy().astype(np.float64)
+                    w_inv = np.array([1.0 / max(1, n_acts[i]) for i in valid_i], dtype=np.float64)[:, None]
+                    M_pol += (ga_red * np.sqrt(w_inv)).T @ (ga_red * np.sqrt(w_inv))
+                n_states += B
+        finally:
+            hk.remove()
+            loaded.net.zero_grad(set_to_none=True)
+        idx_off += B
+
+    M_pol /= max(1, n_states)
+    eigvals, eigvecs = np.linalg.eigh(M_pol)
+    order = np.argsort(eigvals)[::-1]
+    eigvals = eigvals[order]
+    eigvecs = eigvecs[:, order]
+    tr = float(np.sum(np.maximum(eigvals, 0.0)))
+
+    return {
+        "M_pol": M_pol,
+        "tr_M": max(1e-12, tr),
+        "eig0": _unit(eigvecs[:, 0]),
+        "eig1": _unit(eigvecs[:, 1]),
+        "eig2": _unit(eigvecs[:, 2]),
+        "eig3": _unit(eigvecs[:, 3]),
+        "g_nna": _unit(g_nna),
+        "g_margin": _unit(g_margin),
+        "g_skip": _unit(g_skip),
+        "g_shop_rem": _unit(g_shop_rem),
+        "g_rest": _unit(g_rest),
+        "g_pwin": _unit(g_pwin),
+    }
+
+
+# ---------------------------------------------------------------------------
+# 4. Precomputed Symbolic Basis & Cosine-Aware Ridge Fitting for `predict_feature_effect`
+# ---------------------------------------------------------------------------
+
+
+_SCR_PREFIX = {
+    "CARD_REWARD": "cr_",
+    "SHOP": "sh_",
+    "REST": "rs_",
+    "DECK_UPGRADE": "du_",
+}
+
+
+class SymbolicPanelCache:
+    """Precomputed screen-separable centered action basis & pwin basis matrices matching `non_neural_advisor.py`."""
+
+    def __init__(self, states: list[dict[str, Any]], a_cols: list[str] | None = None, p_cols: list[str] | None = None) -> None:
+        self.states = states
+        a_dicts_list: list[list[dict[str, float]]] = []
+        p_dicts_list: list[dict[str, float]] = []
+        a_key_set: set[str] = set()
+        p_key_set: set[str] = set()
+        for st in states:
+            ab, pb = nna.extract_feature_effect_basis(st)
+            a_dicts_list.append(ab)
+            p_dicts_list.append(pb)
+            for d in ab:
+                a_key_set.update(d.keys())
+            p_key_set.update(pb.keys())
+
+        self.a_cols = a_cols if a_cols is not None else sorted(a_key_set)
+        self.p_cols = p_cols if p_cols is not None else sorted(p_key_set)
+        a_idx = {k: i for i, k in enumerate(self.a_cols)}
+        p_idx = {k: i for i, k in enumerate(self.p_cols)}
+
+        self.X_a_centered: list[np.ndarray] = []
+        for ab in a_dicts_list:
+            mat = np.zeros((len(ab), len(self.a_cols)), dtype=np.float64)
+            for r, d in enumerate(ab):
+                for k, v in d.items():
+                    c = a_idx.get(k)
+                    if c is not None:
+                        mat[r, c] = float(v)
+            if len(ab) > 0:
+                mat = mat - mat.mean(axis=0, keepdims=True)
+            self.X_a_centered.append(mat)
+
+        self.X_p = np.zeros((len(states), len(self.p_cols)), dtype=np.float64)
+        for r, d in enumerate(p_dicts_list):
+            for k, v in d.items():
+                c = p_idx.get(k)
+                if c is not None:
+                    self.X_p[r, c] = float(v)
+
+        self.screens = [str(st["screen"]) for st in states]
+        self.scr_state_idx: dict[str, list[int]] = {
+            s: [i for i, sc in enumerate(self.screens) if sc == s] for s in SCREENS
+        }
+        self.scr_col_idx: dict[str, np.ndarray] = {
+            s: np.array([j for j, nm in enumerate(self.a_cols) if nm.startswith(_SCR_PREFIX[s])], dtype=np.int64)
+            for s in SCREENS
+        }
+
+
+def eval_action_cosine(
+    X_list: list[np.ndarray], y_list: list[np.ndarray], w: np.ndarray, screens: list[str]
+) -> tuple[float, dict[str, float]]:
+    cos_all: list[float] = []
+    by_scr: dict[str, list[float]] = {s: [] for s in SCREENS}
+    for X, y, scr in zip(X_list, y_list, screens):
+        pred = X @ w
+        pred = pred - np.mean(pred)
+        n1 = float(np.linalg.norm(pred))
+        n2 = float(np.linalg.norm(y))
+        if n1 > 1e-8 and n2 > 1e-8:
+            c = float(np.dot(pred, y) / (n1 * n2))
+            cos_all.append(c)
+            if scr in by_scr:
+                by_scr[scr].append(c)
+    mean_c = float(np.mean(cos_all)) if cos_all else 0.0
+    scr_c = {s: round(float(np.mean(v)), 4) if v else 0.0 for s, v in by_scr.items()}
+    return mean_c, scr_c
+
+
+def eval_pwin_metrics(X_p: np.ndarray, y_p: np.ndarray, w_p: np.ndarray) -> tuple[float, float]:
+    preds = X_p @ w_p
+    sign_acc = float(np.mean(np.sign(preds) == np.sign(y_p)))
+    corr = (
+        float(np.corrcoef(preds, y_p)[0, 1])
+        if np.std(preds) > 1e-9 and np.std(y_p) > 1e-9
+        else 0.0
+    )
+    return sign_acc, corr
+
+
+def fit_symbolic_effect_tuned(
+    tr_cache: SymbolicPanelCache,
+    tr_dlg: list[np.ndarray],
+    tr_dpw: np.ndarray,
+    va_cache: SymbolicPanelCache,
+    va_dlg: list[np.ndarray],
+    va_dpw: np.ndarray,
+    *,
+    fast: bool = False,
+) -> tuple[dict[str, Any], dict[str, Any], np.ndarray, np.ndarray]:
+    """Fit screen-separable named symbolic Ridge/Logistic models on train deltas, tuning per screen on val."""
+    w_full = np.zeros(len(tr_cache.a_cols), dtype=np.float64)
+    scr_cfgs: dict[str, str] = {}
+
+    schemes = ("norm_weighted", "hybrid") if fast else ("unweighted", "norm_weighted", "hybrid")
+    alphas_a = (2.0, 10.0, 40.0) if fast else (0.5, 2.0, 6.0, 20.0, 60.0, 180.0)
+
+    for scr in SCREENS:
+        cidx = tr_cache.scr_col_idx[scr]
+        tr_idx = tr_cache.scr_state_idx[scr]
+        va_idx = va_cache.scr_state_idx[scr]
+        if len(cidx) == 0 or not tr_idx or not va_idx:
+            continue
+
+        tr_X_sub = [tr_cache.X_a_centered[i][:, cidx] for i in tr_idx]
+        tr_y_sub = [tr_dlg[i] for i in tr_idx]
+        va_X_sub = [va_cache.X_a_centered[i][:, cidx] for i in va_idx]
+        va_y_sub = [va_dlg[i] for i in va_idx]
+
+        norms = np.array([float(np.linalg.norm(y)) for y in tr_y_sub], dtype=np.float64)
+        med_n = max(1e-4, float(np.median(norms)))
+        floor_n = 0.15 * med_n
+
+        best_c = -2.0
+        best_w = np.zeros(len(cidx), dtype=np.float64)
+        best_tag = "hybrid:10.0"
+
+        def _eval_sub(w_s: np.ndarray) -> float:
+            cs = []
+            for X, y in zip(va_X_sub, va_y_sub):
+                p = X @ w_s
+                p = p - np.mean(p)
+                n1, n2 = float(np.linalg.norm(p)), float(np.linalg.norm(y))
+                if n1 > 1e-8 and n2 > 1e-8:
+                    cs.append(float(np.dot(p, y) / (n1 * n2)))
+            return float(np.mean(cs)) if cs else 0.0
+
+        for scheme in schemes:
+            X_rows, y_rows = [], []
+            for X, y, nrm in zip(tr_X_sub, tr_y_sub, norms):
+                na = max(1, len(y))
+                if scheme == "unweighted":
+                    sc = 1.0 / math.sqrt(na)
+                elif scheme == "norm_weighted":
+                    sc = 1.0 / max(nrm, floor_n)
+                else:
+                    sc = 1.0 / math.sqrt(max(nrm, floor_n) * na)
+                X_rows.append(X * sc)
+                y_rows.append(y * sc)
+            Xa = np.vstack(X_rows)
+            ya = np.concatenate(y_rows)
+            XtX = Xa.T @ Xa
+            Xty = Xa.T @ ya
+            I_s = np.eye(len(cidx), dtype=np.float64)
+            for alpha in alphas_a:
+                w_s = np.linalg.solve(XtX + alpha * I_s, Xty)
+                c_v = _eval_sub(w_s)
+                if c_v > best_c:
+                    best_c = c_v
+                    best_w = w_s
+                    best_tag = f"{scheme}:{alpha}"
+
+        # On REST (2 actions: HEAL vs SMITH), cosine == binary sign accuracy!
+        # Also test L2 LogisticRegression directly predicting sign(HEAL - SMITH)
+        if scr == "REST" and not fast:
+            X_rest = np.stack([X[0] for X in tr_X_sub], axis=0)  # row 0 is HEAL centered
+            y_diff = np.array([float(y[0]) for y in tr_y_sub], dtype=np.float64)
+            y_bin = (y_diff > 0.0).astype(np.int32)
+            if 5 <= int(y_bin.sum()) <= len(y_bin) - 5:
+                sw = np.clip(np.abs(y_diff) / max(1e-4, float(np.median(np.abs(y_diff)))), 0.25, 3.0)
+                for C_val in (0.05, 0.2, 0.8, 3.0):
+                    for use_sw in (False, True):
+                        clf = LogisticRegression(C=C_val, fit_intercept=False, max_iter=500)
+                        clf.fit(X_rest, y_bin, sample_weight=sw if use_sw else None)
+                        w_lr = clf.coef_[0].astype(np.float64)
+                        c_v = _eval_sub(w_lr)
+                        if c_v > best_c:
+                            best_c = c_v
+                            # Scale w_lr to match typical REST delta amplitude for clean magnitude
+                            med_mag = max(0.05, float(np.median(np.abs(y_diff))))
+                            pred_mag = max(1e-4, float(np.median(np.abs(X_rest @ w_lr))))
+                            best_w = w_lr * (med_mag / pred_mag)
+                            best_tag = f"logreg_C{C_val}_sw{int(use_sw)}"
+
+        w_full[cidx] = best_w
+        scr_cfgs[scr] = best_tag
+
+    # Fit pwin_terms on train, select alpha on val
+    alphas_p = (0.5, 5.0, 30.0) if fast else (0.05, 0.2, 1.0, 4.0, 15.0, 60.0, 200.0)
+    Xp = tr_cache.X_p
+    XpTXp = Xp.T @ Xp
+    XpTyp = Xp.T @ tr_dpw
+    Pp = XpTXp.shape[0]
+    I_pp = np.eye(Pp, dtype=np.float64)
+
+    best_p_obj = -1e9
+    best_p_w = np.zeros(Pp, dtype=np.float64)
+    best_p_alpha = 4.0
+    for alpha in alphas_p:
+        wp = np.linalg.solve(XpTXp + alpha * I_pp, XpTyp)
+        sa, co = eval_pwin_metrics(va_cache.X_p, va_dpw, wp)
+        preds = va_cache.X_p @ wp
+        mse = float(np.mean((preds - va_dpw) ** 2))
+        var = max(1e-8, float(np.var(va_dpw)))
+        r2_p = max(-1.0, 1.0 - mse / var)
+        obj = 0.40 * sa + 0.40 * max(0.0, co) + 0.20 * max(0.0, r2_p)
+        if obj > best_p_obj:
+            best_p_obj = obj
+            best_p_w = wp
+            best_p_alpha = alpha
+
+    # Prune tiny near-zero weights for compact human-readable rulebook.json
+    action_terms = {
+        k: round(float(v), 5)
+        for k, v in zip(tr_cache.a_cols, w_full.tolist())
+        if abs(float(v)) >= 5e-4
+    }
+    pwin_terms = {
+        k: round(float(v), 5)
+        for k, v in zip(tr_cache.p_cols, best_p_w.tolist())
+        if abs(float(v)) >= 1e-5
+    }
+    w_a_pruned = np.array([action_terms.get(k, 0.0) for k in tr_cache.a_cols], dtype=np.float64)
+    w_p_pruned = np.array([pwin_terms.get(k, 0.0) for k in tr_cache.p_cols], dtype=np.float64)
+    val_cos, val_scr_cos = eval_action_cosine(va_cache.X_a_centered, va_dlg, w_a_pruned, va_cache.screens)
+    val_pw_sign, val_pw_corr = eval_pwin_metrics(va_cache.X_p, va_dpw, w_p_pruned)
+
+    params = {
+        "action_terms": action_terms,
+        "pwin_terms": pwin_terms,
+        "fit_screen_cfgs": scr_cfgs,
+        "fit_alpha_pwin": best_p_alpha,
+    }
+    metrics = {
+        "val_action_cosine": round(val_cos, 4),
+        "val_screen_cosine": val_scr_cos,
+        "val_pwin_sign_acc": round(val_pw_sign, 4),
+        "val_pwin_corr": round(val_pw_corr, 4),
+        "val_mean_dpwin": round(float(np.mean(va_dpw)), 5),
+        "n_action_terms": len(action_terms),
+        "n_pwin_terms": len(pwin_terms),
+    }
+    return params, metrics, w_a_pruned, w_p_pruned
+
+
+# ---------------------------------------------------------------------------
+# 5. Candidate Pool Construction, Val Screening & Diverse 3-Feature Selection
+# ---------------------------------------------------------------------------
+
+
+def _sample_panel(ch_states: list[dict[str, Any]], split_name: str, per_scr: int) -> list[dict[str, Any]]:
+    out = []
+    for scr in SCREENS:
+        cand = [s for s in ch_states if s["split"] == split_name and s["screen"] == scr]
+        out.extend(cand[:per_scr])
+    return out
+
+
+def _pair_cos(a: np.ndarray, b: np.ndarray) -> float:
+    return float(abs(np.dot(a.astype(np.float64), b.astype(np.float64))) / max(1e-12, np.linalg.norm(a) * np.linalg.norm(b)))
+
+
+def _one_sided_sym_cosine(pos_lg: list[np.ndarray], sym_lg: list[np.ndarray]) -> float:
+    cs = []
+    for p, s in zip(pos_lg, sym_lg):
+        n1, n2 = float(np.linalg.norm(p)), float(np.linalg.norm(s))
+        if n1 > 1e-8 and n2 > 1e-8:
+            cs.append(float(np.dot(p, s) / (n1 * n2)))
+    return float(np.mean(cs)) if cs else 0.0
+
+
+def _build_sparse_candidates_for_site(
+    lyr: int,
+    scope: str,
+    concepts: dict[str, Any],
+    D_sae: np.ndarray,
+    active_mask: np.ndarray,
+    source_tag: str = "TopK_SAE",
+) -> list[dict[str, Any]]:
+    """Build compact 1-4 latent sparse SAE / Skip-Transcoder candidate directions across 3 strategic families."""
+    M_pol = concepts["M_pol"]
+    tr_M = concepts["tr_M"]
+    g_nna = concepts["g_nna"]
+    g_margin = concepts["g_margin"]
+    g_skip = concepts["g_skip"]
+    g_shop_rem = concepts["g_shop_rem"]
+    g_rest = concepts["g_rest"]
+    g_pwin = concepts["g_pwin"]
+    eig0, eig1, eig2 = concepts["eig0"], concepts["eig1"], concepts["eig2"]
+
+    def _orth(v: np.ndarray, u: np.ndarray) -> np.ndarray:
+        return _unit(v - float(np.dot(v, u)) * u)
+
+    def _theo(d: np.ndarray) -> tuple[float, float]:
+        d64 = d.astype(np.float64)
+        p_snr = math.sqrt(max(0.0, 384.0 * float(d64 @ M_pol @ d64) / tr_M))
+        pw_dot = abs(float(np.dot(d64, g_pwin)))
+        return p_snr, pw_dot
+
+    raw_targets: list[tuple[str, str, np.ndarray, tuple[int, ...]]] = [
+        # Family 1: Policy Valuation & Confidence Circuit
+        ("policy_valuation", "nna", g_nna, (4, 8, 12, 16)),
+        ("policy_valuation", "margin", g_margin, (8, 16)),
+        ("policy_valuation", "eig0", eig0, (8, 16)),
+        # Family 2: Pass & Economy Discipline Circuit (orthogonalized & raw)
+        ("skip_discipline", "skip", g_skip, (8, 16)),
+        ("skip_discipline", "skip_orth", _orth(g_skip, g_nna), (8, 16)),
+        ("skip_discipline", "shop_rem_orth", _orth(g_shop_rem, g_nna), (8, 16)),
+        ("skip_discipline", "eig1", eig1, (4, 8, 16)),
+        # Family 3: Survival Tempo & Run-Health Value Circuit
+        ("survival_health", "pwin", g_pwin, (8, 16)),
+        ("survival_health", "rest_orth", _orth(g_rest, g_nna), (8, 16)),
+        ("survival_health", "pw_rest_50", _unit(0.50 * g_pwin + 0.50 * _orth(g_rest, g_nna)), (8, 16)),
+        ("survival_health", "pw_eig1_40", _unit(0.40 * g_pwin + 0.60 * eig1), (8, 16)),
+        ("survival_health", "pw_eig1_60", _unit(0.60 * g_pwin + 0.40 * eig1), (8, 16)),
+        ("survival_health", "pw_eig2_50", _unit(0.50 * g_pwin + 0.50 * eig2), (8, 16)),
+        ("survival_health", "pw_skip_45", _unit(0.45 * g_pwin + 0.55 * _orth(g_skip, g_nna)), (8, 16)),
+    ]
+
+    cands: list[dict[str, Any]] = []
+    # Also add top-2 individual single-latent SAE atoms ranked by M_pol and by M_pol * |g_pwin|
+    D64 = D_sae.astype(np.float64)
+    D64 = D64 / np.maximum(np.linalg.norm(D64, axis=1, keepdims=True), 1e-12)
+    atom_pol = np.einsum("ij,jk,ik->i", D64, M_pol, D64)
+    atom_pw = np.abs(D64 @ g_pwin)
+    atom_pol_m = np.where(active_mask, atom_pol, -1.0)
+    top_single_pol = np.argsort(atom_pol_m)[::-1][:2]
+    for idx in top_single_pol:
+        if atom_pol_m[idx] > 0:
+            d = D64[idx].astype(np.float32)
+            p_snr, pw_dot = _theo(d)
+            cands.append({
+                "family": "policy_valuation",
+                "tag": f"single_pol_f{int(idx)}",
+                "source": source_tag,
+                "layer": lyr,
+                "token_scope": scope,
+                "direction": d,
+                "latents": [int(idx)],
+                "coeffs": [1.0],
+                "theo_snr": p_snr,
+                "theo_pw_dot": pw_dot,
+            })
+    joint_single = np.where(active_mask, np.sqrt(np.maximum(atom_pol, 0.0)) * (0.2 + atom_pw), -1.0)
+    top_single_sh = np.argsort(joint_single)[::-1][:2]
+    for idx in top_single_sh:
+        if joint_single[idx] > 0:
+            d = D64[idx].astype(np.float32)
+            p_snr, pw_dot = _theo(d)
+            cands.append({
+                "family": "survival_health",
+                "tag": f"single_sh_f{int(idx)}",
+                "source": source_tag,
+                "layer": lyr,
+                "token_scope": scope,
+                "direction": d,
+                "latents": [int(idx)],
+                "coeffs": [1.0],
+                "theo_snr": p_snr,
+                "theo_pw_dot": pw_dot,
+            })
+
+    for fam, tag, targ, m_list in raw_targets:
+        if np.linalg.norm(targ) < 0.5:
+            continue
+        for m in m_list:
+            d, lats, coeffs = sparse_omp_project(targ, D_sae, m=m, active_mask=active_mask)
+            if not lats:
+                continue
+            p_snr, pw_dot = _theo(d)
+            cands.append({
+                "family": fam,
+                "tag": f"{tag}_m{m}",
+                "source": source_tag,
+                "layer": lyr,
+                "token_scope": scope,
+                "direction": d,
+                "latents": lats,
+                "coeffs": coeffs,
+                "theo_snr": p_snr,
+                "theo_pw_dot": pw_dot,
+            })
+
+    # Deduplicate near-identical candidates within the same (layer, scope, family)
+    dedup: list[dict[str, Any]] = []
+    # Sort so highest analytical potential comes first
+    cands.sort(
+        key=lambda c: c["theo_snr"] + (8.0 * c["theo_pw_dot"] if c["family"] == "survival_health" else 0.0),
+        reverse=True,
+    )
+    for c in cands:
+        if any(
+            x["family"] == c["family"] and _pair_cos(x["direction"], c["direction"]) > 0.94
+            for x in dedup
+        ):
+            continue
+        dedup.append(c)
+
+    # Keep top candidates per family at this (layer, scope) for live GPU val screening
+    selected: list[dict[str, Any]] = []
+    for fam, cap in (("policy_valuation", 3), ("skip_discipline", 4), ("survival_health", 5)):
+        f_list = [c for c in dedup if c["family"] == fam]
+        selected.extend(f_list[:cap])
+    return selected
+
+
+def _orient_direction_on_train(
+    family: str,
+    dvec: np.ndarray,
+    tr_states: list[dict[str, Any]],
+    tr_dlg: list[np.ndarray],
+    tr_dpw: np.ndarray,
+) -> tuple[np.ndarray, list[np.ndarray], np.ndarray]:
+    """Deterministic sign convention strictly from train steering deltas."""
+    flip = False
+    if family == "survival_health":
+        if float(np.mean(tr_dpw)) < 0:
+            flip = True
+    elif family == "skip_discipline":
+        cr_d = [float(dlg[-1]) for st, dlg in zip(tr_states, tr_dlg) if st["screen"] == "CARD_REWARD"]
+        if cr_d and float(np.mean(cr_d)) < 0:
+            flip = True
+    else:  # policy_valuation: positive aligns with advisor centered score
+        dots = []
+        for st, dlg in zip(tr_states, tr_dlg):
+            sc = np.array(nna.predict(st)["action_scores"], dtype=np.float64)
+            sc = sc - np.mean(sc)
+            dots.append(float(np.dot(sc, dlg)))
+        if dots and float(np.mean(dots)) < 0:
+            flip = True
+    if flip:
+        return -dvec, [-x for x in tr_dlg], -tr_dpw
+    return dvec, tr_dlg, tr_dpw
+
+
+def _cand_val_score(c: dict[str, Any]) -> float:
+    lg_snr = float(c["scr_lg_snr"])
+    pw_snr = float(c["scr_pw_snr"])
+    min_scr = float(c["scr_min_scr_snr"])
+    act_cos = max(0.0, float(c["scr_val_cos"]))
+    pw_align = 0.5 * float(c["scr_pw_sign"]) + 0.5 * max(0.0, float(c["scr_pw_corr"]))
+    os_cos = max(0.0, float(c["scr_os_cos"]))
+
+    if c["family"] == "survival_health":
+        snr_term = min(lg_snr, 24.0) + 0.35 * min(pw_snr, 24.0) + 0.45 * min(min_scr, 14.0)
+        align_term = 0.72 * act_cos + 0.28 * pw_align
+    else:
+        snr_term = min(lg_snr, 26.0) + 0.12 * min(pw_snr, 18.0) + 0.50 * min(min_scr, 16.0)
+        align_term = 0.85 * act_cos + 0.15 * pw_align
+
+    # Strongly reward clean linear consistency between one-sided and symmetric steering
+    lin_bonus = 0.25 + 0.75 * (os_cos ** 2)
+    return float(snr_term * (align_term ** 1.6) * lin_bonus)
+
+
+def select_three_distinct_concepts(screened: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Select 3 distinct concepts (policy_valuation, survival_health, skip_discipline) per character
+    strictly on val, enforcing pairwise |cos| < 0.50, strong multi-screen SNR, and high linearity."""
+    for c in screened:
+        c["val_score"] = _cand_val_score(c)
+
+    def _pick_best(
+        pool: list[dict[str, Any]],
+        chosen: list[dict[str, Any]],
+        *,
+        min_lg: float = 5.0,
+        min_scr: float = 2.0,
+        min_pw: float = 0.0,
+        min_os: float = 0.85,
+        max_cos: float = 0.50,
+    ) -> dict[str, Any] | None:
+        valid = []
+        for c in pool:
+            if any(_pair_cos(c["direction"], x["direction"]) >= max_cos for x in chosen):
+                continue
+            if (
+                c["scr_lg_snr"] >= min_lg
+                and c["scr_min_scr_snr"] >= min_scr
+                and c["scr_pw_snr"] >= min_pw
+                and c["scr_os_cos"] >= min_os
+            ):
+                valid.append(c)
+        if not valid:
+            return None
+        valid.sort(key=lambda x: x["val_score"], reverse=True)
+        return valid[0]
+
+    chosen: list[dict[str, Any]] = []
+
+    # 1. Policy Valuation & Confidence Circuit
+    f1_pool = [c for c in screened if c["family"] == "policy_valuation"]
+    c1 = (
+        _pick_best(f1_pool, chosen, min_lg=11.0, min_scr=5.0, min_os=0.88)
+        or _pick_best(f1_pool, chosen, min_lg=8.0, min_scr=4.0, min_os=0.82)
+        or _pick_best(screened, chosen, min_lg=6.0, min_scr=2.5, min_os=0.75)
+    )
+    assert c1 is not None
+    chosen.append(c1)
+
+    # 2. Survival Tempo & Run-Health Value Circuit (strong BOTH logit SNR and P(Win) SNR!)
+    f3_pool = [c for c in screened if c["family"] == "survival_health"]
+    c3 = (
+        _pick_best(f3_pool, chosen, min_lg=7.5, min_scr=3.5, min_pw=7.0, min_os=0.85)
+        or _pick_best(f3_pool, chosen, min_lg=6.5, min_scr=3.0, min_pw=5.0, min_os=0.82)
+        or _pick_best(screened, chosen, min_lg=6.0, min_scr=2.5, min_pw=5.0, min_os=0.80)
+        or _pick_best(f3_pool, chosen, min_lg=4.5, min_scr=2.0, min_pw=3.0, min_os=0.70)
+        or _pick_best(screened, chosen, min_lg=3.0, min_scr=1.0, min_pw=0.0, min_os=0.50)
+    )
+    assert c3 is not None
+    chosen.append(c3)
+
+    # 3. Draft & Shop Economy Skip-Discipline Circuit
+    f2_pool = [c for c in screened if c["family"] == "skip_discipline"]
+    c2 = (
+        _pick_best(f2_pool, chosen, min_lg=8.0, min_scr=3.5, min_os=0.85)
+        or _pick_best(f2_pool, chosen, min_lg=6.5, min_scr=2.5, min_os=0.80)
+        or _pick_best(screened, chosen, min_lg=6.0, min_scr=2.0, min_os=0.75)
+        or _pick_best(screened, chosen, min_lg=3.0, min_scr=1.0, min_os=0.50)
+    )
+    assert c2 is not None
+    chosen.append(c2)
+
+    chosen[0]["role"] = "policy_valuation"
+    chosen[1]["role"] = "survival_health"
+    chosen[2]["role"] = "skip_discipline"
+    return chosen
+
+
+def _build_hypothesis_text(
+    ch: str,
+    role: str,
+    lyr: int,
+    scope: str,
+    lats: list[int],
+    source: str,
+    test_lg_snr: float,
+    test_pw_snr: float,
+    test_cos: float,
+    test_mean_dpw: float,
+) -> str:
+    lat_s = ",".join(str(x) for x in lats)
+    if role == "policy_valuation":
+        return (
+            f"Multi-screen policy valuation and confidence circuit in {ch} block {lyr} "
+            f"({scope}, {source} latents [{lat_s}]): amplifies preference margins for high-tier cards, "
+            f"relics, and upgrades across all 4 screens (held-out test logit SNR {test_lg_snr:.1f}x, "
+            f"directional alignment {test_cos:.2f})."
+        )
+    if role == "skip_discipline":
+        return (
+            f"Draft and shop economy discipline circuit in {ch} block {lyr} "
+            f"({scope}, {source} latents [{lat_s}]): shifts card-reward and shop logits between "
+            f"selective acquisition and disciplined SKIP/LEAVE_SHOP/REMOVE_CARD plays across run contexts "
+            f"(held-out test logit SNR {test_lg_snr:.1f}x, directional alignment {test_cos:.2f})."
+        )
+    pw_dir = "raises" if test_mean_dpw >= 0 else "lowers"
+    return (
+        f"Coupled run-health and survival-tempo circuit in {ch} block {lyr} "
+        f"({scope}, {source} latents [{lat_s}]): jointly {pw_dir} predicted P(Win) "
+        f"(test P(Win) SNR {test_pw_snr:.1f}x) and steers campfire HEAL/SMITH and defensive scaling "
+        f"(test logit SNR {test_lg_snr:.1f}x, directional alignment {test_cos:.2f})."
+    )
+
+
+def _rule_id_for_role(ch: str, role: str) -> str:
+    cl = ch.lower()
+    if role == "policy_valuation":
+        return f"{cl}_card_reward_card_tier_and_role"
+    if role == "skip_discipline":
+        return f"{cl}_card_reward_skip_discipline"
+    return f"{cl}_rest_campfire_heal_frontier"
+
+
 def main() -> None:
     t0 = time.time()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -599,186 +1253,314 @@ def main() -> None:
     gen_dir = _WS / "datasets" / "generated"
     acts_dir = gen_dir / "acts"
 
-    ont = STS2Ontology()
     primary = json.loads((gen_dir / "primary_states.json").read_text(encoding="utf-8"))
     v22_map = json.loads((gen_dir / "v22_outputs.json").read_text(encoding="utf-8"))
 
-    exported_features: list[dict[str, Any]] = []
+    # Verify zero cluster leakage across splits before starting
+    split_clusters: dict[str, set[tuple[str, int]]] = {"train": set(), "val": set(), "test": set()}
+    for st in primary:
+        split_clusters[st["split"]].add((st["character"], int(st["cluster_id"])))
+    assert not (split_clusters["train"] & split_clusters["val"]), "train/val cluster overlap!"
+    assert not (split_clusters["train"] & split_clusters["test"]), "train/test cluster overlap!"
+    assert not (split_clusters["val"] & split_clusters["test"]), "val/test cluster overlap!"
+
+    per_char_exports: dict[str, list[dict[str, Any]]] = {}
     feature_effect_params: dict[str, Any] = {}
     sae_feature_cards: list[dict[str, Any]] = []
-    decomp_summary: dict[str, Any] = {"per_character": {}, "steering_verification": []}
+    decomp_summary: dict[str, Any] = {
+        "version": "2.0",
+        "per_character": {},
+        "steering_verification": [],
+        "steering_verification_test": [],
+    }
 
     for ch_idx, ch in enumerate(CHARACTERS):
         t1 = time.time()
         cap_layers = layers_for_char(ch)
         l_mid, l_last = cap_layers[1], cap_layers[2]
+        n_layers = 12 if ch == "DEFECT" else 8
 
         ch_states = [s for s in primary if s["character"] == ch]
         tr_mask = np.array([s["split"] == "train" for s in ch_states])
         va_mask = np.array([s["split"] == "val" for s in ch_states])
 
+        # Load pre-harvested acts for Skip Transcoder & Crosscoder summary metrics
         npz = np.load(acts_dir / f"{ch.lower()}_v22_acts.npz", allow_pickle=False)
-        X_mid_g = npz[f"L{l_mid}_global"].astype(np.float32)
-        X_mid_d = npz[f"L{l_mid}_dec"].astype(np.float32)
-        X_last_g = npz[f"L{l_last}_global"].astype(np.float32)
+        X_mid_g_npz = npz[f"L{l_mid}_global"].astype(np.float32)
         mlp_in = npz["mlp_in"].astype(np.float32)
         mlp_out = npz["mlp_out"].astype(np.float32)
 
-        # 1. Train TopK SAEs on L_mid_global and L_last_global + Skip Transcoder on L_mid MLP
-        sae_mid, sae_mid_m = train_topk_sae(X_mid_g[tr_mask], X_mid_g[va_mask], device, n_latents=1024, k=16)
-        sae_last, sae_last_m = train_topk_sae(X_last_g[tr_mask], X_last_g[va_mask], device, n_latents=1024, k=16)
         tc_mid, tc_mid_m = train_skip_transcoder(
             mlp_in[tr_mask], mlp_out[tr_mask], mlp_in[va_mask], mlp_out[va_mask], device, n_latents=1024, k=16
         )
-
-        # 2. Train Sparse Crosscoder (v2.1 <-> v2.2) on paired val activations
         v21_npz = np.load(acts_dir / f"{ch.lower()}_v21_val_acts.npz", allow_pickle=False)
         v21_ids = v21_npz["state_ids"].tolist()
         id_to_pos = {s["state_id"]: i for i, s in enumerate(ch_states)}
-        v22_pair = np.stack([X_mid_g[id_to_pos[sid]] for sid in v21_ids], axis=0)
-        v21_pair = v21_npz["mid_global"].astype(np.float32)
-        cc_stats = train_crosscoder(v21_pair, v22_pair, device)
+        v22_pair = np.stack([X_mid_g_npz[id_to_pos[sid]] for sid in v21_ids], axis=0)
+        cc_stats = train_crosscoder(v21_npz["mid_global"].astype(np.float32), v22_pair, device)
 
-        # 3. Encode activations & compare SAE vs Skip Transcoder on P(Win) prediction
-        Z_mid = sae_encode_numpy(sae_mid, X_mid_g, device)
-        Z_last = sae_encode_numpy(sae_last, X_last_g, device)
+        # Load SpireNet v2.2 once for this character
+        ckpt_path = DEV_CKPTS[ch][-1][1]
+        loaded = load_model(ckpt_path, device=device, vocab_dir=vocab_dir)
+
+        # Candidate (layer, token_scope) sites across late transformer blocks
+        if n_layers == 12:
+            cand_layers = [8, 9, 10, 11]
+            cand_sites = [
+                (8, "global"),
+                (9, "global"), (9, "decision"),
+                (10, "global"), (10, "all"), (10, "decision"),
+                (11, "global"), (11, "all"),
+            ]
+        else:
+            cand_layers = [5, 6, 7]
+            cand_sites = [
+                (5, "global"),
+                (6, "global"), (6, "decision"),
+                (7, "global"), (7, "all"),
+            ]
+
+        # Harvest multi-layer activations across all ch_states in one GPU pass
+        acts_map = harvest_multilayer_acts(loaded, ch_states, cand_layers, device, batch_size=256)
+
+        # Train TopK SAEs strictly on train split for every candidate (layer, token_scope)
+        sae_map: dict[tuple[int, str], tuple[TopKSAE, dict[str, float], np.ndarray]] = {}
+        y_pwin_all = np.array([v22_map[s["state_id"]]["pwin"] for s in ch_states], dtype=np.float64)
+
+        def _r2(y_t: np.ndarray, y_p: np.ndarray) -> float:
+            return round(float(1.0 - np.sum((y_t - y_p) ** 2) / max(1e-12, np.sum((y_t - np.mean(y_t)) ** 2))), 4)
+
+        for lyr, sc in cand_sites:
+            X_site = acts_map[(lyr, sc)]
+            sae_s, sae_m = train_topk_sae(X_site[tr_mask], X_site[va_mask], device, n_latents=2048, k=16, epochs=120)
+            Z_tr = sae_encode_numpy(sae_s, X_site[tr_mask], device)
+            active_mask = (Z_tr > 0).sum(axis=0) >= 3
+            if (lyr, sc) in ((l_mid, "global"), (l_last, "global")):
+                Z_va = sae_encode_numpy(sae_s, X_site[va_mask], device)
+                r_pw = Ridge(alpha=20.0).fit(Z_tr, y_pwin_all[tr_mask])
+                sae_m["pwin_val_r2"] = _r2(y_pwin_all[va_mask], r_pw.predict(Z_va))
+            sae_map[(lyr, sc)] = (sae_s, sae_m, active_mask)
+
         with torch.inference_mode():
             Z_tc = tc_mid.encode(
                 torch.tensor((mlp_in - tc_mid._x_mu) / tc_mid._x_sc, dtype=torch.float32, device=device)  # type: ignore[attr-defined]
             ).cpu().numpy()
-
-        y_pwin = np.array([v22_map[s["state_id"]]["pwin"] for s in ch_states], dtype=np.float64)
-        # L1-regularized / Ridge probes on val split
-        r_sae_mid = Ridge(alpha=20.0).fit(Z_mid[tr_mask], y_pwin[tr_mask])
-        r_sae_last = Ridge(alpha=20.0).fit(Z_last[tr_mask], y_pwin[tr_mask])
-        r_tc = Ridge(alpha=20.0).fit(Z_tc[tr_mask], y_pwin[tr_mask])
-
-        def _r2(y_t, y_p):
-            return round(float(1.0 - np.sum((y_t - y_p) ** 2) / max(1e-12, np.sum((y_t - np.mean(y_t)) ** 2))), 4)
-
-        pwin_r2_sae_mid = _r2(y_pwin[va_mask], r_sae_mid.predict(Z_mid[va_mask]))
-        pwin_r2_sae_last = _r2(y_pwin[va_mask], r_sae_last.predict(Z_last[va_mask]))
-        pwin_r2_tc = _r2(y_pwin[va_mask], r_tc.predict(Z_tc[va_mask]))
+        r_tc = Ridge(alpha=20.0).fit(Z_tc[tr_mask], y_pwin_all[tr_mask])
+        pwin_r2_tc = _r2(y_pwin_all[va_mask], r_tc.predict(Z_tc[va_mask]))
 
         decomp_summary["per_character"][ch] = {
             "l_mid": l_mid,
             "l_last": l_last,
-            "sae_mid": {**sae_mid_m, "pwin_val_r2": pwin_r2_sae_mid},
-            "sae_last": {**sae_last_m, "pwin_val_r2": pwin_r2_sae_last},
+            "sae_mid": sae_map[(l_mid, "global")][1],
+            "sae_last": sae_map[(l_last, "global")][1],
             "skip_transcoder_mid": {**tc_mid_m, "pwin_val_r2": pwin_r2_tc},
             "crosscoder_v21_v22": cc_stats,
         }
 
-        # 4. Extract 3 high-SNR Attribution-Patched TopK SAE concept directions per character (18 total across all 6 chars!)
-        norm_mid = float(np.mean(np.linalg.norm(X_mid_g[tr_mask], axis=-1)))
-        norm_last = float(np.mean(np.linalg.norm(X_last_g[tr_mask], axis=-1)))
+        # Build zero-leakage panels:
+        # - Stage 1 screening: tr_grad (140), tr_screen (240), va_screen (160)
+        # - Stage 3 full fitting: ALL train states (~2,031-2,331/char) and ALL val states (~592-849/char)
+        # - Final test evaluation: te_full (320 balanced states: 80/screen, 100% untouched until Stage 3!)
+        tr_full = [s for s in ch_states if s["split"] == "train"]
+        tr_screen = _sample_panel(ch_states, "train", 60)  # 240 states
+        tr_grad = _sample_panel(ch_states, "train", 35)    # 140 states
+        va_full = [s for s in ch_states if s["split"] == "val"]
+        va_screen = _sample_panel(ch_states, "val", 40)    # 160 states
+        te_full = _sample_panel(ch_states, "test", 80)     # 320 states
 
-        # Build balanced train/val steering panels (160 train, 160 val: 40 per screen)
-        def _sample_panel(split_name: str, per_scr: int = 40) -> list[dict[str, Any]]:
-            out_p = []
-            for scr in ("CARD_REWARD", "SHOP", "REST", "DECK_UPGRADE"):
-                cand = [s for s in ch_states if s["split"] == split_name and s["screen"] == scr]
-                out_p.extend(cand[:per_scr])
-            return out_p
+        # Precompute symbolic basis caches matching `non_neural_advisor.py`
+        tr_full_cache = SymbolicPanelCache(tr_full)
+        a_cols, p_cols = tr_full_cache.a_cols, tr_full_cache.p_cols
+        tr_scr_cache = SymbolicPanelCache(tr_screen, a_cols=a_cols, p_cols=p_cols)
+        va_scr_cache = SymbolicPanelCache(va_screen, a_cols=a_cols, p_cols=p_cols)
+        va_full_cache = SymbolicPanelCache(va_full, a_cols=a_cols, p_cols=p_cols)
+        te_full_cache = SymbolicPanelCache(te_full, a_cols=a_cols, p_cols=p_cols)
 
-        tr_panel = _sample_panel("train", 40)
-        va_panel = _sample_panel("val", 40)
+        # Pre-collate onto GPU once
+        tr_grad_pre = precollate_panel(loaded, tr_grad, device, batch_size=160)
+        tr_scr_pre = precollate_panel(loaded, tr_screen, device, batch_size=240)
+        va_scr_pre = precollate_panel(loaded, va_screen, device, batch_size=160)
+        va_scr_base = run_baseline_outputs(loaded, va_scr_pre)
 
-        # Load v2.2 model ONCE and pre-collate tr_panel & va_panel onto GPU ONCE!
-        ckpt_path = DEV_CKPTS[ch][-1][1]
-        loaded = load_model(ckpt_path, device=device, vocab_dir=vocab_dir)
-        tr_pre = precollate_panel(loaded, tr_panel, device)
-        va_pre = precollate_panel(loaded, va_panel, device)
+        # Stage 1: Generate sparse 1-16 latent SAE candidates across all sites & screen live on val
+        screened_cands: list[dict[str, Any]] = []
+        ctrl_scr_cache: dict[tuple[int, str], tuple[np.ndarray, np.ndarray]] = {}
 
-        # Extract Attribution-Patched TopK SAE concept directions strictly on tr_panel!
-        d_pwin, lat_pwin = extract_causal_sae_direction(loaded, sae_last, tr_panel, l_last, "global", "pwin", device, top_m=16)
-        d_skip, lat_skip = extract_causal_sae_direction(loaded, sae_last, tr_panel, l_last, "global", "skip", device, top_m=16)
-        d_heal, lat_heal = extract_causal_sae_direction(loaded, sae_mid, tr_panel, l_mid, "global", "rest", device, top_m=16)
+        for lyr, sc in cand_sites:
+            X_tr_site = acts_map[(lyr, sc)][tr_mask]
+            h_norm = float(np.mean(np.linalg.norm(X_tr_site, axis=-1)))
+            alpha_val = 0.18 * h_norm
+            if alpha_val < 1e-4:
+                continue
 
-        candidate_specs = [
-            (
-                f"{ch.lower()}_L{l_last}_pwin_health",
-                f"{ch.lower()}_run_health_win_axis",
-                l_last,
-                "global",
-                d_pwin,
-                lat_pwin[:4],
-                0.28 * norm_last,
-                f"Global run-health and win-probability axis in {ch} block {l_last} (TopK SAE latents {lat_pwin[:4]}): positive direction increases predicted P(Win) and shifts policy toward value-preserving macro plays.",
-            ),
-            (
-                f"{ch.lower()}_L{l_last}_skip_discipline",
-                f"{ch.lower()}_draft_skip_discipline",
-                l_last,
-                "global",
-                d_skip,
-                lat_skip[:4],
-                0.28 * norm_last,
-                f"Deck-thinning and pass-discipline circuit in {ch} block {l_last} (TopK SAE latents {lat_skip[:4]}): positive direction suppresses low-value card picks and shop purchases in favor of SKIP / LEAVE_SHOP.",
-            ),
-            (
-                f"{ch.lower()}_L{l_mid}_rest_survival",
-                f"{ch.lower()}_campfire_survival_frontier",
-                l_mid,
-                "global",
-                d_heal,
-                lat_heal[:4],
-                0.28 * norm_mid,
-                f"Campfire survival-vs-scaling circuit in {ch} block {l_mid} (TopK SAE latents {lat_heal[:4]}): positive direction shifts Rest Site preference from SMITH toward HEAL when run survival is threatened.",
-            ),
-        ]
+            concepts = compute_layer_concepts(loaded, tr_grad, tr_grad_pre, lyr, sc, device)
+            sae_s, _, active_mask = sae_map[(lyr, sc)]
+            D_sae = sae_s.W_dec.detach().cpu().numpy()
+            site_cands = _build_sparse_candidates_for_site(lyr, sc, concepts, D_sae, active_mask, source_tag="TopK_SAE")
 
-        for fid, rid, lyr, scope, dvec, top_lats, alpha_val, hyp in candidate_specs:
-            tr_dlg, tr_dpw = steer_and_measure(loaded, tr_panel, lyr, scope, dvec, alpha_val, device, precollated=tr_pre)
-            flip = False
-            if "pwin" in fid and float(np.mean(tr_dpw)) < 0:
-                flip = True
-            elif "skip" in fid:
-                cr_d = [dlg[-1] for st, dlg in zip(tr_panel, tr_dlg) if st["screen"] == "CARD_REWARD"]
-                if cr_d and float(np.mean(cr_d)) < 0:
-                    flip = True
-            elif "rest" in fid:
-                rs_d = [dlg[0] - dlg[1] for st, dlg in zip(tr_panel, tr_dlg) if st["screen"] == "REST"]
-                if rs_d and float(np.mean(rs_d)) < 0:
-                    flip = True
-            if flip:
-                dvec = -dvec
-                tr_dlg = [-x for x in tr_dlg]
-                tr_dpw = -tr_dpw
+            # Also add Skip Transcoder decoder candidates at (l_mid, "global")
+            if lyr == l_mid and sc == "global":
+                D_tc = tc_mid.W2.weight.detach().cpu().numpy().T  # (1024, 384)
+                tc_norms = np.linalg.norm(D_tc, axis=1)
+                tc_active = tc_norms > 1e-4
+                tc_cands = _build_sparse_candidates_for_site(
+                    lyr, sc, concepts, D_tc, tc_active, source_tag="SkipTranscoder"
+                )
+                site_cands.extend(tc_cands[:4])
 
-            va_dlg, va_dpw = steer_and_measure(loaded, va_panel, lyr, scope, dvec, alpha_val, device, precollated=va_pre)
+            # Precompute 8 random controls for this (lyr, sc) on va_screen
+            if (lyr, sc) not in ctrl_scr_cache:
+                ctrls = make_orthogonal_random_controls(np.ones(384, dtype=np.float32), n_ctrl=8, seed=500 + ch_idx * 31 + lyr * 7)
+                c_lg_all, c_pw_all = [], []
+                for rv in ctrls:
+                    cdlg, cdpw = steer_and_measure(loaded, va_screen, lyr, sc, rv, alpha_val, device, precollated=va_scr_pre)
+                    c_lg_all.append(np.array([float(np.linalg.norm(x)) for x in cdlg]))
+                    c_pw_all.append(np.abs(cdpw))
+                ctrl_scr_cache[(lyr, sc)] = (np.mean(c_lg_all, axis=0), np.mean(c_pw_all, axis=0))
 
-            # Compare against 8 matched-norm orthogonal random control directions on va_panel!
-            ctrls = make_orthogonal_random_controls(dvec, n_ctrl=8, seed=100 + ch_idx * 10 + lyr)
-            ctrl_lg_norms = []
-            ctrl_pw_abs = []
-            for rvec in ctrls:
-                c_dlg, c_dpw = steer_and_measure(loaded, va_panel, lyr, scope, rvec, alpha_val, device, precollated=va_pre)
-                ctrl_lg_norms.append(np.array([float(np.linalg.norm(x)) for x in c_dlg]))
-                ctrl_pw_abs.append(np.abs(c_dpw))
-            mean_ctrl_lg_per_state = np.mean(ctrl_lg_norms, axis=0)
-            mean_ctrl_pw_per_state = np.mean(ctrl_pw_abs, axis=0)
+            c_lg_ref, c_pw_ref = ctrl_scr_cache[(lyr, sc)]
 
-            feat_lg_per_state = np.array([float(np.linalg.norm(x)) for x in va_dlg])
-            feat_pw_per_state = np.abs(va_dpw)
+            for cand in site_cands:
+                dvec = cand["direction"]
+                tr_dlg, tr_dpw = steer_and_measure(loaded, tr_screen, lyr, sc, dvec, alpha_val, device, precollated=tr_scr_pre)
+                dvec, tr_dlg, tr_dpw = _orient_direction_on_train(cand["family"], dvec, tr_screen, tr_dlg, tr_dpw)
+                cand["direction"] = dvec
+                cand["alpha"] = alpha_val
 
-            lg_ratio = float(np.mean(feat_lg_per_state) / max(1e-8, np.mean(mean_ctrl_lg_per_state)))
-            pw_ratio = float(np.mean(feat_pw_per_state) / max(1e-8, np.mean(mean_ctrl_pw_per_state)))
-            p_lg = float(wilcoxon(feat_lg_per_state, mean_ctrl_lg_per_state, alternative="greater").pvalue)
-            p_pw = float(wilcoxon(feat_pw_per_state, mean_ctrl_pw_per_state, alternative="greater").pvalue)
+                va_res = steer_and_measure_full(loaded, lyr, sc, dvec, alpha_val, device, va_scr_pre, base_out=va_scr_base)
+                va_dlg, va_dpw = va_res["sym_lg"], va_res["sym_pw"]
+                os_cos = _one_sided_sym_cosine(va_res["pos_lg"], va_dlg)
 
-            # Fit compact symbolic effect predictor on train steering deltas, verify on val
-            eff_params, eff_metrics = fit_and_eval_symbolic_effect(
-                ont, tr_panel, tr_dlg, tr_dpw, va_panel, va_dlg, va_dpw
+                f_lg = np.array([float(np.linalg.norm(x)) for x in va_dlg])
+                f_pw = np.abs(va_dpw)
+                lg_snr = float(np.mean(f_lg) / max(1e-8, np.mean(c_lg_ref)))
+                pw_snr = float(np.mean(f_pw) / max(1e-8, np.mean(c_pw_ref)))
+                scr_snrs = {}
+                for s_nm in SCREENS:
+                    idx_s = [i for i, st in enumerate(va_screen) if st["screen"] == s_nm]
+                    scr_snrs[s_nm] = float(np.mean(f_lg[idx_s]) / max(1e-8, np.mean(c_lg_ref[idx_s]))) if idx_s else 0.0
+                min_scr_snr = min(scr_snrs.values()) if scr_snrs else 0.0
+
+                _, eff_m, _, _ = fit_symbolic_effect_tuned(
+                    tr_scr_cache, tr_dlg, tr_dpw, va_scr_cache, va_dlg, va_dpw, fast=True
+                )
+                cand.update({
+                    "scr_lg_snr": lg_snr,
+                    "scr_pw_snr": pw_snr,
+                    "scr_min_scr_snr": min_scr_snr,
+                    "scr_per_screen_snr": {k: round(v, 2) for k, v in scr_snrs.items()},
+                    "scr_val_cos": eff_m["val_action_cosine"],
+                    "scr_pw_sign": eff_m["val_pwin_sign_acc"],
+                    "scr_pw_corr": eff_m["val_pwin_corr"],
+                    "scr_os_cos": os_cos,
+                })
+                screened_cands.append(cand)
+
+        # Stage 2: Select 3 distinct concepts enforcing pairwise |cos| < 0.50 strictly on val
+        chosen = select_three_distinct_concepts(screened_cands)
+        pair_cos_max = max(
+            _pair_cos(chosen[i]["direction"], chosen[j]["direction"])
+            for i in range(3) for j in range(i + 1, 3)
+        )
+        print(f"\n[{ch}] Screened {len(screened_cands)} sparse candidates -> selected 3 distinct concepts (max pairwise |cos|={pair_cos_max:.3f}):")
+
+        # Stage 3: Full train (~2,200) / val (~650) / untouched test (320) harvest + per-screen fit + verification
+        tr_full_pre = precollate_panel(loaded, tr_full, device, batch_size=256)
+        va_full_pre = precollate_panel(loaded, va_full, device, batch_size=256)
+        te_full_pre = precollate_panel(loaded, te_full, device, batch_size=256)
+        va_full_base = run_baseline_outputs(loaded, va_full_pre)
+        te_full_base = run_baseline_outputs(loaded, te_full_pre)
+
+        ch_exports: list[dict[str, Any]] = []
+        for slot_i, cand in enumerate(chosen):
+            role = cand["role"]
+            lyr = int(cand["layer"])
+            scope = str(cand["token_scope"])
+            dvec = cand["direction"]
+            alpha_val = float(cand["alpha"])
+            fid = f"{ch.lower()}_L{lyr}_{scope}_{role}"
+            rid = _rule_id_for_role(ch, role)
+
+            # Harvest train (600), val (280), and untouched test (320) live steering deltas
+            tr_dlg, tr_dpw = steer_and_measure(loaded, tr_full, lyr, scope, dvec, alpha_val, device, precollated=tr_full_pre)
+            dvec, tr_dlg, tr_dpw = _orient_direction_on_train(role, dvec, tr_full, tr_dlg, tr_dpw)
+            va_res = steer_and_measure_full(loaded, lyr, scope, dvec, alpha_val, device, va_full_pre, base_out=va_full_base)
+            te_res = steer_and_measure_full(loaded, lyr, scope, dvec, alpha_val, device, te_full_pre, base_out=te_full_base)
+            # Also verify low-alpha (0.10 * h_norm) one-sided robustness on untouched test
+            te_low_res = steer_and_measure_full(
+                loaded, lyr, scope, dvec, 0.45 * alpha_val, device, te_full_pre, base_out=te_full_base
             )
+
+            # Exact per-feature 8 matched-norm orthogonal random controls on val & test
+            ctrls = make_orthogonal_random_controls(dvec, n_ctrl=8, seed=1000 + ch_idx * 50 + slot_i * 11 + lyr)
+
+            def _eval_split_snr(
+                panel: list[dict[str, Any]],
+                pre: list[tuple[dict[str, torch.Tensor], list[int]]],
+                res_obj: dict[str, Any],
+                alpha_eval: float,
+            ) -> dict[str, Any]:
+                c_lg_all, c_pw_all = [], []
+                for rv in ctrls:
+                    cdlg, cdpw = steer_and_measure(loaded, panel, lyr, scope, rv, alpha_eval, device, precollated=pre)
+                    c_lg_all.append(np.array([float(np.linalg.norm(x)) for x in cdlg]))
+                    c_pw_all.append(np.abs(cdpw))
+                c_lg = np.mean(c_lg_all, axis=0)
+                c_pw = np.mean(c_pw_all, axis=0)
+                f_lg = np.array([float(np.linalg.norm(x)) for x in res_obj["sym_lg"]])
+                f_pw = np.abs(res_obj["sym_pw"])
+                lg_r = float(np.mean(f_lg) / max(1e-8, np.mean(c_lg)))
+                pw_r = float(np.mean(f_pw) / max(1e-8, np.mean(c_pw)))
+                p_lg = float(wilcoxon(f_lg, c_lg, alternative="greater").pvalue)
+                p_pw = float(wilcoxon(f_pw, c_pw, alternative="greater").pvalue)
+                scr_r = {}
+                for s_nm in SCREENS:
+                    idx_s = [i for i, st in enumerate(panel) if st["screen"] == s_nm]
+                    scr_r[s_nm] = round(float(np.mean(f_lg[idx_s]) / max(1e-8, np.mean(c_lg[idx_s]))), 2)
+                return {
+                    "mean_logit_delta_norm": round(float(np.mean(f_lg)), 4),
+                    "ctrl_logit_delta_norm": round(float(np.mean(c_lg)), 4),
+                    "logit_ratio_vs_rand": round(lg_r, 3),
+                    "logit_wilcoxon_p": p_lg,
+                    "per_screen_logit_ratio": scr_r,
+                    "mean_abs_dpwin": round(float(np.mean(f_pw)), 5),
+                    "ctrl_abs_dpwin": round(float(np.mean(c_pw)), 5),
+                    "pwin_ratio_vs_rand": round(pw_r, 3),
+                    "pwin_wilcoxon_p": p_pw,
+                    "one_sided_sym_cosine": round(_one_sided_sym_cosine(res_obj["pos_lg"], res_obj["sym_lg"]), 4),
+                }
+
+            va_snr = _eval_split_snr(va_full, va_full_pre, va_res, alpha_val)
+            te_snr = _eval_split_snr(te_full, te_full_pre, te_res, alpha_val)
+
+            # Fit named symbolic predictor strictly on tr_full (600), tune on va_full (280)
+            eff_params, va_eff_m, w_a_pruned, w_p_pruned = fit_symbolic_effect_tuned(
+                tr_full_cache, tr_dlg, tr_dpw, va_full_cache, va_res["sym_lg"], va_res["sym_pw"], fast=False
+            )
+
+            # Evaluate ONCE on untouched test split (symmetric, one-sided, AND low-alpha one-sided!)
+            te_cos, te_scr_cos = eval_action_cosine(te_full_cache.X_a_centered, te_res["sym_lg"], w_a_pruned, te_full_cache.screens)
+            te_os_cos, _ = eval_action_cosine(te_full_cache.X_a_centered, te_res["pos_lg"], w_a_pruned, te_full_cache.screens)
+            te_low_cos, _ = eval_action_cosine(te_full_cache.X_a_centered, te_low_res["pos_lg"], w_a_pruned, te_full_cache.screens)
+            te_pw_sign, te_pw_corr = eval_pwin_metrics(te_full_cache.X_p, te_res["sym_pw"], w_p_pruned)
+            te_os_pw_sign, te_os_pw_corr = eval_pwin_metrics(te_full_cache.X_p, te_res["pos_pw"], w_p_pruned)
+
             feature_effect_params[fid] = {
                 "character": ch,
                 "layer": lyr,
                 "token_scope": scope,
-                **eff_params,
+                "role": role,
+                "action_terms": eff_params["action_terms"],
+                "pwin_terms": eff_params["pwin_terms"],
             }
 
-            exported_features.append({
+            hyp = _build_hypothesis_text(
+                ch, role, lyr, scope, cand["latents"], cand["source"],
+                te_snr["logit_ratio_vs_rand"], te_snr["pwin_ratio_vs_rand"], te_cos, float(np.mean(te_res["sym_pw"])),
+            )
+
+            val_rank_score = va_snr["logit_ratio_vs_rand"] * max(0.05, va_eff_m["val_action_cosine"])
+            feat_entry = {
                 "feature_id": fid,
                 "rule_id": rid,
                 "character": ch,
@@ -787,10 +1569,12 @@ def main() -> None:
                 "direction": [round(float(x), 6) for x in dvec.tolist()],
                 "hypothesis": hyp,
                 "is_artifact": False,
-            })
+                "_val_rank_score": val_rank_score,
+            }
+            ch_exports.append(feat_entry)
 
-            # Collect top-5 maximally activating states for agy verbalization
-            X_src = X_last_g if lyr == l_last else X_mid_g
+            # Collect top-5 / bottom-5 maximally activating states for interpretability cards
+            X_src = acts_map[(lyr, scope)]
             proj = X_src @ dvec
             top5_idx = np.argsort(proj)[::-1][:5]
             bot5_idx = np.argsort(proj)[:5]
@@ -798,12 +1582,17 @@ def main() -> None:
                 "feature_id": fid,
                 "rule_id": rid,
                 "character": ch,
+                "role": role,
                 "layer": lyr,
-                "top_sae_latents": top_lats,
-                "logit_effect_ratio_vs_rand": round(lg_ratio, 3),
-                "pwin_effect_ratio_vs_rand": round(pw_ratio, 3),
-                "val_action_cosine": eff_metrics["val_action_cosine"],
-                "val_pwin_sign_acc": eff_metrics["val_pwin_sign_acc"],
+                "token_scope": scope,
+                "source": cand["source"],
+                "top_sae_latents": cand["latents"],
+                "sae_coeffs": cand["coeffs"],
+                "test_logit_ratio_vs_rand": te_snr["logit_ratio_vs_rand"],
+                "test_pwin_ratio_vs_rand": te_snr["pwin_ratio_vs_rand"],
+                "test_action_cosine": round(te_cos, 4),
+                "test_pwin_sign_acc": round(te_pw_sign, 4),
+                "test_pwin_corr": round(te_pw_corr, 4),
                 "top_activating_examples": [
                     {
                         "screen": ch_states[i]["screen"],
@@ -828,36 +1617,93 @@ def main() -> None:
                 ],
             })
 
-            verif_rec = {
+            val_rec = {
                 "feature_id": fid,
+                "rule_id": rid,
                 "character": ch,
+                "role": role,
                 "layer": lyr,
                 "token_scope": scope,
+                "source": cand["source"],
+                "sae_latents": cand["latents"],
                 "alpha": round(alpha_val, 3),
-                "mean_logit_delta_norm": round(float(np.mean(feat_lg_per_state)), 4),
-                "ctrl_logit_delta_norm": round(float(np.mean(mean_ctrl_lg_per_state)), 4),
-                "logit_ratio_vs_rand": round(lg_ratio, 3),
-                "logit_wilcoxon_p": p_lg,
-                "mean_abs_dpwin": round(float(np.mean(feat_pw_per_state)), 5),
-                "ctrl_abs_dpwin": round(float(np.mean(mean_ctrl_pw_per_state)), 5),
-                "pwin_ratio_vs_rand": round(pw_ratio, 3),
-                "pwin_wilcoxon_p": p_pw,
-                **eff_metrics,
+                **va_snr,
+                **va_eff_m,
             }
-            decomp_summary["steering_verification"].append(verif_rec)
+            test_rec = {
+                "feature_id": fid,
+                "rule_id": rid,
+                "character": ch,
+                "role": role,
+                "layer": lyr,
+                "token_scope": scope,
+                "source": cand["source"],
+                "sae_latents": cand["latents"],
+                "alpha": round(alpha_val, 3),
+                **te_snr,
+                "test_action_cosine": round(te_cos, 4),
+                "test_screen_cosine": te_scr_cos,
+                "test_one_sided_action_cosine": round(te_os_cos, 4),
+                "test_low_alpha_one_sided_cosine": round(te_low_cos, 4),
+                "test_pwin_sign_acc": round(te_pw_sign, 4),
+                "test_pwin_corr": round(te_pw_corr, 4),
+                "test_one_sided_pwin_sign_acc": round(te_os_pw_sign, 4),
+                "test_one_sided_pwin_corr": round(te_os_pw_corr, 4),
+                "test_mean_dpwin": round(float(np.mean(te_res["sym_pw"])), 5),
+                "val_action_cosine": va_eff_m["val_action_cosine"],
+                "val_pwin_sign_acc": va_eff_m["val_pwin_sign_acc"],
+                "val_pwin_corr": va_eff_m["val_pwin_corr"],
+            }
+            decomp_summary["steering_verification"].append(val_rec)
+            decomp_summary["steering_verification_test"].append(test_rec)
+
             print(
-                f"  [STEER {fid}] lg_ratio={lg_ratio:.2f}x (p={p_lg:.1e}) "
-                f"pw_ratio={pw_ratio:.2f}x (p={p_pw:.1e}) "
-                f"val_cos={eff_metrics['val_action_cosine']:.3f} pw_sign={eff_metrics['val_pwin_sign_acc']:.3f}"
+                f"  [{fid:38s}] lats={cand['latents']} | "
+                f"TEST lg_SNR={te_snr['logit_ratio_vs_rand']:5.2f}x (min_scr={min(te_snr['per_screen_logit_ratio'].values()):4.1f}x) "
+                f"pw_SNR={te_snr['pwin_ratio_vs_rand']:5.2f}x | "
+                f"TEST cos={te_cos:.3f} (os={te_os_cos:.3f}, low={te_low_cos:.3f}) "
+                f"pw_sign={te_pw_sign:.3f} pw_r={te_pw_corr:.3f}"
             )
 
-        print(
-            f"[{ch}] SAE_mid R2={sae_mid_m['val_r2']} (pwin R2={pwin_r2_sae_mid}) | "
-            f"TC R2={tc_mid_m['val_r2']} (pwin R2={pwin_r2_tc}) | "
-            f"CC v22_spec={cc_stats['frac_v22_specialized_gt065']} ({time.time()-t1:.1f}s)"
-        )
+        # Sort this character's 3 features by validation SNR x alignment (highest first)
+        ch_exports.sort(key=lambda x: x["_val_rank_score"], reverse=True)
+        per_char_exports[ch] = ch_exports
+        print(f"  [{ch} finished in {time.time() - t1:.1f}s]")
         del loaded
         torch.cuda.empty_cache()
+
+    # Round-robin ordering across all 6 characters (rank-1 of each char, then rank-2, then rank-3)
+    exported_features: list[dict[str, Any]] = []
+    for rank_k in range(3):
+        for ch in CHARACTERS:
+            fe = dict(per_char_exports[ch][rank_k])
+            fe.pop("_val_rank_score", None)
+            exported_features.append(fe)
+
+    # Aggregate summary metrics on untouched test split
+    t_rows = decomp_summary["steering_verification_test"]
+    mean_test_lg_snr = float(np.mean([r["logit_ratio_vs_rand"] for r in t_rows]))
+    mean_test_pw_snr = float(np.mean([r["pwin_ratio_vs_rand"] for r in t_rows]))
+    mean_test_cos = float(np.mean([r["test_action_cosine"] for r in t_rows]))
+    mean_test_os_cos = float(np.mean([r["test_one_sided_action_cosine"] for r in t_rows]))
+    mean_test_pw_sign = float(np.mean([r["test_pwin_sign_acc"] for r in t_rows]))
+    mean_test_pw_corr = float(np.mean([r["test_pwin_corr"] for r in t_rows]))
+    # Compute internal causal faithfulness summary matching v1 style
+    mean_val_lg_snr = float(np.mean([r["logit_ratio_vs_rand"] for r in decomp_summary["steering_verification"]]))
+    mean_val_cos = float(np.mean([r["val_action_cosine"] for r in decomp_summary["steering_verification"]]))
+    decomp_summary["aggregate_test"] = {
+        "n_features": len(t_rows),
+        "mean_logit_snr": round(mean_test_lg_snr, 4),
+        "mean_pwin_snr": round(mean_test_pw_snr, 4),
+        "mean_action_cosine": round(mean_test_cos, 4),
+        "mean_one_sided_action_cosine": round(mean_test_os_cos, 4),
+        "mean_pwin_sign_acc": round(mean_test_pw_sign, 4),
+        "mean_pwin_corr": round(mean_test_pw_corr, 4),
+        "min_feature_logit_snr": round(min(r["logit_ratio_vs_rand"] for r in t_rows), 4),
+        "min_feature_action_cosine": round(min(r["test_action_cosine"] for r in t_rows), 4),
+        "mean_val_logit_snr": round(mean_val_lg_snr, 4),
+        "mean_val_action_cosine": round(mean_val_cos, 4),
+    }
 
     res_dir = _WS / "results"
     res_dir.mkdir(parents=True, exist_ok=True)
@@ -873,7 +1719,49 @@ def main() -> None:
     (res_dir / "mechanistic_decomp_summary.json").write_text(
         json.dumps(decomp_summary, indent=2), encoding="utf-8"
     )
-    print(f"\nExported {len(exported_features)} verified mechanistic features in {time.time()-t0:.1f}s!")
+
+    # Update ONLY `feature_effects` and `rule["feature_id"]` in `results/rulebook.json`,
+    # keeping all policy rules/weights/terms, entity tiers, pwin_models, and probe_classifier bit-exact!
+    rb_path = res_dir / "rulebook.json"
+    rb = json.loads(rb_path.read_text(encoding="utf-8"))
+    fids_by_ch_role: dict[tuple[str, str], str] = {}
+    for fid, spec in feature_effect_params.items():
+        fids_by_ch_role[(spec["character"], spec["role"])] = fid
+
+    for rule in rb.get("rules", []):
+        ch = str(rule.get("character", ""))
+        scr = str(rule.get("screen", ""))
+        rid = str(rule.get("rule_id", ""))
+        if ch not in CHARACTERS:
+            continue
+        if scr == "REST":
+            target_role = "survival_health"
+        elif "skip" in rid or "leave" in rid or "relic_and_removal" in rid:
+            target_role = "skip_discipline"
+        else:
+            target_role = "policy_valuation"
+        if (ch, target_role) in fids_by_ch_role:
+            rule["feature_id"] = fids_by_ch_role[(ch, target_role)]
+
+    rb["feature_effects"] = feature_effect_params
+    rb_text = json.dumps(rb, indent=2)
+    rb_bytes = len(rb_text.encode("utf-8"))
+    if rb_bytes > 500 * 1024:
+        # Use compact separators if needed (still human-readable JSON)
+        rb_text = json.dumps(rb, separators=(",", ":"))
+        rb_bytes = len(rb_text.encode("utf-8"))
+    assert rb_bytes <= 512 * 1024, f"rulebook.json exceeds 512 KB: {rb_bytes}"
+    rb_path.write_text(rb_text, encoding="utf-8")
+
+    print(
+        f"\n=== MECHANISTIC DECOMP V2 COMPLETE in {time.time() - t0:.1f}s ===\n"
+        f"  Exported {len(exported_features)} features (round-robin across 6 chars)\n"
+        f"  Held-out TEST Mean Logit SNR:       {mean_test_lg_snr:.2f}x (min={min(r['logit_ratio_vs_rand'] for r in t_rows):.2f}x)\n"
+        f"  Held-out TEST Mean P(Win) SNR:      {mean_test_pw_snr:.2f}x\n"
+        f"  Held-out TEST Mean Action Cosine:   {mean_test_cos:.4f} (one-sided={mean_test_os_cos:.4f})\n"
+        f"  Held-out TEST Mean P(Win) Sign Acc: {mean_test_pw_sign:.4f} (corr={mean_test_pw_corr:.4f})\n"
+        f"  Updated results/rulebook.json:      {rb_bytes} bytes ({rb_bytes/1024:.1f} KB)"
+    )
 
 
 if __name__ == "__main__":
