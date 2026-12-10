@@ -1,0 +1,324 @@
+idea:
+  title: Mechanistic Interpretability for Strategic Hypothesis Generation in Superhuman
+    Slay the Spire 2 RL Agents (SpireNet)
+  domain: artificial_intelligence
+  hypothesis: "Superhuman RL agents trained on complex imperfect-information deckbuilding\n\
+    games \u2014 specifically SpireNet (19M-class Entity Transformers achieving\n\
+    ~91.8% Ascension-10 win rate across all 6 Slay the Spire 2 characters in\nYuuLuo/spirenet\
+    \ and YuuLuo/spire-advisor) \u2014 encode human-learnable,\ncounter-intuitive\
+    \ strategic concepts inside their entity embeddings,\ncross-entity attention heads,\
+    \ and residual-stream subspaces. By combining\n(1) mechanistic decomposition (Sparse\
+    \ Autoencoders / Transcoders, linear &\nbilinear concept probes, cross-entity\
+    \ attention circuit analysis, and\ndevelopmental checkpoint diffs across v1.1/v2.0/v2.1/v2.2\
+    \ and Standard vs.\nDread weights) with (2) automated concept verbalization and\
+    \ hypothesis\ncrystallization (via the local `agy` CLI) and (3) rigorous causal\
+    \ and\ncounterfactual verification directly inside SpireNet (activation patching,\n\
+    feature steering, `random_ban_input` counterfactuals, and held-out\ndecision-surrogate\
+    \ fidelity), we can automatically extract compact,\nhuman-readable strategic hypotheses\
+    \ that:\n(a) faithfully predict SpireNet's held-out decisions \u2014 especially\
+    \ on\n\"absurd-looking\" counter-intuitive states where SpireNet strongly disagrees\n\
+    with standard human heuristics (`removal-ratings.json`, static card tiers,\nnaive\
+    \ synergy/rarity priors) \u2014 far better than black-box attribution or\nhand-crafted\
+    \ additive rules;\n(b) causally mediate SpireNet's policy logits and 51-bin HL-Gauss\
+    \ win-rate\npredictions ($P(\\text{Win})$, $V$) under activation intervention;\
+    \ and\n(c) cleanly separate *genuine superhuman strategic principles* (which\n\
+    strengthen monotonically from 4M/v2.1 to 19M/v2.2 checkpoints as A10 win\nrate\
+    \ increases) from *mechanistic RL artifacts/bugs* (e.g., recovering known\nfailure\
+    \ modes such as the Dolly's Mirror collapse and `DECK_ENCHANT`\nbottleneck as\
+    \ ground-truth validation checks).\n"
+  background:
+    description: "When superhuman game-playing RL agents emerge in rich strategy domains\n\
+      (like AlphaGo in Go or AlphaZero in chess), they routinely discover moves\n\
+      and macro-strategies that look \"absurd\" to expert humans yet prove\ndecisively\
+      \ effective. Recently, **SpireNet** (`YuuLuo/spirenet`) and its\nin-game real-time\
+      \ advisor **SpireAdvisor** (`YuuLuo/spire-advisor`)\nreleased open-weight superhuman\
+      \ RL agents for *Slay the Spire 2*\n(v0.114.0), reaching **~91.83% average Ascension-10\
+      \ win rate** across all\nsix characters (Ironclad, Silent, Defect, Regent, Necrobinder,\
+      \ Fool) using\npure-observation 19M-class Entity Transformers (`d_model=384`,\
+      \ 8\u201312 layers,\n8 heads, `d_id=96`, 51-bin HL-Gauss distributional critic,\
+      \ `aux_win` /\n`aux_floors` / `aux_hp` heads, and per-character mechanism/control\n\
+      modules) trained via asynchronous PPO + ExIt.\n\nThis creates an extraordinary\
+      \ \"AlphaGo moment\" testbed for **mechanistic\ninterpretability as a tool for\
+      \ scientific / strategic hypothesis\ngeneration and human learning** \u2014\
+      \ with two major technical advantages\nthat make it completely self-contained\
+      \ and executable on GPU compute nodes\n**without needing Steam or the proprietary\
+      \ `sts2.dll` game binary**:\n1. **Full Open Inference & Ontology Stack:** `YuuLuo/spire-advisor`\
+      \ ships\n   the complete pure-Python Entity Transformer (`server/spire/model.py`),\n\
+      \   frame protocol & tokenizer (`server/spire/proto.py`, `tokenize.py`,\n  \
+      \ `schema.py`, `infer.py`), unit-test frame builders\n   (`server/tests/test_server.py`,\
+      \ `test_calc6r6_model.py`), AND the\n   complete Slay the Spire 2 static ontology:\
+      \ `vocab/catalog.json`\n   (1.58 MB, full card/relic/potion/monster/power stats),\n\
+      \   `vocab/fair-localization-eng.json` (651 KB, full English names & card\n\
+      \   text), `vocab/vocab.json`, and `vocab/removal-ratings.json`.\n2. **Multi-Generation\
+      \ & Multi-Character Checkpoints:** GitHub Releases of\n   `YuuLuo/spirenet`\
+      \ (`v2.2`, `v2.1`, `v2.0`, `v1.1`, `v1.0`) and\n   `YuuLuo/spire-advisor` (`v1.7.0`\
+      \ Dread Defect, `v1.7.2` 84.2% Fool)\n   provide publicly downloadable `.pt`\
+      \ EMA checkpoints across all 6\n   characters, multiple model scales (4M vs.\
+      \ 19M), multiple skill levels\n   (e.g., Fool 72.6% `v2.1` vs. 84.2% `v2.2`;\
+      \ Defect Standard vs. Dread),\n   and built-in `random_ban_input` causal conditioning\
+      \ (telling the model\n   that specific cards/archetypes are banned).\n3. **Existing\
+      \ Community Baselines & Known Ground-Truth Quirks:**\n   - `spire-advisor` PR\
+      \ #18 introduces output-level leave-one-out entity\n     ablation (`op: \"explain\"\
+      `).\n   - `spire-advisor` PR #20 (`red0orange/spirenet-rules`, inspired by\n\
+      \     PPL-TSC `arXiv:2611.19951`) fits hand-crafted additive out-of-combat\n\
+      \     scoring rules to teacher logits, limited to pre-specified human\n    \
+      \ features.\n   - `spirenet` Issues #8 (`DECK_ENCHANT` bottleneck) and #9\n\
+      \     (`DOLLYS_MIRROR` collapsing to card-removal behavior across all 6\n  \
+      \   v2.2 models) provide real, documented ground-truth mechanistic\n     phenomena\
+      \ that any trustworthy interpretability pipeline should\n     automatically\
+      \ detect and distinguish from genuine superhuman strategy.\n\nRESEARCH DESIGN\
+      \ FOR 5-ITERATION AUTORESEARCH:\nThis project is designed for NeuriCo's **5-iteration\
+      \ AutoResearch** loop.\nThe sealed benchmark (`scoring/`) should evaluate interpretability-driven\n\
+      hypothesis generation rigorously across four quantitative metrics so each\n\
+      AutoResearch iteration genuinely improves the interpretability &\nhypothesis-discovery\
+      \ methodology (e.g., better state/activation sampling,\nSAE/transcoder architecture\
+      \ & sparsity, attention/circuit localization,\nautomated `agy` feature-to-hypothesis\
+      \ verbalization, interaction-term\nextraction, and causal verification):\n1.\
+      \ **Decision-Surrogate Fidelity on Counter-Intuitive (\"Absurd\") States:**\n\
+      \   Build a large, rules-valid, stratified benchmark of Slay the Spire 2\n \
+      \  decision states (card rewards, shop buys/removals, campfire\n   rest/upgrade,\
+      \ events, combat hand/target choices, and `random_ban`\n   counterfactuals)\
+      \ directly via `spire-advisor`'s frame builder +\n   `vocab/catalog.json` (plus\
+      \ any public rule/eval fixtures). Partition\n   into train/val/held-out-test\
+      \ splits (split by deck/seed/card-combo so\n   there is zero leakage). Identify\
+      \ the **Counter-Intuitive Subset** where\n   SpireNet v2.2 strongly disagrees\
+      \ with standard human/static baselines\n   (`removal-ratings.json`, rarity/cost/damage\
+      \ heuristics, and an\n   unconditional card-prior baseline). Measure how accurately\
+      \ the\n   compact, human-readable **Hypothesis Surrogate** (built *only* from\n\
+      \   verbalized, interpretable strategic concepts/rules extracted from the\n\
+      \   model) predicts SpireNet's held-out choices (Top-1 accuracy, KL\n   divergence,\
+      \ and `aux_win` / HL-Gauss $V$ $R^2$) \u2014 overall and\n   specifically on\
+      \ the Counter-Intuitive Subset.\n2. **Mechanistic Causal Faithfulness (Activation\
+      \ Patching & Steering):**\n   For every extracted strategic concept / SAE latent\
+      \ / attention circuit,\n   verify causality inside SpireNet's forward pass via\
+      \ activation\n   patching, feature ablation, and directional steering: measure\n\
+      \   normalized causal effect on target action logit margin and\n   $\\Delta\
+      \ P(\\text{Win})$ relative to matched-norm random/control\n   directions, plus\
+      \ causal faithfulness (sufficiency & comprehensiveness).\n3. **Developmental\
+      \ & Artifact Discrimination (Superhuman Strategy vs. Bug):**\n   Score whether\
+      \ extracted hypotheses (a) track skill emergence across\n   checkpoints (e.g.,\
+      \ 4M `v1.1/v2.0` -> 19M `v2.1` -> `v2.2`, e.g., Fool\n   72.6% -> 84.2%, and\
+      \ Standard vs. Dread Defect) and (b) cleanly flag\n   known ground-truth mechanistic\
+      \ failure modes (`DOLLYS_MIRROR` collapse,\n   `DECK_ENCHANT` blindness) as\
+      \ anomalous/non-strategic artifacts rather\n   than valid human advice.\n4.\
+      \ **Standalone Usable Non-Neural Strategic Model & Concrete Mechanism Expositions:**\n\
+      \   Distill the mechanistically discovered concepts into a **standalone,\n \
+      \  zero-PyTorch, human-readable non-neural decision model** (e.g., a\n   compact\
+      \ sparse symbolic rule program / generalized additive +\n   interaction-term\
+      \ model / shallow decision list exported as clean\n   Python + JSON lookup tables)\
+      \ that anyone \u2014 a *Slay the Spire 2* player\n   or a lightweight non-neural\
+      \ advisor \u2014 can literally read, understand,\n   and execute on any decision\
+      \ state without loading neural weights. No\n   black-box dense weights may sneak\
+      \ into the surrogate, so every gain in\n   fidelity directly reflects genuinely\
+      \ interpretable strategic knowledge.\n   In the **final writeup (`REPORT.md`\
+      \ and `paper_draft/main.pdf`)**,\n   provide **concrete, step-by-step expositions\
+      \ of the underlying\n   mechanisms** \u2014 walking through specific cards,\
+      \ relics, deck states,\n   act bosses, exact policy logits and $\\Delta P(\\\
+      text{Win})$, the exact\n   SAE features / attention heads / embedding axes mediating\
+      \ the choice,\n   the activation-patching counterfactual proving causality,\
+      \ and the\n   exact rule inside the standalone non-neural model that reproduces\
+      \ the\n   \"absurd-looking\" superhuman decision.\n\nEXECUTION & PROVIDER CONSTRAINTS:\n\
+      - **Zero external paid LLM APIs:** Use local GPUs (DSI Slurm) for all\n  SpireNet\
+      \ forward passes, SAE/transcoder training, probing, and\n  activation patching;\
+      \ use the local Antigravity CLI (`agy`, already\n  logged in via OAuth) for\
+      \ automated feature verbalization, hypothesis\n  synthesis, and rule-predicate\
+      \ generation.\n- **No Steam / `sts2.dll` dependency:** Run all SpireNet inference\
+      \ and\n  counterfactual state synthesis purely through `YuuLuo/spire-advisor`'s\n\
+      \  Python stack (`server/spire/*.py` + `vocab/catalog.json` +\n  `vocab/fair-localization-eng.json`\
+      \ + downloaded `.pt` checkpoints).\n- **Storage & Git hygiene:** Keep downloaded\
+      \ `.pt` weights, activation\n  caches, and large state datasets under git-ignored\
+      \ paths (`models/`,\n  `datasets/`, `results/ckpt/`), and never commit files\
+      \ over 50 MB.\n"
+    papers:
+    - url: https://github.com/YuuLuo/spire-advisor
+      description: 'SpireAdvisor (YuuLuo, 2026): Pure-Python SpireNet inference engine,
+        full STS2 v0.114.0 ontology (`catalog.json`, `fair-localization-eng.json`,
+        `removal-ratings.json`), counterfactual explanation PR #18, and out-of-combat
+        rule distillation PR #20.'
+    - url: https://github.com/YuuLuo/spirenet
+      description: "SpireNet (YuuLuo, 2026): Open-weight 19M-class Entity Transformer\
+        \ RL agents (~91.8% A10 win rate across 6 characters), multi-generation EMA\
+        \ checkpoints (v1.0\u2013v2.2), training notes, and documented mechanistic\
+        \ quirks (Issues #8, #9)."
+    - url: https://arxiv.org/abs/2310.16410
+      description: 'McGrath et al. (2022) / Schut et al. (2025): Acquisition and bridging
+        of superhuman chess concepts in AlphaZero via linear probes and concept extraction.'
+    - url: https://arxiv.org/abs/2611.19951
+      description: 'PPL-TSC (2026): Executable probabilistic/scoring program distillation
+        for interpreting RL policy preferences (referenced by spire-advisor PR #20).'
+    - url: https://arxiv.org/abs/2406.04093
+      description: 'Gao et al. (2024): Scaling and evaluating Sparse Autoencoders
+        (TopK SAEs) for mechanistic feature decomposition.'
+    code_references:
+    - repo: https://github.com/YuuLuo/spire-advisor
+      description: Pure-Python SpireNet model, tokenizer, frame builders, `vocab/catalog.json`,
+        `vocab/fair-localization-eng.json`, `vocab/vocab.json`, `vocab/removal-ratings.json`.
+    - repo: https://github.com/YuuLuo/spirenet
+      description: Multi-generation EMA checkpoints (`v1.0`, `v1.1`, `v2.0`, `v2.1`,
+        `v2.2`), `models/manifest.json`, `docs/TRAINING.md`, and run configs.
+  methodology:
+    approach: End-to-end mechanistic interpretability and automated strategic hypothesis
+      generation on superhuman SpireNet Entity Transformers (across characters and
+      developmental checkpoints), combining SAE/transcoder feature discovery, attention
+      & embedding geometry analysis, causal activation patching, `agy`-powered feature
+      verbalization into executable strategic rules, and rigorous held-out evaluation
+      on counter-intuitive ('absurd') decision states
+    steps:
+    - "Clone `YuuLuo/spire-advisor` (for pure-Python inference + STS2 ontology) and\
+      \ download released SpireNet EMA checkpoints across characters (at least 3\u2013\
+      6 v2.2 roles including Ironclad, Silent, Defect, Fool) plus developmental comparison\
+      \ checkpoints (e.g., Fool v2.1 72.6% vs. v2.2 84.2%, Ironclad/Defect 4M v1.1/v2.0\
+      \ vs. 19M v2.2, and Dread Defect) into git-ignored `models/`."
+    - Build a validated, rules-grounded Slay the Spire 2 Strategic State & Counterfactual
+      Benchmark Suite (`>= 20,000` structured states across card-reward drafts, shop
+      buys/removals, campfire rest/upgrade, combat tactics, `random_ban_input` counterfactuals,
+      and known diagnostic probes like Dolly's Mirror & `DECK_ENCHANT`), strictly
+      split by deck archetype/seed into train, validation, and held-out test sets.
+    - Define and isolate the 'Counter-Intuitive / Absurd-Looking Decision Subset'
+      where SpireNet v2.2 strongly disagrees with standard human/static baselines
+      (`removal-ratings.json`, static unconditional card prior, rarity/damage/cost
+      heuristics, and simple synergy-tag counts), verifying high SpireNet confidence
+      and large $\Delta P(\text{Win})$ gaps.
+    - 'Establish quantitative baselines: (1) Static human/prior heuristics (`removal-ratings.json`,
+      unconditional card preference), (2) Black-box leave-one-out entity ablation
+      (PR #18 style), (3) Hand-crafted additive feature regression (PR #20 style),
+      and (4) PCA / linear-probe representations.'
+    - 'Run mechanistic decomposition inside SpireNet''s Entity Transformer: (a) inspect
+      `ids.weight` card/relic/enemy embedding geometry and cross-character alignment;
+      (b) train TopK Sparse Autoencoders (SAEs) / Transcoders across middle-to-late
+      residual-stream layers (`blocks[3..L-1]`) on pooled decision + entity tokens;
+      (c) identify specialized cross-entity attention heads (e.g., synergy-matching,
+      boss-conditioning, deck-bloat/cycle-speed, lethal/block heads) via head ablation
+      and path patching.'
+    - 'Build an automated Concept-to-Hypothesis & Non-Neural Distillation Pipeline
+      powered exclusively by the local `agy` CLI: for top causally active SAE latents,
+      attention heads, and embedding clusters, inspect maximally activating states,
+      card/relic contrast pairs, and `random_ban` sensitivities to verbalize explicit
+      natural-language strategic hypotheses and compile them into a standalone, zero-PyTorch
+      **non-neural strategic model** (compact sparse symbolic scoring rules / additive
+      + interaction-term program / decision tables that a player or lightweight non-neural
+      advisor can directly inspect and run).'
+    - 'Iteratively improve the interpretability, mechanism-extraction, and non-neural
+      model pipeline across 5 AutoResearch iterations, optimizing a composite sealed
+      objective over: (1) held-out Counter-Intuitive decision fidelity (Top-1 accuracy
+      & KL reduction of the standalone non-neural model vs. SpireNet v2.2), (2) Mechanistic
+      Causal Faithfulness (activation patching / steering effect on $\Delta\text{logit}$
+      and $\Delta P(\text{Win})$ vs. matched random controls), (3) Developmental &
+      Artifact Discrimination (monotonic emergence from weak -> v2.2 checkpoints +
+      automated detection of known bugs like Dolly''s Mirror / `DECK_ENCHANT`), and
+      (4) Non-Neural Model Compactness (strict cap on active human-readable rules/terms
+      so the model stays genuinely usable by humans).'
+    - "Produce a deeply concrete final writeup (`REPORT.md` + publication-grade `paper_draft/main.pdf`\
+      \ using the `scientific-figures` skill) featuring: (a) **concrete, end-to-end\
+      \ mechanistic expositions** of 6\u201310 specific 'absurd-looking' superhuman\
+      \ *Slay the Spire 2* decisions (exact deck, relics, floor, act boss, SpireNet\
+      \ logits & $\\Delta P(\\text{Win})$, exact SAE features / attention heads /\
+      \ patching proof, and why the strategy works in gameplay terms), (b) full specification,\
+      \ inspection tables, and usage instructions for the **standalone non-neural\
+      \ model** (`non_neural_advisor.py` + human-readable JSON rulebook) that players\
+      \ can run directly without PyTorch, and (c) clear separation of genuine superhuman\
+      \ principles (4M -> v2.1 -> v2.2 emergence) from mechanistic RL bugs/quirks."
+    baselines:
+    - Static human/prior heuristics (`vocab/removal-ratings.json`, card rarity/cost/damage
+      heuristics, unconditional act-level card prior)
+    - 'Output-level leave-one-out counterfactual entity ablation (SpireAdvisor PR
+      #18 style black-box attribution)'
+    - 'Hand-crafted additive out-of-combat scoring regression (SpireAdvisor PR #20
+      / `spirenet-rules` style without mechanistic feature discovery)'
+    - Unsupervised PCA + linear probing baseline (vs. TopK SAE / Transcoder + attention-circuit
+      decomposition)
+    - Random / matched-norm activation steering control (for causal faithfulness validation)
+    metrics:
+    - Held-out Counter-Intuitive Decision Top-1 Agreement & KL Divergence (compact
+      interpretable hypothesis surrogate vs. SpireNet v2.2 on states where SpireNet
+      disagrees with human/static priors)
+    - Overall Held-out Decision Top-1 Agreement, KL Divergence, and Value/Win-Rate
+      Prediction $R^2$ (`aux_win` and HL-Gauss $V$)
+    - Mechanistic Causal Faithfulness (normalized activation-patching & feature-steering
+      effect on target logit gap and $\Delta P(\text{Win})$, sufficiency/comprehensiveness
+      gap vs. matched-norm random controls)
+    - Developmental Emergence Correlation & Artifact Detection Recall (correlation
+      of extracted concept strength with checkpoint A10 win rate across v1.1/v2.0/v2.1/v2.2,
+      plus automatic flagging of Dolly's Mirror & `DECK_ENCHANT` anomalies)
+    - Hypothesis Compactness & Stability (effective number of human-readable rules/concepts
+      and cross-seed reproducibility)
+  constraints:
+    compute: gpu_required
+    dependencies:
+    - torch
+    - numpy
+    - scipy
+    - scikit-learn
+    - pandas
+    - matplotlib
+    - "Antigravity CLI (`agy`), already installed and logged in via OAuth \u2014 NO\
+      \ external paid LLM API keys"
+  expected_outputs:
+  - type: report
+    format: markdown
+    description: Comprehensive scientific report and AlphaGo-style Slay the Spire
+      2 strategic playbook with concrete, step-by-step mechanistic expositions of
+      specific superhuman decisions (exact cards, relics, circuits, patching evidence,
+      and gameplay rationale) plus documentation of the standalone non-neural model
+  - type: model
+    format: python
+    description: Standalone, zero-PyTorch, human-readable non-neural strategic model
+      (`non_neural_advisor.py` + exported JSON rulebook/scoring tables) distilled
+      from the mechanistically discovered features so players or practitioners can
+      directly read and run it
+  - type: code
+    format: python
+    description: Pure-Python SpireNet state-synthesis & counterfactual benchmark suite,
+      TopK SAE/transcoder & attention-circuit analysis code, activation-patching verifier,
+      and `agy`-driven automated hypothesis crystallization & non-neural model evaluator
+  - type: metrics
+    format: json
+    fields:
+    - counterintuitive_top1_acc
+    - counterintuitive_kl
+    - overall_top1_acc
+    - value_r2
+    - causal_faithfulness_score
+    - developmental_emergence_corr
+    - artifact_detection_recall
+    - num_active_hypotheses
+  - type: visualization
+    format: png
+    description: 'Publication-grade figures: card/relic embedding strategic map, SAE/attention
+      circuit causal patching heatmaps, developmental emergence curves (4M -> v2.1
+      -> v2.2 win rate vs. concept strength), counter-intuitive decision fidelity
+      vs. baselines across 5 AutoResearch iterations, and annotated concrete gameplay
+      decision case studies'
+  evaluation_criteria:
+  - Standalone, zero-PyTorch human-readable non-neural model beats static priors,
+    black-box entity ablation, and hand-crafted additive baselines on held-out Counter-Intuitive
+    Decision Top-1 accuracy and KL divergence (paired bootstrap p < 0.05)
+  - Extracted mechanistic features (SAEs/attention circuits) demonstrate statistically
+    significant causal control over SpireNet policy logits and $P(\text{Win})$ under
+    activation patching vs. matched-norm random controls
+  - Pipeline separates genuine superhuman strategies (monotonic emergence across v1.1/v2.0
+    -> v2.1 -> v2.2) from mechanistic RL artifacts (recovering known quirks like Dolly's
+    Mirror / `DECK_ENCHANT`)
+  - Final writeup includes concrete, self-contained expositions of the discovered
+    mechanisms (actual STS2 cards, relics, decks, circuits, activation-patching numbers,
+    and how the standalone non-neural model reproduces them)
+  - Zero external paid LLM API calls and zero Steam/`sts2.dll` dependency; reproducible
+    on DSI Slurm GPUs + local `agy` CLI
+  metadata:
+    author: Chenhao Tan
+    tags:
+    - mechanistic-interpretability
+    - hypothesis-generation
+    - reinforcement-learning
+    - slay-the-spire-2
+    - spirenet
+    - sae
+    - causal-patching
+    - autoresearch
+    priority: high
+    idea_id: mechanistic_interpretability_f_20261210_193044_d8e48138
+    created_at: '2026-12-10T19:30:44.678182'
+    status: submitted
+    github_repo_name: mechanistic-interpretability-0605-agy
+    github_repo_url: https://github.com/Hypogenic-AI/mechanistic-interpretability-0605-agy
+    github_repo_private: false
