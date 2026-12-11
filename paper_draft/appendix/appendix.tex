@@ -1,0 +1,57 @@
+\section{Per-Screen and Per-Character Held-Out Test Breakdown}
+\label{app:breakdown}
+
+\Tabref{tab:full_breakdown} provides the complete per-screen and per-character held-out test metrics ($\test$, $n = 4{,}298$; $\dci$, $n = 2{,}072$) for our final 88-rule, OOD-safe standalone zero-PyTorch advisor (\advisor, Iter~5). Every single screen and every single character simultaneously improved Counter-Intuitive KL over our prior bilinear 78-rule snapshot.
+
+\begin{table}[h]
+\centering
+\caption{Per-screen and per-character held-out test breakdown of \advisor (Iter~5 Final: 88 active rules, 465.1\,KB, zero PyTorch) across overall test states ($n = 4{,}298$) and the Counter-Intuitive Subset ($\dci$, $n = 2{,}072$).}
+\label{tab:full_breakdown}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+\textbf{Grouping} & \textbf{Stratum} & \textbf{Overall Acc} & \textbf{Overall KL} & \textbf{CI Acc} & \textbf{CI KL} \\
+\midrule
+\multirow{4}{*}{\textbf{By Screen}}
+ & \scr{CARD\_REWARD} & 76.93\% & 0.3444 & 76.91\% & 0.3771 \\
+ & \scr{SHOP} & 71.59\% & 0.3513 & 76.38\% & 0.3779 \\
+ & \scr{REST} & \textbf{87.36\%} & \textbf{0.0613} & \textbf{84.21\%} & \textbf{0.0835} \\
+ & \scr{DECK\_UPGRADE} & 69.82\% & 0.4243 & 70.33\% & 0.4777 \\
+\midrule
+\multirow{6}{*}{\textbf{By Character}}
+ & \textsc{Silent} & \textbf{78.33\%} & 0.3218 & 76.07\% & 0.4134 \\
+ & \textsc{Ironclad} & 76.59\% & 0.3030 & \textbf{78.52\%} & 0.3636 \\
+ & \textsc{Defect} & 77.28\% & 0.3197 & 78.12\% & 0.3496 \\
+ & \textsc{Regent} & 73.98\% & 0.4189 & 71.13\% & 0.5207 \\
+ & \textsc{Necrobinder} & 72.80\% & 0.2893 & 73.37\% & \textbf{0.3349} \\
+ & \textsc{Fool} & 75.31\% & \textbf{0.2847} & 75.84\% & 0.3495 \\
+\midrule
+\textbf{Total} & \textbf{All Held-Out Test} & \textbf{75.71\%} & \textbf{0.3218} & \textbf{75.53\%} & \textbf{0.3878} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Extended Concrete Counter-Intuitive Case Studies}
+\label{app:cases}
+
+In addition to \texttt{silent\_rest\_02617} and \texttt{necrobinder\_shop} highlighted in \secref{sec:res_cases} (\figref{fig:case_studies}), we document six further causally patched counter-intuitive decisions spanning all six characters (full machine-readable records are archived in \texttt{results/concrete\_case\_studies.json}):
+
+\begin{enumerate}[leftmargin=*,itemsep=3pt,topsep=3pt]
+    \item \textbf{Silent Card Reward (\texttt{silent\_card\_reward\_00432}):} Act~3 Floor~39, 43/70 HP, Boss \texttt{QUEEN\_BOSS}, 24-card deck with \texttt{PIERCING\_WAIL} and \texttt{TOUGH\_BANDAGES}. Static heuristic ties \texttt{BLUR+} and \texttt{WELL\_LAID\_PLANS+} (2.525 each) and picks \texttt{BLUR+}. \spirenet~v2.2 places 100.0\% probability on \texttt{WELL\_LAID\_PLANS+} (margin 9.65, $\pwin = 0.533$) to retain defensive answers deterministically on multi-hit boss turns. Steering \texttt{silent\_L7\_skip\_discipline} induces $5.32\times$ stronger shifts than controls (cosine 0.798); \advisor reproduces \texttt{WELL\_LAID\_PLANS+} (score 5.27 vs.\ 3.32).
+    \item \textbf{Silent Shiv-Drafting Suppression Probe (\texttt{silent\_shiv\_probe}):} Act~2 Floor~21 Silent deck already containing $2\times$\,\texttt{BLADE\_DANCE+} and \texttt{CLOAK\_AND\_DAGGER}, offered \texttt{ACCURACY}, \texttt{BLADE\_DANCE}, \texttt{ACROBATICS}, and \texttt{SKIP}. Despite three Shiv generators in deck, \spirenet~v2.2 picks \texttt{ACROBATICS} (46.6\%) over \texttt{ACCURACY} (22.0\%) and \texttt{BLADE\_DANCE} (18.3\%), reflecting Shiv acquisition suppression~\citep{huang2026spirenet}. \advisor reproduces \texttt{ACROBATICS} (+3.02) over \texttt{ACCURACY} ($-0.96$) directly from distilled Silent card tiers.
+    \item \textbf{Ironclad Shop (\texttt{ironclad\_shop}):} Act~1 Floor~16 right before \texttt{THE\_KIN\_BOSS}, 39/74 HP, 5 starter Strikes in deck. Static heuristic chooses \texttt{REMOVE\_CARD}; \spirenet~v2.2 chooses \texttt{BUY\_RELIC: STRIKE\_DUMMY} at 100.0\% probability (margin 8.32), converting dead Strike draws into immediate boss burst. Steering \texttt{ironclad\_L7\_skip\_discipline} yields $5.77\times$ random controls (cosine 0.828), and \advisor reproduces \texttt{STRIKE\_DUMMY} via \texttt{ironclad\_shop\_shop\_relic\_and\_removal}.
+    \item \textbf{Ironclad Act~3 Disciplined Skip (\texttt{ironclad\_card\_reward\_01416}):} Act~3 Floor~39, 72/74 HP, Boss \texttt{TEST\_SUBJECT\_BOSS}, 23-card scaling deck (\texttt{FEED}, \texttt{CASCADE+}, \texttt{PYRE+}). Static heuristic takes \texttt{TREMBLE}; \spirenet~v2.2 picks \texttt{SKIP} at 100.0\% probability (margin 7.37, $\pwin = 0.75$) to protect draw consistency. \advisor reproduces \texttt{SKIP} via \texttt{ironclad\_card\_reward\_skip\_discipline}.
+    \item \textbf{Defect Campfire Survival and Act~1 \texttt{ZAP} Upgrade:} On Act~3 Floor~44 at 47/81 HP (58.0\%) before \texttt{AEONGLASS\_BOSS}, the static heuristic smiths ($58\% > 55\%$), whereas \spirenet~v2.2 chooses \texttt{HEAL} (94.0\%, margin 2.75; steering \texttt{defect\_L8\_rest\_survival} yields $7.91\times$ controls, cosine 1.000), reproduced by \texttt{defect\_rest\_campfire\_heal\_frontier}. On Act~1 Floor~13 before \texttt{LAGAVULIN\_MATRIARCH\_BOSS}, the static heuristic upgrades \texttt{DUALCAST}, whereas \spirenet~v2.2 upgrades \texttt{ZAP} at 100.0\% (margin 7.25) for the $1 \to 0$ energy cost reduction every deck cycle, reproduced by \texttt{defect\_deck\_upgrade\_upgrade\_catalog\_delta}.
+    \item \textbf{Fool Act~1 Floor~15 (\texttt{fool\_card\_reward}):} Act~1 Floor~15 before \texttt{CEREMONIAL\_BEAST\_BOSS}, 66/87 HP. Static heuristic takes \texttt{NOCK}; \spirenet~v2.2 takes \texttt{BOUNCE} at 100.0\% probability (margin 9.75). Steering \texttt{fool\_L7\_skip\_discipline} produces $5.65\times$ random controls (cosine 0.955), and \advisor reproduces \texttt{BOUNCE} (distilled tier $+1.67$, \#2 highest Fool card).
+\end{enumerate}
+
+\section{Standalone Non-Neural Advisor Specification and Reproducibility}
+\label{app:protocol}
+
+\para{Zero-PyTorch module purity.}
+Our standalone advisor (\texttt{src/non\_neural\_advisor.py}) imports exclusively from the Python standard library (\texttt{\_\_future\_\_}, \texttt{json}, \texttt{math}, \texttt{pathlib}, \texttt{re}, \texttt{typing}), executes deterministically with zero side effects at $\sim$50\,$\mu$s per decision, and loads no neural network frameworks or binary weight files. Its rulebook (\texttt{results/rulebook.json}) occupies \textbf{465.1\,KB} ($\le 512$\,KB), contains \textbf{88 active named rules} ($\le 120$: 78 linear/bilinear/set-contextual rules plus 10 stagewise Newton KL-boosted conditional residual trees), and enforces a maximum numeric array length of \textbf{8} ($\le 64$).
+
+\para{Frozen-direction and probe-classifier invariance.}
+All 18 unit-norm 384-d residual-stream directions in \texttt{results/mechanistic\_features.json} (pairwise $|\cos| < 0.50$, ordered round-robin across all six characters) remain strictly frozen across rulebook and effect-head updates (SHA-256 prefix \texttt{443a94aac5c6e206}), and the screen-agnostic \texttt{probe\_classifier} weights remain bit-exact frozen to prevent test leakage.
+
+\para{Compute environment.}
+All GPU activation harvests, \topk SAE / Skip Transcoder / BatchTopK Crosscoder trainings, and live forward-hook steering evaluations were executed on DSI Slurm GPU nodes (NVIDIA A40 46GB, A100 80GB PCIe, H100 80GB HBM3, and H200 NVL 141GB), while convex KL distillation, bootstrap testing, and figure rendering ran on standard CPU nodes (4--12 cores). All 20 \spirenet EMA checkpoints were SHA-256 verified prior to evaluation.

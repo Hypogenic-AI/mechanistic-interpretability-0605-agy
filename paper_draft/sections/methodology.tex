@@ -1,0 +1,81 @@
+\section{Methodology}
+\label{sec:method}
+
+We design a four-stage pipeline (\algref{alg:pipeline}) that transforms \spirenet's neural checkpoints into causally verified mechanistic concepts, a standalone zero-PyTorch strategic advisor (\advisor), and a screen-agnostic artifact detector.
+
+\para{Problem formulation.}
+Let $s \in \gS$ denote a canonical \sts decision state specifying character $c \in \{\texttt{SILENT}, \texttt{IRONCLAD}, \texttt{DEFECT}, \texttt{REGENT}, \texttt{NECROBINDER}, \texttt{FOOL}\}$, decision screen $u$, act, floor, HP, gold, boss, deck multiset, relic set, and legal action menu $\gA(s) = \{a_1, \dots, a_{m(s)}\}$. Given a trained \spirenet~v2.2 policy with action logits $\vz_\theta(s) \in \R^{m(s)}$, action probabilities $\pi_\theta(a \mid s) = \softmax(\vz_\theta(s))_a$, and win-probability head $p_\theta(s) \in [0, 1]$, we isolate the \defn{Counter-Intuitive Subset} $\dci \subset \gS$ as held-out states where \spirenet's greedy choice disagrees with a standard static human heuristic advisor $h(s)$ (built from expert \texttt{removal-ratings.json}, rarity/cost tiers, deck-size skip heuristics, and a 55\% HP campfire threshold) with confidence margin $z_{\theta,(1)}(s) - z_{\theta,(2)}(s) \ge 0.50$. Our goal is to construct a deterministic, zero-PyTorch advisor exposing three interfaces:
+\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item $\texttt{predict}(s) \mapsto (\hat{\vz}(s), \hat{p}(s))$ approximating $\pi_\theta(\cdot \mid s)$ and $p_\theta(s)$, especially on $\dci$;
+    \item $\texttt{predict\_feature\_effect}(f, s) \mapsto (\widehat{\Delta\vz}_f(s), \widehat{\Delta p}_f(s))$ predicting the live policy and win-probability shifts caused by steering residual-stream direction $\vd_f \in \R^{384}$ inside \spirenet;
+    \item $\texttt{classify\_diagnostic\_probe}(q) \mapsto (\hat{y} \in \{\text{principle}, \text{artifact}\}, \hat{P}_{\text{art}}, \hat{e})$ distinguishing genuine emerging strategies from localized RL bugs on paired counterfactual probes $q = (s_a, s_b)$.
+\end{enumerate}
+
+\subsection{Pure-Python Stratified Benchmark and Zero-Leakage Splits}
+\label{sec:benchmark}
+
+Because the \sts game engine binary (\texttt{sts2.dll}) is proprietary, we build a pure-Python observation frame encoder directly on \spirenet's open wire schema (\texttt{schema.py}, \texttt{proto.py}, \texttt{tokenize.py}) and static v0.114.0 ontology (\texttt{vocab.json}, \texttt{catalog.json}, \texttt{fair-localization-eng.json}, \texttt{removal-ratings.json}). For any canonical JSON state across all eight screens (\scr{CARD\_REWARD}, \scr{SHOP}, \scr{REST}, \scr{DECK\_UPGRADE}, \scr{DECK\_ENCHANT}, \scr{DECK\_REMOVAL}, \scr{DECK\_TRANSFORM}, and \scr{DOLLYS\_MIRROR}), our encoder emits schema-verified binary frames with exact catalog costs, keyword bitmasks, act/boss IDs, and checkpoint-specific trailer tables.
+
+\para{Primary benchmark and expanded diverse training harvest.}
+We generate \textbf{21,600} primary decision states (3,600 per character) stratified across \scr{CARD\_REWARD} (42\%), \scr{SHOP} (24\%), \scr{REST} (14\%), and \scr{DECK\_UPGRADE} (20\%), spanning Acts~1--3, all 12 Act bosses, realistic starter-deck progression, upgrades, relics, HP regimes (15\%--98\%), and gold levels. To guarantee zero deck-archetype leakage, states are generated from 300 disjoint deck-archetype clusters per character and hash-partitioned strictly by $(\text{character}, \text{cluster\_id})$ into $\train_{\text{pri}}$ (13,261 states), $\valid$ (4,041 states), and $\test$ (4,298 states), with programmatic assertion of zero cluster overlap. On $\test$, \spirenet~v2.2 disagrees with the static human heuristic at margin $\ge 0.50$ on \textbf{2,072 states} (48.21\%: 905 \scr{CARD\_REWARD}, 580 \scr{SHOP}, 95 \scr{REST}, 492 \scr{DECK\_UPGRADE}), forming $\dci$. To reduce small-sample variance on rare shop relics, upgrade candidates, colorless offers, and extreme run regimes without touching $\valid$ or $\test$, we additionally harvest \textbf{60,000} diverse train-only states (10,000 per character, $\text{cluster\_id} \ge 10000$; HP 5\%--100\%, gold 0--600, deck size 6--38, relics 1--16, varied removal prices 50--200), yielding \textbf{73,261} total training states.
+
+\para{Multi-generation diagnostic probe suite.}
+We construct \textbf{1,530} paired counterfactual probes $(s_a, s_b)$ spanning all six characters and all eight screens (954 train, 288 validation, 288 test; 578 empirical artifacts and 952 principles). Crucially, both artifacts and principles appear across overlapping screens so no classifier can rely on screen-ID shortcuts: \scr{DECK\_ENCHANT} blindness (180), polarity-audited \scr{DOLLYS\_MIRROR} (92 collapsed artifacts vs.~148 clean duplications), \scr{DECK\_REMOVAL} (128 collapses vs.~52 valid removals), \scr{DECK\_TRANSFORM} (119 collapses vs.~61 valid transforms), Silent \scr{CARD\_REWARD} Shiv-drafting suppression (41 suppressed vs.~19 responsive controls), \scr{CARD\_REWARD} energy-curve probes (72 responsive vs.~18 blind), synergy sensitivity (90), act-bloat skip discipline (150), shop context economy (120), campfire HP frontier (120), and upgrade priority (120).
+
+\subsection{Mechanistic Decomposition and Live Residual-Stream Steering}
+\label{sec:mech_decomp}
+
+We harvest residual-stream activations $\vh^{(l)} \in \R^{384}$ across late Transformer blocks ($l \in \{5,6,7\}$ for 8-layer roles; $l \in \{8,9,10,11\}$ for 12-layer \texttt{DEFECT}) under three token scopes (\texttt{global}, \texttt{decision}, \texttt{all}) alongside 96-d entity embeddings and cross-entity attention weights across all 20 verified checkpoints (\texttt{v1.1} 4M/19M through \texttt{v2.2} 20M--28M) on DSI Slurm GPUs.
+
+\para{Sparse dictionary learning.}
+For every character, we train three complementary sparse models on training activations:
+(i) \textbf{2,048-latent \topk SAEs} ($k=16$) with auxiliary dead-latent loss (\texttt{auxk}$=64$) and residual-error dead-latent re-seeding~\citep{gao2024scaling};
+(ii) \textbf{1,024-latent Skip Transcoders} ($k=16$) approximating mid-block MLP input--output maps via $\hat{\vf}(\vx) = \mW_2 \topk(\mW_1 \vx + \vb_1) + \mW_{\text{skip}} \vx + \vb_2$~\citep{paulo2025transcoders}; and
+(iii) \textbf{512-latent BatchTopK Sparse Crosscoders} on paired $(\texttt{v2.1}, \texttt{v2.2})$ residual activations~\citep{yu2026crosscoders}, measuring checkpoint specialization via the width-normalized Model Attribution Score (MAS; shared latents satisfy $0.35 \le \text{MAS} \le 0.65$).
+
+\para{Jacobian-guided sparse OMP direction extraction and live steering.}
+To extract causally potent yet distinct concept directions without single-screen collapse, we compute centered-logit Jacobians with respect to late residual streams and run sparse orthogonal matching pursuit ($m \le 16$ dictionary atoms) over \topk SAE and Skip Transcoder decoder columns strictly on $\train \to \valid$. We enforce pairwise $|\cos(\vd_i, \vd_j)| < 0.50$ within each character and select three distinct roles per character (\texttt{policy\_valuation}, \texttt{skip\_discipline}, \texttt{survival\_health}), yielding \textbf{18 unit-norm 384-d directions} ordered round-robin across all six characters and verbalized into named strategic hypotheses via a local CLI agent (zero paid external APIs). We then freeze all 18 directions (bit-exact SHA-256) and evaluate live causal control on an untouched balanced test panel (320 states/character; 80 per screen) by injecting $\vh^{(l)} \leftarrow \vh^{(l)} \pm \alpha \vd_f$ ($\alpha = 0.18 \|\vh^{(l)}\|_2$, linearity-gated) via PyTorch forward hooks. For each feature, we compare induced action-logit shift norm $\|\Delta\vz\|_2$ and $|\Delta\pwin|$ against \textbf{8 matched-norm random control directions orthogonalized} to $\vd_f$, testing significance via Wilcoxon signed-rank tests.
+
+\para{Symbolic causal effect prediction.}
+To make live causal effects predictable without PyTorch, we harvest full-train steering deltas ($\sim$2,031--2,331 states/character) and fit screen-separable named symbolic dictionaries for $\texttt{predict\_feature\_effect}(f, s)$: \texttt{action\_terms} conditioned on distilled entity tiers, within-state relative tiers, catalog attributes, shop price ratios, run context, and baseline $\texttt{predict}(s)$ policy context; and \texttt{pwin\_terms} conditioned on $\hat{p}(s)$, the exact logistic derivative $\hat{p}(1-\hat{p})$, curvature $\hat{p}(1-\hat{p})(1-2\hat{p})$, screen, and run context. We select Ridge regularization via 5-fold cluster-grouped cross-validation plus out-of-regime validation stress (keeping the \texttt{pwin\_terms} bias intercept unpenalized) before evaluating once on the untouched balanced test panel.
+
+\begin{algorithm}[t]
+\caption{Mechanistic Hypothesis Extraction, Causal Verification, and Non-Neural Distillation}
+\label{alg:pipeline}
+\begin{algorithmic}[1]
+\INPUT \spirenet checkpoints $\{\theta_{\text{v1.1}}, \dots, \theta_{\text{v2.2}}\}$, splits $(\train, \valid, \test)$, probe suite $\gQ$
+\OUTPUT Frozen concept directions $\{\vd_f\}_{f=1}^{18}$, standalone zero-PyTorch advisor \advisor (\texttt{rulebook.json})
+\State Harvest $\vz_\theta(s), p_\theta(s)$, 96-d embeddings $\mE$, and residual activations $\vh^{(l)}(s)$ across $\train$ \rightcomment{GPU batch inference}
+\State Train \topk SAEs, Skip Transcoders, and \texttt{v2.1}$\leftrightarrow$\texttt{v2.2} Crosscoders on $\train$ activations
+\State Extract 18 sparse OMP directions $\{\vd_f\}$ with pairwise $|\cos| < 0.50$ via Jacobian screening on $\train \to \valid$
+\State Verify each $\vd_f$ via live steering $\vh^{(l)} \pm \alpha \vd_f$ vs.~$8\times$ orthogonal random controls; freeze $\{\vd_f\}$
+\State Extract orthonormal PCA axes $\mU_c \in \R^{96 \times 8}$ (cards), $\mU_r \in \R^{96 \times 6}$ (relics) and embedding priors from $\mE$
+\For{AutoResearch iteration $t = 1, \dots, 5$} \rightcomment{Progressive symbolic distillation on 73,261 train states}
+    \State Expand symbolic basis (catalog $\to$ embedding-prior tiers $\to$ non-IIA context $\to$ bilinear synergy $\to$ residual trees)
+    \State Fit joint convex KL objective with $C^1$ $[1\%, 99\%]$ OOD bounds and $\valid$-tuned CI upweighting $w_{\text{CI}}$
+\EndFor
+\State Calibrate per-$(\text{char}, \text{screen})$ inverse temperature $\beta$ and odd soft-margin $\tanh(z/c)$ cap on $\valid$ + OOD stress
+\State Fit symbolic \texttt{feature\_effects} via 5-fold cluster CV and screen-agnostic probe classifier on label-free emergence
+\State \Return $\{\vd_f\}_{f=1}^{18}$ and pure-Python \advisor ($\le 120$ rules, $\le 512$\,KB, max array length $\le 64$)
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Five-Iteration AutoResearch Distillation into a Zero-PyTorch Advisor}
+\label{sec:distillation}
+
+We systematically distill \spirenet~v2.2 into a standalone, zero-PyTorch Python module (\texttt{src/non\_neural\_advisor.py}, importing only Python's standard library, running in $\sim$50\,$\mu$s/decision) backed by a human-readable JSON rulebook (\texttt{results/rulebook.json}, 465.1\,KB, 88 named rules, maximum numeric array length 8). Across five AutoResearch iterations on the 73,261-state training corpus (tuning all hyperparameters strictly on $\valid$):
+\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item \textbf{Iter 1 (Static catalog additive rules):} Convex KL-fitted additive weights over static catalog attributes (rarity, cost, damage/block, static human rating, HP ratio, gold) without learned entity tiers (54 rules).
+    \item \textbf{Iter 2 (Embedding-prior entity tiers):} Adds per-character card, shop-card, upgrade, and relic strategic tiers plus Act~1 vs.~Act~3 slope residuals, shrunk toward 5-fold CV Ridge priors predicted from \spirenet~v2.2's own 96-d entity embeddings (54 rules).
+    \item \textbf{Iter 3 (Set-contextual non-IIA and cross-screen sharing):} Adds non-IIA menu competition terms (within-offer tier rank and gap to best alternative), gold-economy interactions, cross-screen upgrade-value tie-ins, and $C^1$-smooth training-set $[1\%, 99\%]$ OOD feature bounding (60 rules).
+    \item \textbf{Iter 4 (Mechanistic 96-d bilinear synergy and bounded $\pwin$):} Projects \spirenet's 96-d embeddings onto orthonormal PCA/SVD concept coordinates ($K_c = 8$ card axes explaining 68\%--77\% variance; $K_r = 6$ relic axes explaining 52\%--64\% variance) to form low-rank bilinear cross-entity synergy rules between offered cards, current deck composition, and owned relics, trained via joint convex KL optimization with $\valid$-tuned CI-state upweighting $w_{\text{CI}}$, paired with probability-calibrated OOD-bounded $\pwin$ heads plus depth-2 symbolic residual trees (78 rules).
+    \item \textbf{Iter 5 (Stagewise Newton KL residual trees and OOD tail-safe calibration):} Holding Stage-1 entity tiers frozen to avoid collinearity cancellation, fits 10 stagewise Newton KL-boosted shallow symbolic conditional residual trees across active $(\text{character}, \text{screen})$ pairs (88 rules total), followed by out-of-regime tail-safe logit calibration: per-$(\text{character}, \text{screen})$ inverse temperature $\beta \in [0.55, 1.00]$ plus strictly monotonic odd soft-margin compression $\tilde{z} = \beta \cdot c \cdot \tanh(z / c)$ on multi-action screens (\scr{CARD\_REWARD} $c=6$, \scr{SHOP} $c=8$, \scr{DECK\_UPGRADE} $c=6$; linear scaling on \scr{REST}), gated on $\valid$ IID non-degradation and stress-shifted $\valid$ CVaR$_{90}$ improvement.
+\end{enumerate}
+
+\subsection{Developmental Emergence and Screen-Agnostic Artifact Classification}
+\label{sec:probes}
+
+To distinguish emerging superhuman strategies from persistent RL bugs without relying on screen-ID shortcuts, we extract strictly screen-agnostic behavioral forensics from every paired probe $q = (s_a, s_b)$: canonical action-aligned policy sensitivity (\texttt{aligned\_logit\_l1}, \texttt{aligned\_js\_div}, \texttt{aligned\_action\_flipped}, matched by canonical $(\text{type}, \text{card}, \text{relic}, \text{upgraded})$ identity and gated on $\ge 75\%$ menu overlap), full multiset deck/relic/enchantment \texttt{context\_blindness}, unified 5-screen game-rule polarity consistency (\texttt{polarity\_corr}, \texttt{pairwise\_inversion\_rate}, \texttt{chosen\_utility\_regret}, \texttt{wrong\_polarity\_pick}), primary-screen directional violations, and counter-intuitive margin signal. We train sign-constrained convex L2 classifiers (enforcing physically monotonic feature signs) against a \emph{label-free} multi-generation emergence target $E(q) = Q_{\text{v2.2}}(q) - Q_{\text{v1.1}}(q) + 0.65\,Q_{\text{v2.2}}(q) + 0.50\,\rho_{\text{Spearman}}(\text{WR}_{\text{A10}}, Q(q))$, and evaluate on held-out test probes as well as strict Leave-One-Family-Out (LOFO) and Leave-One-Screen-Out (LOSO) cross-validation across all 1,530 probes.
+
+\para{Baselines and statistical protocol.}
+We benchmark \advisor against four non-neural baselines: (1) static human heuristic (\texttt{removal-ratings.json} + 55\% HP threshold), (2) hand-crafted additive regression over static catalog/run features (\ppltsc / \texttt{spire-advisor} PR~\#20 style), (3) empirical unconditional card/action priors fit on $\train$, and (4) black-box leave-one-out (LOO) entity ablation (60 states/character), plus our prior bilinear Iter~5 snapshot (78 rules, without residual trees or OOD tail calibration). All accuracy and KL comparisons report two-sided paired bootstrap $p$-values and 95\% confidence intervals ($B = 2{,}000$ resamples) on held-out $\test$.

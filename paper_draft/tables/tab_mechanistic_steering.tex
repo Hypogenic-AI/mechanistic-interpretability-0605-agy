@@ -1,0 +1,23 @@
+\begin{table}[t]
+\centering
+\caption{Mechanistic decomposition fidelity and untouched held-out test causal steering verification across all six \spirenet~v2.2 characters (320 balanced test states/character; 80/screen; 18 frozen sparse concept directions total). All 18 features exceed $8\times$ matched-norm orthogonal random controls at Wilcoxon $p \le 2.2 \times 10^{-53}$.}
+\label{tab:mechanistic_steering}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+\multirow{2}{*}{\textbf{Character}} & \multicolumn{2}{c}{\textbf{\topk SAE (Mid)}} & \textbf{Skip Trans.} & \textbf{Crosscoder} & \multicolumn{3}{c}{\textbf{Live Test Steering vs.\ 8$\times$ Controls}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-4} \cmidrule(lr){5-5} \cmidrule(lr){6-8}
+ & Val $R^2$ & $\pwin$ $R^2$ & Val $R^2$ & \texttt{v2.2} Spec. & Mean Logit SNR & Max $\pwin$ SNR & Mean Action Cos \\
+\midrule
+\textsc{Silent} (8L) & 0.7796 & 0.8294 & 0.9359 & 0.67\% & 10.17$\times$ & 12.09$\times$ & 0.799 \\
+\textsc{Ironclad} (8L) & 0.8205 & 0.9006 & 0.9528 & 0.00\% & 7.37$\times$ & 12.29$\times$ & \textbf{0.856} \\
+\textsc{Defect} (12L) & 0.8460 & \textbf{0.9526} & \textbf{0.9911} & 0.00\% & 10.02$\times$ & 3.39$\times$ & 0.849 \\
+\textsc{Regent} (8L) & 0.8267 & 0.9099 & 0.9005 & 0.00\% & 7.22$\times$ & 14.42$\times$ & 0.822 \\
+\textsc{Necrobinder} (8L) & 0.8413 & 0.8559 & 0.9484 & 0.00\% & 9.01$\times$ & \textbf{15.82$\times$} & 0.839 \\
+\textsc{Fool} (8L) & \textbf{0.8555} & 0.9163 & 0.9585 & 0.00\% & \textbf{13.93$\times$} & 15.42$\times$ & 0.849 \\
+\midrule
+\textbf{Aggregate (18 features)} & --- & --- & --- & $\le 0.67\%$ & \textbf{9.62$\times$} & \textbf{6.93$\times$} (mean) & \textbf{0.8357} \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

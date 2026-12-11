@@ -1,0 +1,24 @@
+\begin{table}[t]
+\centering
+\caption{Held-out test decision-surrogate fidelity (\textbf{$n = 4{,}298$} overall; \textbf{$n = 2{,}072$} Counter-Intuitive Subset $\dci$) comparing baselines and all five AutoResearch iterations of our standalone zero-PyTorch advisor (\advisor). Lower KL and higher Top-1 / $\pwin$ $R^2$ are better; best results among standalone calibrated models are in \textbf{bold}. Iter~4b shows the pre-calibration ablation with stagewise Newton KL residual trees before monotonic OOD tail calibration (Iter~5).}
+\label{tab:surrogate_fidelity}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Method / Iteration} & \textbf{Rules} & \textbf{Overall Acc} & \textbf{Overall KL} & \textbf{CI Acc} & \textbf{CI KL} & \textbf{$\pwin$ $R^2$} \\
+\midrule
+\textsc{Static Human Heuristic} & --- & 42.86\% & 0.9932 & 0.00\% & 1.5372 & $-1.1596$ \\
+\textsc{Hand-Crafted Additive} (PR \#20 style) & --- & 47.65\% & 0.8652 & 30.69\% & 1.1977 & $0.0000$ \\
+\textsc{Unconditional Card/Action Prior} & --- & 62.05\% & 0.5950 & 58.54\% & 0.7492 & $0.0000$ \\
+\textsc{Prior Bilinear Iter 5} (no trees/OOD cap) & 78 & \textbf{76.04\%} & \textbf{0.3196} & 74.47\% & 0.4071 & $0.7446$ \\
+\midrule
+\textbf{Iter 1}: Static catalog additive (KL-fitted) & 54 & 48.07\% & 0.7994 & 28.67\% & 1.0542 & $-0.0427$ \\
+\textbf{Iter 2}: + Embedding-prior entity tiers & 54 & 66.52\% & 0.5024 & 62.31\% & 0.6265 & $0.6014$ \\
+\textbf{Iter 3}: + Non-IIA, cross-screen \& bounded context & 60 & 72.68\% & 0.3943 & 69.11\% & 0.4981 & $0.6377$ \\
+\textbf{Iter 4}: + 96-d bilinear synergy \& bounded $\pwin$ & 78 & 75.69\% & 0.3208 & 75.63\% & 0.3832 & \textbf{0.7735} \\
+\emph{Iter 4b (ablation)}: + Stagewise KL residual trees (pre-cal.) & 88 & 75.85\% & 0.3172 & 75.72\% & 0.3776 & \textbf{0.7735} \\
+\textbf{Iter 5 (\advisor Final)}: + OOD-safe $(\beta, c)$ $\tanh$ calibration & \textbf{88} & 75.71\% & 0.3218 & \textbf{75.53\%} & \textbf{0.3878} & \textbf{0.7735} \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

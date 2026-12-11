@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\caption{Screen-agnostic diagnostic probe classification performance separating emerging superhuman principles from RL failure modes without screen-ID shortcuts. We evaluate the strictly frozen classifier on held-out test probes ($n = 288$), Leave-One-Family-Out (LOFO) CV across all 16 probe families, and Leave-One-Screen-Out (LOSO) CV across all 8 screens ($n = 1{,}530$).}
+\label{tab:probe_classification}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Evaluation Split} & \textbf{$n$} & \textbf{Macro-F1} & \textbf{AUROC} & \textbf{Emergence $\rho$} & \textbf{Combined} \\
+\midrule
+\textbf{Held-Out Test} (fixed split) & 288 & \textbf{0.9208} & \textbf{0.9829} & \textbf{0.8063} & \textbf{0.8636} \\
+\textsc{LOFO CV} (unseen probe family) & 1,530 & 0.8668 & 0.9049 & 0.7609 & 0.8139 \\
+\textsc{LOSO CV} (completely unseen screen) & 1,530 & 0.8715 & 0.9169 & 0.7560 & 0.8138 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

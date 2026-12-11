@@ -1,0 +1,198 @@
+{
+  "developmental_curves": {
+    "SILENT": {
+      "a10_wr_pct": [
+        57.99999999999999,
+        72.0,
+        88.5,
+        94.3
+      ],
+      "agree_v22_pct": [
+        83.59,
+        88.67,
+        88.67,
+        100.0
+      ],
+      "gens": [
+        "v1.1_19m",
+        "v2.0_19m",
+        "v2.1_19m",
+        "v2.2_20m"
+      ]
+    },
+    "IRONCLAD": {
+      "a10_wr_pct": [
+        42.0,
+        56.00000000000001,
+        85.5,
+        91.9
+      ],
+      "agree_v22_pct": [
+        60.550000000000004,
+        67.97,
+        85.16,
+        100.0
+      ],
+      "gens": [
+        "v1.1_4m",
+        "v2.0_4m",
+        "v2.1_19m",
+        "v2.2_20m"
+      ]
+    },
+    "DEFECT": {
+      "a10_wr_pct": [
+        45.0,
+        74.0,
+        89.2,
+        95.6
+      ],
+      "agree_v22_pct": [
+        64.45,
+        87.5,
+        91.41,
+        100.0
+      ],
+      "gens": [
+        "v1.1_4m",
+        "v2.0_19m",
+        "v2.1_19m",
+        "v2.2_28m"
+      ]
+    },
+    "FOOL": {
+      "a10_wr_pct": [
+        48.0,
+        62.0,
+        72.6,
+        84.2
+      ],
+      "agree_v22_pct": [
+        60.940000000000005,
+        74.22,
+        80.47,
+        100.0
+      ],
+      "gens": [
+        "v1.1_19m",
+        "v2.0_19m",
+        "v2.1_19m",
+        "v2.2_20m"
+      ]
+    }
+  },
+  "probe_classifier_eval": {
+    "n_train_probes": 954,
+    "n_val_probes": 288,
+    "n_test_probes": 288,
+    "best_l2_art": 0.005,
+    "best_l2_em": 0.03,
+    "emergence_artifact_penalty": 1.0,
+    "macro_f1": 0.9208,
+    "auroc": 0.9829,
+    "artifact_recall": 0.8908,
+    "principle_recall": 0.9467,
+    "emergence_spearman_rho": 0.8063,
+    "combined_score": 0.8636,
+    "accuracy_by_family": {
+      "card_reward_act_bloat_skip": 1.0,
+      "card_reward_energy_blind": 0.25,
+      "card_reward_energy_curve": 1.0,
+      "card_reward_shiv_responsive": 1.0,
+      "card_reward_shiv_suppression": 1.0,
+      "card_reward_synergy_sensitivity": 1.0,
+      "deck_enchant_blindness": 1.0,
+      "deck_removal_polarity_collapse": 1.0,
+      "deck_removal_valid_principle": 0.9,
+      "deck_transform_polarity_collapse": 1.0,
+      "deck_transform_valid_principle": 0.8571,
+      "deck_upgrade_priority": 0.7917,
+      "dollys_mirror_clean": 1.0,
+      "dollys_mirror_collapse": 0.5238,
+      "rest_hp_frontier": 0.9583,
+      "shop_context_economy": 1.0
+    },
+    "accuracy_by_screen": {
+      "CARD_REWARD": 0.95,
+      "DECK_ENCHANT": 1.0,
+      "DECK_REMOVAL": 0.9722,
+      "DECK_TRANSFORM": 0.9444,
+      "DECK_UPGRADE": 0.7917,
+      "DOLLYS_MIRROR": 0.7917,
+      "REST": 0.9583,
+      "SHOP": 1.0
+    },
+    "lofo_cv": {
+      "n_probes": 1530,
+      "macro_f1": 0.8668,
+      "auroc": 0.9049,
+      "emergence_spearman_rho": 0.7609,
+      "accuracy_by_held_out_family": {
+        "card_reward_act_bloat_skip": 0.9933,
+        "card_reward_energy_blind": 0.1667,
+        "card_reward_energy_curve": 0.9306,
+        "card_reward_shiv_responsive": 0.9474,
+        "card_reward_shiv_suppression": 0.0,
+        "card_reward_synergy_sensitivity": 0.9667,
+        "deck_enchant_blindness": 0.9333,
+        "deck_removal_polarity_collapse": 0.9609,
+        "deck_removal_valid_principle": 0.9231,
+        "deck_transform_polarity_collapse": 0.9832,
+        "deck_transform_valid_principle": 0.8361,
+        "deck_upgrade_priority": 0.8417,
+        "dollys_mirror_clean": 1.0,
+        "dollys_mirror_collapse": 0.3152,
+        "rest_hp_frontier": 0.9667,
+        "shop_context_economy": 1.0
+      }
+    },
+    "loso_cv": {
+      "n_probes": 1530,
+      "macro_f1": 0.8715,
+      "auroc": 0.9169,
+      "emergence_spearman_rho": 0.756,
+      "accuracy_by_held_out_screen": {
+        "CARD_REWARD": 0.8462,
+        "DECK_ENCHANT": 0.9333,
+        "DECK_REMOVAL": 0.95,
+        "DECK_TRANSFORM": 0.9444,
+        "DECK_UPGRADE": 0.8417,
+        "DOLLYS_MIRROR": 0.7333,
+        "REST": 0.9667,
+        "SHOP": 1.0
+      }
+    },
+    "sign_check_passed": true,
+    "probe_classifier_frozen": true
+  },
+  "screen_order": [
+    "CARD_REWARD",
+    "SHOP",
+    "REST",
+    "DECK_UPGRADE",
+    "DECK_REMOVAL",
+    "DECK_TRANSFORM",
+    "DOLLYS_MIRROR",
+    "DECK_ENCHANT"
+  ],
+  "test_acc_pct_by_screen": [
+    95.0,
+    100.0,
+    95.83,
+    79.17,
+    97.22,
+    94.44,
+    79.17,
+    100.0
+  ],
+  "loso_acc_pct_by_screen": [
+    84.61999999999999,
+    100.0,
+    96.67,
+    84.17,
+    95.0,
+    94.44,
+    73.33,
+    93.33
+  ]
+}

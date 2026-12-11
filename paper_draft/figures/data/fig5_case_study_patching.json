@@ -1,0 +1,60 @@
+{
+  "cases": [
+    {
+      "case_id": "silent_rest",
+      "labels": [
+        "HEAL",
+        "SMITH"
+      ],
+      "v22_probs_pct": [
+        91.5,
+        8.5
+      ],
+      "non_neural_probs_pct": [
+        54.31,
+        45.69
+      ],
+      "static_probs_pct": [
+        39.08,
+        60.92
+      ],
+      "effect_ratio_vs_ctrl": 32.17
+    },
+    {
+      "case_id": "necrobinder_shop",
+      "labels": [
+        "ERADICATE",
+        "TIMES\nUP",
+        "REANIMATE",
+        "SCREAMING\nFLAG",
+        "REMOVE\nCARD",
+        "LEAVE\nSHOP"
+      ],
+      "v22_probs_pct": [
+        100.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "non_neural_probs_pct": [
+        58.37,
+        0.23,
+        24.2,
+        0.38,
+        15.77,
+        1.06
+      ],
+      "static_probs_pct": [
+        27.54,
+        7.7,
+        8.21,
+        16.91,
+        28.58,
+        11.05
+      ],
+      "effect_ratio_vs_ctrl": 8.37
+    }
+  ]
+}

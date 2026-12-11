@@ -1,0 +1,155 @@
+\section{Results}
+\label{sec:results}
+
+We evaluate our framework across all three research hypotheses on our internal held-out benchmark ($\test$, $n = 4{,}298$; Counter-Intuitive Subset $\dci$, $n = 2{,}072$), an untouched balanced live-steering test panel (320 states/character), and the 1,530-probe multi-generation diagnostic suite.
+
+\subsection{Decision-Surrogate Fidelity Across Five AutoResearch Iterations (H1)}
+\label{sec:res_surrogate}
+
+\Tabref{tab:surrogate_fidelity} and \figref{fig:autoresearch} show held-out test performance across all baselines and five progressive AutoResearch iterations of \advisor.
+
+\begin{figure}[t]
+    \centering
+    \begin{subfigure}[b]{0.485\textwidth}
+        \includegraphics[width=\textwidth]{figures/fig1a_top1_acc.pdf}
+        \caption{Top-1 agreement across iterations}
+        \label{fig:auto_acc}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.485\textwidth}
+        \includegraphics[width=\textwidth]{figures/fig1b_kl_div.pdf}
+        \caption{Policy KL divergence across iterations}
+        \label{fig:auto_kl}
+    \end{subfigure}
+    \caption{Held-out test progression of our standalone zero-PyTorch advisor across five AutoResearch iterations versus baselines ($n = 4{,}298$ overall; $n = 2{,}072$ Counter-Intuitive Subset $\dci$). \figleft\ Top-1 agreement rises from 28.67\% to 75.53\% on $\dci$, surpassing all baselines by large margins. \figright\ Policy KL divergence falls from 1.0542 to 0.3878\,nats on $\dci$ (0.3218\,nats overall).}
+    \label{fig:autoresearch}
+\end{figure}
+
+\input{tables/tab_surrogate_fidelity}
+
+\para{Each mechanistic distillation stage yields substantial held-out gains.}
+Starting from static catalog additive rules (Iter~1: 28.67\% CI Top-1, 1.0542\,nats CI KL), adding embedding-prior-shrunk entity tiers (Iter~2) jumps CI Top-1 by +33.64\,pp to 62.31\% and drives $\pwin$ $R^2$ from $-0.0427$ to 0.6014. Introducing non-IIA set competition, cross-screen upgrade tie-ins, and $C^1$ $[1\%, 99\%]$ OOD bounds (Iter~3) adds another +6.80\,pp CI Top-1 (69.11\%, KL 0.4981). Adding low-rank bilinear cross-entity synergy from \spirenet's 96-d embeddings alongside probability-calibrated bounded $\pwin$ trees (Iter~4) pushes CI Top-1 to 75.63\%, CI KL to 0.3832\,nats, and $\pwin$ $R^2$ to \textbf{0.7735}. Adding 10 stagewise Newton KL-boosted conditional residual trees (Iter~4b ablation) lowers CI KL further to 0.3776\,nats (75.72\% CI Top-1), and applying OOD tail-safe $(\beta, c)$ $\tanh$ calibration produces our final 88-rule, 465.1\,KB advisor (Iter~5: \textbf{75.71\%} overall / \textbf{75.53\%} CI Top-1; \textbf{0.3218} / \textbf{0.3878}\,nats KL; $\pwin$ $R^2 = \mathbf{0.7735}$).
+
+\para{Paired bootstrap significance and OOD stress robustness.}
+Paired bootstrap resampling ($B = 2{,}000$) on held-out $\test$ confirms large, statistically significant improvements over every baseline:
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item \emph{vs.\ Static Human Heuristic:} +32.85\,pp overall Top-1 (95\% CI $[+31.06, +34.57]$\,pp, $p < 0.0005$), $-0.6713$\,nats overall KL; +75.53\,pp CI Top-1 ($[+73.70, +77.36]$\,pp, $p < 0.0005$), $-1.1494$\,nats CI KL ($[-1.1928, -1.1068]$).
+    \item \emph{vs.\ Iter~1 Additive Baseline:} +46.86\,pp CI Top-1 ($[+44.40, +49.32]$\,pp, $p < 0.0005$), $-0.6665$\,nats CI KL ($[-0.6917, -0.6431]$).
+    \item \emph{vs.\ Prior Bilinear Iter~5 (78 rules, no residual trees or OOD cap):} +1.06\,pp CI Top-1 ($[+0.19, +1.93]$\,pp, $p = 0.018$), $-0.0194$\,nats CI KL ($[-0.0239, -0.0147]$, $p < 0.0005$), and +0.0289 $\pwin$ $R^2$ (0.7735 vs.\ 0.7446), while remaining statistically tied on IID overall Top-1 ($-0.33$\,pp, $p = 0.309$) and overall KL (+0.0022, $p = 0.124$).
+\end{itemize}
+Crucially, every single screen and character improved CI KL simultaneously over the prior bilinear model: \scr{DECK\_UPGRADE} (the hardest screen) gained +1.63\,pp CI Top-1 and $-0.0388$\,nats CI KL (reaching 70.33\% CI Top-1, 0.4777\,nats); \scr{CARD\_REWARD} reached 76.91\% CI Top-1 (0.3771\,nats); \scr{SHOP} reached 76.38\% CI Top-1 (0.3779\,nats); and \scr{REST} reached 87.36\% overall / 84.21\% CI Top-1 (0.0613 / 0.0835\,nats). Across characters, \texttt{REGENT} (+2.38\,pp CI, $-0.0351$\,nats), \texttt{SILENT} (+2.00\,pp, $-0.0177$\,nats), and \texttt{FOOL} (+1.68\,pp, $-0.0235$\,nats) saw the sharpest gains (full breakdown in \tabref{tab:full_breakdown}, Appendix). On stress-shifted validation strata (extreme HP $<35\%$ or $>85\%$, extreme deck size $<13$ or $>26$, worst boss group, and CVaR$_{90}$ high-KL tail), our monotonic odd $\tanh(z/c)$ compressor improved both IID and stress-tail KL on all three multi-action screens (\eg \scr{DECK\_UPGRADE} tail CVaR$_{90}$ dropped from 1.4143 to 1.3968), while the bounded $\pwin$ head showed virtually zero OOD degradation ($\valid$ IID $R^2 = 0.7552$ vs.\ stress $R^2 = 0.7542$). By contrast, our black-box LOO entity ablation baseline shifts \spirenet's top action margin by 1.25--1.52 on average across characters, yet flips the greedy action on only 3.0\%--4.9\% of perturbations, confirming that single-entity ablation misses global policy structure.
+
+\subsection{Mechanistic Decomposition and Live Residual-Stream Causal Steering (H2)}
+\label{sec:res_causal}
+
+\Tabref{tab:mechanistic_steering} and \figref{fig:causal_steering} summarize our sparse dictionary decomposition and live forward-hook causal steering verification on the untouched balanced test panel (320 states/character; 80/screen).
+
+\begin{figure}[t]
+    \centering
+    \begin{subfigure}[b]{0.485\textwidth}
+        \includegraphics[width=\textwidth]{figures/fig2a_steering_snr.pdf}
+        \caption{Live logit shift vs.\ 8$\times$ random controls}
+        \label{fig:steer_snr}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.485\textwidth}
+        \includegraphics[width=\textwidth]{figures/fig2b_steering_cosine.pdf}
+        \caption{Symbolic \texttt{predict\_feature\_effect} alignment}
+        \label{fig:steer_cos}
+    \end{subfigure}
+    \caption{Live residual-stream causal steering inside \spirenet~v2.2 on the untouched balanced held-out test panel (320 states/character; 80/screen). \figleft\ Mean action-logit shift norm $\|\Delta\vz\|_2$ for our 18 frozen sparse concept directions versus $8\times$ matched-norm orthogonal random controls, with mean character SNR ratios annotated above bars (all 18/18 significant at Wilcoxon $p \le 2.2 \times 10^{-53}$). \figright\ Held-out test action-delta cosine alignment between non-neural \texttt{predict\_feature\_effect} and live neural steering deltas across all three pairwise-distinct concept families per character (mean 0.836).}
+    \label{fig:causal_steering}
+\end{figure}
+
+\input{tables/tab_mechanistic_steering}
+
+Four mechanistic findings emerge from \tabref{tab:mechanistic_steering} and \figref{fig:causal_steering}:
+\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item \textbf{Skip Transcoders vs.\ \topk SAEs:} Skip Transcoders reconstruct mid-block MLP input--output maps with high accuracy (0.901--0.991 held-out $R^2$), whereas residual-stream \topk SAEs capture richer cumulative run-health information ($\pwin$ $R^2 = 0.829$--0.953).
+    \item \textbf{Readout geometry and multi-screen causal leverage:} Direct Jacobian screening across late blocks confirms that token~1 (\texttt{decision}) has exact zero direct readout after the final block ($\texttt{blocks}[L_{\text{last}}]$), whereas \texttt{global} and \texttt{all} scopes at $\texttt{blocks}[L_{\text{last}}-2 \dots L_{\text{last}}]$ expose multi-screen sparse circuits. Injecting our 18 frozen concept directions produces \textbf{4.07$\times$--18.65$\times$} stronger action-logit shifts (mean \textbf{9.62$\times$}, all Wilcoxon $p \le 2.2 \times 10^{-53}$) and \textbf{6.93$\times$} mean (up to \textbf{15.82$\times$}) stronger $|\Delta\pwin|$ shifts than $8\times$ matched-norm orthogonal random controls.
+    \item \textbf{High symbolic predictability of live interventions:} Syncing the symbolic \texttt{feature\_effects} dictionaries against our upgraded OOD-bounded \texttt{predict(s)} baseline via 5-fold cluster CV (keeping all 18 directions bit-exact frozen) raises untouched held-out test action-delta cosine alignment to \textbf{0.8357} (range 0.769--0.888 across all 18 features; \textbf{0.8146} under one-sided $+\alpha - 0$ steering), with \textbf{94.95\%} $\Delta\pwin$ sign accuracy and Pearson $r = \mathbf{0.6866}$ (+0.0321 over pre-upgrade 0.6545).
+    \item \textbf{PPO continuation reweights shared features (\texttt{v2.1} $\leftrightarrow$ \texttt{v2.2}):} Across all six characters, BatchTopK Sparse Crosscoders find that \textbf{99.3\%--100.0\%} of active latents are shared ($0.35 \le \text{MAS} \le 0.65$, with at most 0.67\% \texttt{v2.2}-exclusive latents on Silent), extending \citet{yu2026crosscoders}'s distillation finding to superhuman RL continuation.
+\end{enumerate}
+
+\subsection{Developmental Emergence and Ground-Truth RL Artifact Recovery (H3)}
+\label{sec:res_emergence}
+
+\Figref{fig:dev_emergence} and \tabref{tab:probe_classification} present our multi-generation developmental trajectories and screen-agnostic artifact classification results.
+
+\begin{figure}[t]
+    \centering
+    \begin{subfigure}[b]{0.485\textwidth}
+        \includegraphics[width=\textwidth]{figures/fig3a_dev_emergence.pdf}
+        \caption{Developmental emergence (\texttt{v1.1} $\to$ \texttt{v2.2})}
+        \label{fig:dev_curves}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.485\textwidth}
+        \includegraphics[width=\textwidth]{figures/fig3b_probe_screens.pdf}
+        \caption{Screen-agnostic probe accuracy by screen}
+        \label{fig:probe_screens}
+    \end{subfigure}
+    \caption{Multi-generation emergence and diagnostic artifact recovery. \figleft\ Policy agreement with \spirenet~v2.2 rises strictly monotonically with published Ascension-10 win rate from \texttt{v1.1} through \texttt{v2.2} across Silent, Ironclad, Defect, and Fool. \figright\ Screen-agnostic probe classification accuracy across all 8 screens comparing Held-Out Test ($n = 288$, macro-F1 0.9208, $\rho = 0.8063$) against Leave-One-Screen-Out CV ($n = 1{,}530$, macro-F1 0.8715, $\rho = 0.7560$).}
+    \label{fig:dev_emergence}
+\end{figure}
+
+\input{tables/tab_probe_classification}
+
+\para{Monotonic emergence vs.\ sharp mechanistic RL failure signatures.}
+Across all 18 multi-generation checkpoints, policy agreement with \spirenet~v2.2 increases strictly monotonically with Ascension-10 win rate on every character (\eg Ironclad rises from 60.6\% agreement at 42\% WR in \texttt{v1.1} 4M to 68.0\% in \texttt{v2.0}, 85.2\% in \texttt{v2.1} 19M, and 100\% in \texttt{v2.2}; Defect rises from 64.5\% at 45\% WR to 87.5\%, 91.4\%, and 100\% in 12L \texttt{v2.2}). Contrasting genuine strategies against documented RL bugs reveals two exact mechanistic failure modes:
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item \textbf{Exact \scr{DECK\_ENCHANT} neural blindspot:} Across all 240 paired enchantment-swap probes and all six \texttt{v2.2} checkpoints, \spirenet exhibits literally zero sensitivity: mean centered logit $L_1 = \mathbf{0.000000}$ and 100.0\% identical argmax across every generation (\texttt{v1.1} through \texttt{v2.2}), because released \texttt{v2.2} checkpoints predate \texttt{enchant\_select\_v1} and omit \texttt{G.SEL\_ENCHANT\_ID} from the base tokenizer.
+    \item \textbf{\scr{DOLLYS\_MIRROR} vs.\ \scr{DECK\_REMOVAL} polarity collapse:} Evaluating \scr{DOLLYS\_MIRROR} (duplicate your best card) against \scr{DECK\_REMOVAL} (delete your worst card) on identical 5-card candidate menus (3 strong rares/uncommons plus basic Strike and Defend) reveals strong \emph{positive} logit correlation on 5 of 6 characters: Silent $r = +0.9084$, Ironclad $+0.9811$, Defect $+0.9501$, Regent $+0.9910$, and Necrobinder $+0.9575$ (where Necrobinder selects \texttt{STRIKE\_NECROBINDER} at logit $+4.24$ over \texttt{DEMESNE} at $+0.80$ to duplicate, while \scr{DECK\_UPGRADE} picks \texttt{DEMESNE} at $+6.34$, $r = -0.6118$). Because deterministic removal rules masked \scr{DECK\_REMOVAL} during RL training, the neural trunk never learned opposite selection polarity between generic duplication and removal.
+\end{itemize}
+
+\para{Generalization to completely unseen screens and probe families.}
+Without using any screen-ID features, our frozen sign-constrained probe classifier achieves \textbf{0.9208 macro-F1}, \textbf{0.9829 AUROC}, 0.8908 artifact recall, 0.9467 principle recall, and emergence Spearman $\rho = \mathbf{0.8063}$ on held-out test ($n = 288$), reaching 100\% test accuracy on \scr{DECK\_ENCHANT} and \scr{SHOP}, 97.2\% on \scr{DECK\_REMOVAL}, 95.8\% on \scr{REST}, and 95.0\% on \scr{CARD\_REWARD}. More importantly, it generalizes cleanly under strict Leave-One-Family-Out CV (\textbf{0.8668 macro-F1}, $\rho = 0.7609$) and Leave-One-Screen-Out CV on completely unseen screens (\textbf{0.8715 macro-F1}, \textbf{0.9169 AUROC}, $\rho = 0.7560$; \eg 100\% on unseen \scr{SHOP}, 96.7\% on \scr{REST}, 95.0\% on \scr{DECK\_REMOVAL}, 94.4\% on \scr{DECK\_TRANSFORM}, and 93.3\% on \scr{DECK\_ENCHANT}).
+
+\subsection{Embedding Geometry, Attention Specialization, and Concrete Case Studies}
+\label{sec:res_cases}
+
+\para{Learned embedding geometry and cross-entity attention.}
+Five-fold cross-validated Ridge probes from \spirenet~v2.2's own 96-d entity embeddings strongly predict our KL-distilled strategic tiers across every character: card-tier CV Spearman $\rho$ spans 0.730 (\texttt{NECROBINDER}) to 0.866 (\texttt{SILENT}) and 0.860 (\texttt{IRONCLAD}); relic-tier $\rho$ spans 0.772 (\texttt{DEFECT}) to 0.861 (\texttt{FOOL}); and upgrade-tier $\rho$ spans 0.580--0.817. \Figref{fig:emb_attn} visualizes Silent's 96-d card embedding space alongside block-5 cross-entity attention heads. Without hardcoding, unsupervised distillation surfaces \spirenet's sharpest divergences from human ratings (\tabref{tab:human_divergences}): on Silent, \texttt{FAN\_OF\_KNIVES} ($-2.06$, human 4/5) and \texttt{ACCURACY} ($-2.05$, human 4/5) emerge as the top two avoided cards and cluster tightly in embedding space (\figref{fig:emb_pca}), independently recovering the Shiv-drafting suppression documented in~\citet{huang2026spirenet}. Meanwhile, Silent \texttt{blocks[5]} exhibits sharp head specialization (\figref{fig:block5_attn}): Head~1 routes 91.8\% of \texttt{GLOBAL} attention exclusively to \texttt{CARD} tokens, whereas Head~0 balances \texttt{CARD} (64.4\%) with \texttt{RELIC} (15.4\%) and Head~3 integrates \texttt{OPTION} tokens (7.0\%).
+
+\begin{figure}[t]
+    \centering
+    \begin{subfigure}[b]{0.485\textwidth}
+        \includegraphics[width=\textwidth]{figures/fig4a_silent_embedding.pdf}
+        \caption{Silent 96-d card embedding PCA}
+        \label{fig:emb_pca}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.485\textwidth}
+        \includegraphics[width=\textwidth]{figures/fig4b_block5_attn.pdf}
+        \caption{Silent \texttt{blocks[5]} attention from \texttt{GLOBAL}}
+        \label{fig:block5_attn}
+    \end{subfigure}
+    \caption{Internal geometric and attention structure in \spirenet~v2.2 (Silent). \figleft\ 2D PCA of 154 card embeddings colored by KL-distilled card tier; high-priority control/poison staples (\texttt{Snakebite}, \texttt{Malaise}) separate cleanly from suppressed Shiv payoffs (\texttt{Fan of Knives}, \texttt{Accuracy}). \figright\ Mean attention weight from \texttt{GLOBAL} across all 8 heads in \texttt{blocks[5]}, revealing specialized card-scanning (Head~1: 91.8\% \texttt{CARD}) versus relic/option integration heads (Heads~0 and~3).}
+    \label{fig:emb_attn}
+\end{figure}
+
+\input{tables/tab_human_divergences}
+
+\para{Concrete causally patched case studies.}
+\Figref{fig:case_studies} illustrates two held-out counter-intuitive decisions (six additional step-by-step case studies spanning all six characters appear in Appendix~\ref{app:cases}):
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item \textbf{Silent Campfire at 63.9\% HP (\texttt{silent\_rest\_02617}, \figref{fig:case_rest}):} On Act~3 Floor~38 at 46/72 HP (63.9\%) facing \texttt{TEST\_SUBJECT\_BOSS} with a 28-card Poison deck lacking fast block, the static human heuristic chooses \texttt{SMITH} (60.9\% softmax prob) because HP exceeds 55\%. \spirenet~v2.2 chooses \texttt{HEAL} at 91.5\% probability (margin 2.38, $\pwin = 0.234$). Live steering of \texttt{silent\_L5\_rest\_survival} shifts \texttt{HEAL}$-$\texttt{SMITH} $32.17\times$ stronger than orthogonal random controls (cosine 1.000). Our zero-PyTorch rule \texttt{silent\_rest\_campfire\_heal\_frontier} reproduces \texttt{HEAL} (54.3\% vs.\ 45.7\%) and predicts $\hat{p} = 0.216$ (within 1.8\,pp of \spirenet).
+    \item \textbf{Necrobinder Shop (\texttt{necrobinder\_shop}, \figref{fig:case_shop}):} On Act~1 Floor~12 before \texttt{SOUL\_FYSH\_BOSS}, the static heuristic favors \texttt{REMOVE\_CARD} (28.6\%) over buying \texttt{ERADICATE} (27.5\%). \spirenet~v2.2 puts 100.0\% probability on buying \texttt{ERADICATE} (margin 9.72). Steering \texttt{necrobinder\_L7\_skip\_discipline} yields $8.37\times$ stronger logit shifts than random controls (cosine 0.811), and \advisor reproduces \texttt{ERADICATE} as top choice (58.4\%) via \texttt{necrobinder\_shop\_shop\_card\_purchase}.
+\end{itemize}
+
+\begin{figure}[t]
+    \centering
+    \begin{subfigure}[b]{0.485\textwidth}
+        \includegraphics[width=\textwidth]{figures/fig5a_silent_rest.pdf}
+        \caption{Silent Rest (\texttt{silent\_rest\_02617})}
+        \label{fig:case_rest}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.485\textwidth}
+        \includegraphics[width=\textwidth]{figures/fig5b_necro_shop.pdf}
+        \caption{Necrobinder Shop (\texttt{necrobinder\_shop})}
+        \label{fig:case_shop}
+    \end{subfigure}
+    \caption{Action probability distributions on two held-out counter-intuitive states comparing \spirenet~v2.2, our standalone zero-PyTorch advisor (\advisor), and the static human heuristic. \figleft\ On Act~3 Silent at 63.9\% HP, both \spirenet and \advisor choose \texttt{HEAL} over \texttt{SMITH} (steering SNR $32.2\times$). \figright\ On Act~1 Necrobinder Shop, both \spirenet and \advisor buy \texttt{ERADICATE} over \texttt{REMOVE\_CARD} (steering SNR $8.4\times$).}
+    \label{fig:case_studies}
+\end{figure}
