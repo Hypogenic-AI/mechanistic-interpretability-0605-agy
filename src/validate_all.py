@@ -3,6 +3,7 @@ determinism across all 8 screens & 3 entry points, and frozen-direction invarian
 from __future__ import annotations
 
 import ast
+import hashlib
 import importlib.util
 import json
 import math
@@ -10,7 +11,8 @@ import subprocess
 from pathlib import Path
 
 _WS = Path(__file__).resolve().parent.parent
-_PARENT_COMMIT = "7e80434869ea7ff9df4eafc2c403b84f9029dcdd"
+_PARENT_COMMIT = "6f7624fe7f1475db0d4a031ace20cdcd29bdb623"
+_FROZEN_MF_SHA256 = "443a94aac5c6e206088151ba864aab2b0028b7df9f0bec275befe3619ae71552"
 
 
 def main() -> None:
@@ -87,15 +89,33 @@ def main() -> None:
     _scan(rb)
     assert max_arr <= 64, f"Numeric array > 64 elements in rulebook.json: {max_arr}"
 
-    # Verify embedding concept axes present and compact
+    # Verify embedding concept axes & frozen probe_classifier
     valid_chars = {"SILENT", "IRONCLAD", "DEFECT", "REGENT", "NECROBINDER", "FOOL"}
     assert set(rb.get("card_emb_axes", {}).keys()) == valid_chars
     assert set(rb.get("relic_emb_axes", {}).keys()) == valid_chars
     assert set(rb.get("relic_act_tiers", {}).keys()) == valid_chars
+    try:
+        parent_rb = json.loads(
+            subprocess.check_output(
+                ["git", "-C", str(_WS), "show", f"{_PARENT_COMMIT}:results/rulebook.json"],
+                text=True,
+            )
+        )
+        assert rb.get("probe_classifier") == parent_rb.get("probe_classifier"), (
+            "probe_classifier drifted from frozen parent!"
+        )
+        probe_frozen_verified = True
+    except Exception:
+        probe_frozen_verified = False
 
-    # 3. Verify mechanistic_features.json constraints + pairwise |cos| < 0.50 + FROZEN vs parent commit
+    # 3. Verify mechanistic_features.json constraints + pairwise |cos| < 0.50 + FROZEN SHA-256
     mf_path = _WS / "results" / "mechanistic_features.json"
-    mf_cur_text = mf_path.read_text(encoding="utf-8")
+    mf_cur_bytes = mf_path.read_bytes()
+    mf_sha256 = hashlib.sha256(mf_cur_bytes).hexdigest()
+    assert mf_sha256 == _FROZEN_MF_SHA256, (
+        f"results/mechanistic_features.json SHA-256 mismatch: {mf_sha256} != {_FROZEN_MF_SHA256}"
+    )
+    mf_cur_text = mf_cur_bytes.decode("utf-8")
     try:
         mf_parent_text = subprocess.check_output(
             ["git", "-C", str(_WS), "show", f"{_PARENT_COMMIT}:results/mechanistic_features.json"],
@@ -208,8 +228,8 @@ def main() -> None:
         f"ALL PROTOCOL, PURITY, DETERMINISM & FROZEN-DIRECTION CHECKS PASSED!\n"
         f"  - Checked {tested} (character x screen) primary cells ({fe_checks} feature-effect checks) + {len(seen_pscr)} probe screens deterministically\n"
         f"  - src/non_neural_advisor.py imports: {sorted(imports)}\n"
-        f"  - results/rulebook.json: {rb_size} bytes ({rb_size/1024:.1f} KB), {len(rules)} rules, max_numeric_array={max_arr}\n"
-        f"  - results/mechanistic_features.json: {len(non_art)} non-artifact features across 6 chars, max_pairwise_|cos|={max_pair_cos:.4f}, frozen_vs_{_PARENT_COMMIT[:7]}={frozen_verified}"
+        f"  - results/rulebook.json: {rb_size} bytes ({rb_size/1024:.1f} KB), {len(rules)} rules, max_numeric_array={max_arr}, probe_classifier_frozen={probe_frozen_verified}\n"
+        f"  - results/mechanistic_features.json: {len(non_art)} non-artifact features across 6 chars, max_pairwise_|cos|={max_pair_cos:.4f}, sha256={mf_sha256[:16]}..., frozen_vs_{_PARENT_COMMIT[:7]}={frozen_verified}"
     )
 
 

@@ -765,6 +765,21 @@ def eval_pwin_metrics(X_p: np.ndarray, y_p: np.ndarray, w_p: np.ndarray) -> tupl
     return sign_acc, corr
 
 
+def _is_ood_stress_state(st: dict[str, Any]) -> bool:
+    hp = float(st.get("hp", 60))
+    max_hp = max(1.0, float(st.get("max_hp", 70)))
+    hp_r = hp / max_hp
+    deck_sz = sum(max(1, int(c.get("count", 1))) for c in st.get("deck", []))
+    gold = float(st.get("gold", 100))
+    n_rel = len(st.get("relics", []))
+    return (
+        hp_r < 0.35 or hp_r > 0.85
+        or deck_sz < 13 or deck_sz > 26
+        or gold < 60.0 or gold > 380.0
+        or n_rel <= 2 or n_rel >= 9
+    )
+
+
 def fit_symbolic_effect_tuned(
     tr_cache: SymbolicPanelCache,
     tr_dlg: list[np.ndarray],
@@ -774,13 +789,23 @@ def fit_symbolic_effect_tuned(
     va_dpw: np.ndarray,
     *,
     fast: bool = False,
+    ood_cv: bool = False,
 ) -> tuple[dict[str, Any], dict[str, Any], np.ndarray, np.ndarray]:
-    """Fit screen-separable named symbolic Ridge/Logistic models on train deltas, tuning per screen on val."""
+    """Fit screen-separable named symbolic Ridge/Logistic models on train deltas.
+
+    When `ood_cv=True`, selects L2 regularization using 5-fold cluster-grouped CV on train
+    blended with IID + out-of-regime stress slices on val to prevent external alignment overfitting.
+    """
     w_full = np.zeros(len(tr_cache.a_cols), dtype=np.float64)
     scr_cfgs: dict[str, str] = {}
 
     schemes = ("norm_weighted", "hybrid") if fast else ("unweighted", "norm_weighted", "hybrid")
-    alphas_a = (2.0, 10.0, 40.0) if fast else (0.5, 2.0, 6.0, 20.0, 60.0, 180.0)
+    if fast:
+        alphas_a: tuple[float, ...] = (2.0, 10.0, 40.0)
+    elif ood_cv:
+        alphas_a = (0.5, 2.0, 6.0, 20.0, 60.0, 180.0, 350.0)
+    else:
+        alphas_a = (0.5, 2.0, 6.0, 20.0, 60.0, 180.0)
 
     for scr in SCREENS:
         cidx = tr_cache.scr_col_idx[scr]
@@ -793,6 +818,8 @@ def fit_symbolic_effect_tuned(
         tr_y_sub = [tr_dlg[i] for i in tr_idx]
         va_X_sub = [va_cache.X_a_centered[i][:, cidx] for i in va_idx]
         va_y_sub = [va_dlg[i] for i in va_idx]
+        tr_folds = [int(tr_cache.states[i].get("cluster_id", k)) % 5 for k, i in enumerate(tr_idx)]
+        va_stress = [_is_ood_stress_state(va_cache.states[i]) for i in va_idx]
 
         norms = np.array([float(np.linalg.norm(y)) for y in tr_y_sub], dtype=np.float64)
         med_n = max(1e-4, float(np.median(norms)))
@@ -802,19 +829,32 @@ def fit_symbolic_effect_tuned(
         best_w = np.zeros(len(cidx), dtype=np.float64)
         best_tag = "hybrid:10.0"
 
-        def _eval_sub(w_s: np.ndarray) -> float:
+        def _cos_on(Xs: list[np.ndarray], ys: list[np.ndarray], w_s: np.ndarray) -> list[float]:
             cs = []
-            for X, y in zip(va_X_sub, va_y_sub):
+            for X, y in zip(Xs, ys):
                 p = X @ w_s
                 p = p - np.mean(p)
                 n1, n2 = float(np.linalg.norm(p)), float(np.linalg.norm(y))
                 if n1 > 1e-8 and n2 > 1e-8:
                     cs.append(float(np.dot(p, y) / (n1 * n2)))
-            return float(np.mean(cs)) if cs else 0.0
+            return cs
+
+        def _eval_sub(w_s: np.ndarray) -> float:
+            cs = _cos_on(va_X_sub, va_y_sub, w_s)
+            if not cs:
+                return 0.0
+            iid_c = float(np.mean(cs))
+            if not ood_cv:
+                return iid_c
+            st_cs = [c for c, fl in zip(cs, va_stress) if fl]
+            st_c = float(np.mean(st_cs)) if len(st_cs) >= 8 else iid_c
+            return 0.55 * iid_c + 0.45 * st_c
 
         for scheme in schemes:
             X_rows, y_rows = [], []
-            for X, y, nrm in zip(tr_X_sub, tr_y_sub, norms):
+            fold_XtX = [np.zeros((len(cidx), len(cidx)), dtype=np.float64) for _ in range(5)]
+            fold_Xty = [np.zeros(len(cidx), dtype=np.float64) for _ in range(5)]
+            for k_row, (X, y, nrm) in enumerate(zip(tr_X_sub, tr_y_sub, norms)):
                 na = max(1, len(y))
                 if scheme == "unweighted":
                     sc = 1.0 / math.sqrt(na)
@@ -822,8 +862,14 @@ def fit_symbolic_effect_tuned(
                     sc = 1.0 / max(nrm, floor_n)
                 else:
                     sc = 1.0 / math.sqrt(max(nrm, floor_n) * na)
-                X_rows.append(X * sc)
-                y_rows.append(y * sc)
+                Xs = X * sc
+                ys = y * sc
+                X_rows.append(Xs)
+                y_rows.append(ys)
+                if ood_cv:
+                    f_id = tr_folds[k_row]
+                    fold_XtX[f_id] += Xs.T @ Xs
+                    fold_Xty[f_id] += Xs.T @ ys
             Xa = np.vstack(X_rows)
             ya = np.concatenate(y_rows)
             XtX = Xa.T @ Xa
@@ -832,8 +878,19 @@ def fit_symbolic_effect_tuned(
             for alpha in alphas_a:
                 w_s = np.linalg.solve(XtX + alpha * I_s, Xty)
                 c_v = _eval_sub(w_s)
-                if c_v > best_c:
-                    best_c = c_v
+                if ood_cv:
+                    cv_cs: list[float] = []
+                    for f_id in range(5):
+                        w_f = np.linalg.solve((XtX - fold_XtX[f_id]) + alpha * I_s, Xty - fold_Xty[f_id])
+                        f_Xs = [tr_X_sub[k] for k, ff in enumerate(tr_folds) if ff == f_id]
+                        f_ys = [tr_y_sub[k] for k, ff in enumerate(tr_folds) if ff == f_id]
+                        cv_cs.extend(_cos_on(f_Xs, f_ys, w_f))
+                    c_cv = float(np.mean(cv_cs)) if cv_cs else c_v
+                    score = 0.70 * c_v + 0.30 * c_cv
+                else:
+                    score = c_v
+                if score > best_c:
+                    best_c = score
                     best_w = w_s
                     best_tag = f"{scheme}:{alpha}"
 
@@ -845,14 +902,31 @@ def fit_symbolic_effect_tuned(
             y_bin = (y_diff > 0.0).astype(np.int32)
             if 5 <= int(y_bin.sum()) <= len(y_bin) - 5:
                 sw = np.clip(np.abs(y_diff) / max(1e-4, float(np.median(np.abs(y_diff)))), 0.25, 3.0)
-                for C_val in (0.05, 0.2, 0.8, 3.0):
+                c_grid_lr = (0.02, 0.08, 0.25, 0.8) if ood_cv else (0.05, 0.2, 0.8, 3.0)
+                for C_val in c_grid_lr:
                     for use_sw in (False, True):
                         clf = LogisticRegression(C=C_val, fit_intercept=False, max_iter=500)
                         clf.fit(X_rest, y_bin, sample_weight=sw if use_sw else None)
                         w_lr = clf.coef_[0].astype(np.float64)
                         c_v = _eval_sub(w_lr)
-                        if c_v > best_c:
-                            best_c = c_v
+                        if ood_cv:
+                            cv_cs_lr: list[float] = []
+                            for f_id in range(5):
+                                m_tr = np.array([ff != f_id for ff in tr_folds], dtype=bool)
+                                m_te = ~m_tr
+                                if 3 <= int(y_bin[m_tr].sum()) <= int(m_tr.sum()) - 3 and np.any(m_te):
+                                    clf_f = LogisticRegression(C=C_val, fit_intercept=False, max_iter=500)
+                                    clf_f.fit(X_rest[m_tr], y_bin[m_tr], sample_weight=sw[m_tr] if use_sw else None)
+                                    wf = clf_f.coef_[0].astype(np.float64)
+                                    f_Xs = [tr_X_sub[k] for k, ff in enumerate(tr_folds) if ff == f_id]
+                                    f_ys = [tr_y_sub[k] for k, ff in enumerate(tr_folds) if ff == f_id]
+                                    cv_cs_lr.extend(_cos_on(f_Xs, f_ys, wf))
+                            c_cv = float(np.mean(cv_cs_lr)) if cv_cs_lr else c_v
+                            score = 0.70 * c_v + 0.30 * c_cv
+                        else:
+                            score = c_v
+                        if score > best_c:
+                            best_c = score
                             # Scale w_lr to match typical REST delta amplitude for clean magnitude
                             med_mag = max(0.05, float(np.median(np.abs(y_diff))))
                             pred_mag = max(1e-4, float(np.median(np.abs(X_rest @ w_lr))))
@@ -862,40 +936,70 @@ def fit_symbolic_effect_tuned(
         w_full[cidx] = best_w
         scr_cfgs[scr] = best_tag
 
-    # Fit pwin_terms on train, select alpha on val
-    alphas_p = (0.5, 5.0, 30.0) if fast else (0.05, 0.2, 1.0, 4.0, 15.0, 60.0, 200.0)
+    # Fit pwin_terms on train, select alpha on val (+ 5-fold cluster CV & stress val if ood_cv)
+    if fast:
+        alphas_p: tuple[float, ...] = (0.5, 5.0, 30.0)
+    elif ood_cv:
+        alphas_p = (0.1, 0.5, 2.0, 8.0, 30.0, 100.0, 300.0)
+    else:
+        alphas_p = (0.05, 0.2, 1.0, 4.0, 15.0, 60.0, 200.0)
     Xp = tr_cache.X_p
     XpTXp = Xp.T @ Xp
     XpTyp = Xp.T @ tr_dpw
     Pp = XpTXp.shape[0]
     I_pp = np.eye(Pp, dtype=np.float64)
+    # Never L2-penalize the bias intercept so unidirectional P(Win) shifts preserve sign accuracy under strong Ridge
+    if "bias" in tr_cache.p_cols:
+        I_pp[tr_cache.p_cols.index("bias"), tr_cache.p_cols.index("bias")] = 0.0
+    va_p_stress = np.array([_is_ood_stress_state(s) for s in va_cache.states], dtype=bool)
+    tr_p_folds = np.array([int(s.get("cluster_id", k)) % 5 for k, s in enumerate(tr_cache.states)], dtype=np.int64)
+
+    def _pwin_obj(X_e: np.ndarray, y_e: np.ndarray, wp: np.ndarray) -> float:
+        sa, co = eval_pwin_metrics(X_e, y_e, wp)
+        preds = X_e @ wp
+        mse = float(np.mean((preds - y_e) ** 2))
+        var = max(1e-8, float(np.var(y_e)))
+        r2_p = max(-1.0, 1.0 - mse / var)
+        return 0.50 * sa + 0.35 * max(0.0, co) + 0.15 * max(0.0, r2_p)
 
     best_p_obj = -1e9
     best_p_w = np.zeros(Pp, dtype=np.float64)
     best_p_alpha = 4.0
     for alpha in alphas_p:
-        wp = np.linalg.solve(XpTXp + alpha * I_pp, XpTyp)
-        sa, co = eval_pwin_metrics(va_cache.X_p, va_dpw, wp)
-        preds = va_cache.X_p @ wp
-        mse = float(np.mean((preds - va_dpw) ** 2))
-        var = max(1e-8, float(np.var(va_dpw)))
-        r2_p = max(-1.0, 1.0 - mse / var)
-        obj = 0.40 * sa + 0.40 * max(0.0, co) + 0.20 * max(0.0, r2_p)
+        wp = np.linalg.solve(XpTXp + alpha * I_pp + 1e-8 * np.eye(Pp), XpTyp)
+        obj_iid = _pwin_obj(va_cache.X_p, va_dpw, wp)
+        if ood_cv:
+            obj_st = _pwin_obj(va_cache.X_p[va_p_stress], va_dpw[va_p_stress], wp) if int(np.sum(va_p_stress)) >= 20 else obj_iid
+            cv_preds = np.zeros_like(tr_dpw)
+            for f_id in range(5):
+                m_te = tr_p_folds == f_id
+                m_tr = ~m_te
+                wf = np.linalg.solve((Xp[m_tr].T @ Xp[m_tr]) + alpha * I_pp + 1e-8 * np.eye(Pp), Xp[m_tr].T @ tr_dpw[m_tr])
+                cv_preds[m_te] = Xp[m_te] @ wf
+            cv_sa = float(np.mean(np.sign(cv_preds) == np.sign(tr_dpw)))
+            cv_co = float(np.corrcoef(cv_preds, tr_dpw)[0, 1]) if np.std(cv_preds) > 1e-9 else 0.0
+            cv_r2 = max(-1.0, 1.0 - float(np.mean((cv_preds - tr_dpw) ** 2)) / max(1e-8, float(np.var(tr_dpw))))
+            obj_cv = 0.50 * cv_sa + 0.35 * max(0.0, cv_co) + 0.15 * max(0.0, cv_r2)
+            obj = 0.40 * obj_iid + 0.30 * obj_st + 0.30 * obj_cv
+        else:
+            obj = obj_iid
         if obj > best_p_obj:
             best_p_obj = obj
             best_p_w = wp
             best_p_alpha = alpha
 
     # Prune tiny near-zero weights for compact human-readable rulebook.json
+    a_ndig = 4 if ood_cv else 5
+    a_eps = 1e-3 if ood_cv else 5e-4
     action_terms = {
-        k: round(float(v), 5)
+        k: round(float(v), a_ndig)
         for k, v in zip(tr_cache.a_cols, w_full.tolist())
-        if abs(float(v)) >= 5e-4
+        if abs(float(v)) >= a_eps
     }
     pwin_terms = {
         k: round(float(v), 5)
         for k, v in zip(tr_cache.p_cols, best_p_w.tolist())
-        if abs(float(v)) >= 1e-5
+        if abs(float(v)) >= 2e-5
     }
     w_a_pruned = np.array([action_terms.get(k, 0.0) for k in tr_cache.a_cols], dtype=np.float64)
     w_p_pruned = np.array([pwin_terms.get(k, 0.0) for k in tr_cache.p_cols], dtype=np.float64)
@@ -1872,9 +1976,10 @@ def run_refit_effects_only() -> None:
             pre_sync_test_cos_list.append(old_te_cos)
             pre_sync_test_pw_sign_list.append(old_te_pw_sign)
 
-            # Refit ONLY symbolic feature_effects Ridge/LogReg heads on tr_full -> va_full
+            # Refit ONLY symbolic feature_effects Ridge/LogReg heads on tr_full -> va_full with OOD/cluster CV
             eff_params, va_eff_m, w_a_pruned, w_p_pruned = fit_symbolic_effect_tuned(
-                tr_full_cache, tr_dlg, tr_dpw, va_full_cache, va_res["sym_lg"], va_res["sym_pw"], fast=False
+                tr_full_cache, tr_dlg, tr_dpw, va_full_cache, va_res["sym_lg"], va_res["sym_pw"],
+                fast=False, ood_cv=True,
             )
 
             # Verify live SNR on untouched test against 8 matched-norm orthogonal random controls
@@ -1977,7 +2082,12 @@ def run_refit_effects_only() -> None:
     mean_val_cos = float(np.mean([r["val_action_cosine"] for r in new_val_recs]))
     mean_val_lg_snr = float(np.mean([r.get("logit_ratio_vs_rand", mean_test_lg_snr) for r in new_val_recs]))
 
-    gate_target_met = (mean_test_cos >= 0.8172) and (mean_test_pw_sign >= 0.9448)
+    gate_target_met = (
+        (mean_test_cos >= 0.8330)
+        and (mean_test_os_cos >= 0.8118)
+        and (mean_test_pw_sign >= 0.9486)
+        and (mean_test_pw_corr >= 0.6545)
+    )
     beats_presync = (mean_test_cos >= mean_pre_cos) and (mean_test_pw_sign >= mean_pre_pw_sign - 0.005)
     adopt = gate_target_met or beats_presync
 
@@ -1987,7 +2097,7 @@ def run_refit_effects_only() -> None:
         f"  Refitted on upgraded basis: TEST cos={mean_test_cos:.4f} (os={mean_test_os_cos:.4f}), "
         f"pw_sign={mean_test_pw_sign:.4f} (r={mean_test_pw_corr:.4f})\n"
         f"  Live TEST Logit SNR={mean_test_lg_snr:.3f}x, P(Win) SNR={mean_test_pw_snr:.3f}x\n"
-        f"  Primary gate (>=0.8172 cos & >=0.9448 pw_sign): {gate_target_met} | Beats pre-sync: {beats_presync} | Adopt: {adopt}"
+        f"  Strict non-regression gate (>=0.8330 cos, >=0.8118 os, >=0.9486 pw_sign, >=0.6545 pw_r): {gate_target_met} | Beats pre-sync: {beats_presync} | Adopt: {adopt}"
     )
 
     if adopt:
@@ -1996,11 +2106,8 @@ def run_refit_effects_only() -> None:
         rb_path = res_dir / "rulebook.json"
         rb = json.loads(rb_path.read_text(encoding="utf-8"))
         rb["feature_effects"] = new_fe_params
-        rb_text = json.dumps(rb, indent=2)
+        rb_text = json.dumps(rb, separators=(",", ":"))
         rb_bytes = len(rb_text.encode("utf-8"))
-        if rb_bytes > 500 * 1024:
-            rb_text = json.dumps(rb, separators=(",", ":"))
-            rb_bytes = len(rb_text.encode("utf-8"))
         assert rb_bytes <= 512 * 1024, f"rulebook.json exceeds 512 KB after sync: {rb_bytes}"
         rb_path.write_text(rb_text, encoding="utf-8")
 

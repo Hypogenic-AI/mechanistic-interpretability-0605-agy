@@ -140,13 +140,20 @@ def fit_softmax_kl_packed(
     *,
     l2_reg: np.ndarray,
     base_cat: np.ndarray | None = None,
+    state_weights: np.ndarray | None = None,
     maxiter: int = 500,
     w_init: np.ndarray | None = None,
 ) -> np.ndarray:
-    """Fast L-BFGS-B solver operating directly on pre-concatenated design arrays."""
+    """Fast L-BFGS-B solver operating directly on pre-concatenated design arrays (with optional state weights)."""
     d = X_cat.shape[1]
     inv_n = 1.0 / max(1, n_states)
     reg_vec = np.asarray(l2_reg, dtype=np.float64)
+    if state_weights is not None:
+        sw_st = np.asarray(state_weights, dtype=np.float64)
+        sw_st = sw_st / max(1e-12, float(np.mean(sw_st)))
+        sw_row = sw_st[state_idx]
+    else:
+        sw_row = None
 
     def _loss_and_grad(w: np.ndarray) -> tuple[float, np.ndarray]:
         logits = X_cat @ w
@@ -158,9 +165,13 @@ def fit_softmax_kl_packed(
         Z = np.add.reduceat(ex, starts)
         q = ex / Z[state_idx]
         log_Z = np.log(Z)
-        ce = -float(np.sum(P_cat * (lg_shift - log_Z[state_idx])))
+        if sw_row is not None:
+            ce = -float(np.sum(sw_row * P_cat * (lg_shift - log_Z[state_idx])))
+            grad = (X_cat.T @ (sw_row * (q - P_cat))) * inv_n + reg_vec * w
+        else:
+            ce = -float(np.sum(P_cat * (lg_shift - log_Z[state_idx])))
+            grad = (X_cat.T @ (q - P_cat)) * inv_n + reg_vec * w
         loss = ce * inv_n + 0.5 * float(np.sum(reg_vec * (w * w)))
-        grad = (X_cat.T @ (q - P_cat)) * inv_n + reg_vec * w
         return loss, grad
 
     w0 = np.zeros(d, dtype=np.float64) if w_init is None else np.array(w_init, dtype=np.float64)
@@ -374,11 +385,12 @@ CR_EMB_FEATS = advisor.get_embedding_feature_names("CARD_REWARD")
 SH_EMB_FEATS = advisor.get_embedding_feature_names("SHOP")
 DU_EMB_FEATS = advisor.get_embedding_feature_names("DECK_UPGRADE")
 
-# Rich context + bilinear embedding + boss features (excluding jointly solved entity tier & slope terms)
+# Rich context + set-contextual (non-IIA) + bilinear embedding + boss features
 RICH_CTX_FEATS: dict[str, list[str]] = {
     "CARD_REWARD": [
         "is_pick", "card_tier_act", "card_tier_bloat", "rating_c", "upgraded", "upgraded_u_tier",
-        "upgraded_cost_red", "upgraded_var_delta", "is_rare", "is_uncommon", "is_colorless",
+        "upgraded_u_act_slope", "upgraded_cost_red", "upgraded_cost_red_1_to_0", "upgraded_cost_red_2_to_1",
+        "upgraded_var_delta", "is_rare", "is_uncommon", "is_colorless",
         "is_attack", "is_skill", "is_power", "atk_act1", "atk_act3",
         "atk_early_act1", "blk_pre_boss", "pwr_early_act1",
         "pick_is_act1", "pick_is_act2", "pick_is_act3", "pick_early_act1", "pick_pre_boss",
@@ -386,35 +398,44 @@ RICH_CTX_FEATS: dict[str, list[str]] = {
         "gains_block", "gains_block_lowhp", "block_need",
         "is_aoe", "aoe_need", "has_draw", "draw_need", "has_energy", "energy_need",
         "dmg_per_e", "blk_per_e",
-        "dup_cnt", "dup_power", "already_upg_copy", "atk_sat", "pwr_act", "syn_overlap", "pick_bloat",
+        "dup_cnt", "dup_power", "dup_rare", "dup_lowcost_skill",
+        "already_upg_copy", "atk_sat", "pwr_act", "syn_overlap", "pick_bloat", "pick_starter_bloat",
         "is_skip", "skip_act", "skip_is_act1", "skip_is_act2", "skip_is_act3",
         "skip_early_act1", "skip_pre_boss", "skip_floor", "skip_deck_size",
         "skip_bloat", "skip_bloat_sq", "skip_avg_rating", "skip_deck_tier",
+        "skip_deck_p50_tier", "skip_deck_p75_tier", "skip_starter_bloat",
         "skip_max_offer_tier", "skip_second_offer_tier", "skip_max_offer_weak",
+        "skip_best_minus_deck_p50", "skip_best_minus_deck_p75", "skip_offer_gap_12",
         "skip_upg_frac", "skip_basic_frac",
     ] + CR_BOSS_PICK_FEATS + CR_BOSS_SKIP_FEATS + CR_EMB_FEATS,
     "SHOP": [
         "is_buy_card", "card_act_slope", "rating_c", "upgraded", "upgraded_u_tier",
-        "upgraded_cost_red", "upgraded_var_delta", "is_rare", "is_uncommon", "is_colorless",
+        "upgraded_u_act_slope", "upgraded_cost_red", "upgraded_cost_red_1_to_0", "upgraded_cost_red_2_to_1",
+        "upgraded_var_delta", "is_rare", "is_uncommon", "is_colorless",
         "is_power", "is_0cost", "high_cost_3e", "gains_block_lowhp", "has_draw",
         "dup_cnt", "already_upg_copy", "syn_overlap",
-        "price_norm", "price_frac", "bc_price_ratio", "rem_gold", "bc_log_rem_gold",
+        "price_norm", "price_frac", "bc_leftover_gold_ratio", "bc_price_ratio", "rem_gold", "bc_log_rem_gold",
         "afford_remove_after", "bc_afford_best_other",
+        "bc_best_aff_relic_tier", "bc_has_aff_relic", "bc_num_aff_high_tier",
         "buy_card_act", "bc_is_act1", "bc_is_act2", "bc_is_act3", "bc_early_act1", "bc_pre_boss",
         "buy_card_bloat",
         "is_buy_relic", "relic_tier_act", "relic_rare", "relic_uncommon",
-        "relic_price_norm", "relic_price_frac", "br_price_ratio",
+        "relic_price_norm", "relic_price_frac", "br_leftover_gold_ratio", "br_price_ratio",
         "relic_rem_gold", "br_log_rem_gold", "relic_afford_rem", "br_afford_best_other",
+        "br_best_aff_card_tier", "br_num_aff_high_tier",
         "relic_act", "br_is_act1", "br_is_act2", "br_is_act3", "br_early_act1", "br_pre_boss",
         "relic_n_owned", "relic_low_hp", "relic_strike_cnt",
-        "is_remove", "rem_price_norm", "rem_price_frac", "rem_cheap_hinge",
+        "is_remove", "rem_price_norm", "rem_price_frac", "rm_leftover_gold_ratio", "rem_cheap_hinge",
         "rem_n_basic", "rem_n_curse", "has_curse", "worst_deck_card_tier",
         "rem_low_tier_cnt", "rem_deck_tier", "rem_deck_size",
         "rem_act", "rm_is_act1", "rm_is_act2", "rm_is_act3", "rm_early_act1", "rm_pre_boss",
         "rem_gold_after", "rm_log_rem_gold", "rm_afford_best_other",
+        "rm_vpg_gap_to_best", "rm_best_aff_relic_tier", "rm_best_aff_card_tier", "rm_num_aff_high_tier",
         "is_leave", "leave_gold", "lv_log_gold",
         "leave_act", "lv_is_act1", "lv_is_act2", "lv_is_act3", "lv_early_act1", "lv_pre_boss",
         "leave_floor", "leave_late_act3", "leave_bloat", "leave_deck_tier", "leave_hp",
+        "lv_best_aff_relic_tier", "lv_best_aff_card_tier", "lv_num_aff_high_tier",
+        "lv_can_aff_remove", "lv_best_shop_vpg",
     ] + SH_EMB_FEATS,
     "REST": [
         "is_heal", "heal_hp_ratio", "heal_hp_sq", "heal_eff_frac", "heal_low_hinge",
@@ -431,14 +452,73 @@ RICH_CTX_FEATS: dict[str, list[str]] = {
         "is_rare", "is_uncommon", "is_power", "is_attack", "is_skill",
         "is_0cost", "high_cost", "gains_block", "has_draw", "has_energy",
         "cost_red", "cost_red_3e", "cost_red_avg_cost",
-        "dmg_delta", "blk_delta", "drw_delta", "magic_var_delta", "desc_changed",
+        "cost_red_1_to_0", "cost_red_2_to_1", "cost_red_1_to_0_3e", "cost_red_2_to_1_3e", "cost_red_act",
+        "dmg_delta", "blk_delta", "drw_delta",
+        "dmg_delta_per_e", "blk_delta_per_e", "drw_delta_per_e",
+        "dmg_delta_per_e_act", "blk_delta_per_e_act", "drw_delta_per_e_me",
+        "magic_var_delta", "desc_changed",
         "dmg_delta_act1", "blk_delta_lowhp", "blk_delta_act3",
-        "dmg_delta_atk_def", "blk_delta_blk_def",
-        "removes_exhaust", "gains_innate", "gains_retain", "is_aoe",
-        "already_upg_copy", "dup_cnt", "n_unupg_copies", "is_only_copy",
+        "dmg_delta_atk_def", "blk_delta_blk_def", "drw_delta_drw_def",
+        "deck_atk_frac_x_atk", "deck_blk_frac_x_blk", "deck_drw_frac_x_drw",
+        "removes_exhaust", "loses_exhaust_or_ethereal", "gains_innate", "gains_retain",
+        "gains_innate_act", "gains_retain_act", "is_aoe",
+        "already_upg_copy", "n_upgraded_same_card", "is_first_upgrade_of_card",
+        "dup_cnt", "n_unupg_copies", "unupgraded_copies_ratio", "is_only_copy",
         "syn_overlap", "up_act",
         "up_is_act1", "up_is_act2", "up_is_act3", "up_early_act1", "up_pre_boss",
     ] + DU_EMB_FEATS,
+}
+
+# Candidate human-readable features for compact stagewise KL-boosted symbolic conditional residual trees
+TREE_CANDIDATE_FEATS: dict[str, list[str]] = {
+    "CARD_REWARD": [
+        "lin_centered", "lin_gap_to_best", "lin_margin_over_other", "lin_best_other",
+        "is_skip", "card_tier", "card_act_slope", "upgraded", "upgraded_u_tier", "upgraded_cost_red_1_to_0",
+        "offered_minus_deck_p50", "offered_minus_deck_p75",
+        "cr_tier_gap_to_best", "cr_tier_gap_to_second", "cr_is_top_offer",
+        "skip_max_offer_tier", "skip_second_offer_tier", "skip_best_minus_deck_p50",
+        "skip_best_minus_deck_p75", "skip_deck_tier", "skip_bloat", "skip_starter_bloat",
+        "deck_size_n", "deck_bloat", "act", "boss_prox", "hp_ratio", "low_hp_hinge",
+        "is_attack", "is_skill", "is_power", "is_rare", "is_0cost", "high_cost",
+        "gains_block", "has_draw", "has_energy", "is_aoe",
+        "dup_cnt", "dup_power", "dup_rare", "dup_lowcost_skill", "already_upg_copy",
+        "syn_overlap", "max_emb_sim_deck", "mean_emb_sim_deck", "max_energy_extra", "n_curse",
+    ],
+    "SHOP": [
+        "lin_centered", "lin_gap_to_best", "lin_margin_over_other", "lin_best_other",
+        "is_buy_card", "is_buy_relic", "is_remove", "is_leave",
+        "shop_card_tier", "card_tier", "relic_tier", "relic_act_slope", "upgraded", "upgraded_u_tier",
+        "price_norm", "price_frac", "bc_leftover_gold_ratio", "br_leftover_gold_ratio", "rm_leftover_gold_ratio",
+        "bc_price_ratio", "br_price_ratio", "rem_price_norm",
+        "afford_remove_after", "relic_afford_rem", "bc_afford_best_other", "br_afford_best_other", "rm_afford_best_other",
+        "bc_vpg_gap_to_best", "br_vpg_gap_to_best", "rm_vpg_gap_to_best",
+        "bc_best_aff_relic_tier", "br_best_aff_card_tier", "bc_tier_gap_to_best_card", "br_tier_gap_to_best_relic",
+        "lv_best_aff_relic_tier", "lv_best_aff_card_tier", "lv_num_aff_high_tier", "lv_can_aff_remove", "lv_best_shop_vpg",
+        "leave_gold", "leave_late_act3", "rem_n_basic", "rem_n_curse", "worst_deck_card_tier",
+        "act", "hp_ratio", "deck_bloat", "gold_norm", "max_emb_sim_deck", "dup_cnt",
+    ],
+    "DECK_UPGRADE": [
+        "lin_centered", "lin_gap_to_best", "lin_margin_over_other", "lin_best_other",
+        "up_tier", "up_act_slope", "card_tier",
+        "tier_gap_to_best_upgrade", "tier_gap_to_second_upgrade", "is_top_tier_upgrade",
+        "up_tier_zscore", "menu_up_std",
+        "cost_red", "cost_red_1_to_0", "cost_red_2_to_1", "cost_red_1_to_0_3e",
+        "dmg_delta_per_e", "blk_delta_per_e", "drw_delta_per_e", "magic_var_delta",
+        "loses_exhaust_or_ethereal", "gains_innate", "gains_retain", "desc_changed",
+        "n_upgraded_same_card", "is_first_upgrade_of_card", "unupgraded_copies_ratio",
+        "already_upg_copy", "dup_cnt", "is_basic", "is_starter_nonbasic", "is_rare",
+        "is_power", "is_attack", "is_skill", "high_cost", "gains_block", "has_draw",
+        "deck_atk_frac_x_atk", "deck_blk_frac_x_blk", "deck_drw_frac_x_drw",
+        "act", "hp_ratio", "low_hp_hinge", "deck_size_n", "max_energy_extra",
+        "max_emb_sim_deck", "mean_emb_sim_deck", "syn_overlap",
+    ],
+    "REST": [
+        "lin_centered", "lin_gap_to_best", "lin_margin_over_other",
+        "is_heal", "is_smith", "heal_hp_ratio", "heal_eff_frac", "heal_low_hinge",
+        "heal_vlow_hinge", "heal_act", "heal_pre_boss", "heal_boss_prox",
+        "heal_deck_tier", "heal_relic", "heal_best_unupg",
+        "smith_best_unupg_tier", "smith_n_unupg", "smith_relic", "deck_size_n", "n_curse",
+    ],
 }
 
 # Iter 3 uses rich non-embedding context features for clear progression ablation
@@ -467,16 +547,17 @@ def _feature_reg_group(k: str) -> str:
     return "reg_feat"
 
 
-# Semantic rule-group decomposition: 6 characters x (4 + 4 + 2 + 3) = 78 named human-readable rules (<= 120)
+# Semantic rule-group decomposition: 6 characters x (4 + 4 + 2 + 3) = 78 linear/bilinear rules (+ up to 24 symbolic residual rules <= 102 <= 120)
 RULE_GROUPS: dict[str, list[tuple[str, str, str, list[str]]]] = {
     "CARD_REWARD": [
         (
             "card_tier_and_role",
             "policy_valuation",
-            "Mechanistic card valuation, act-slope, nonlinear act/floor pacing, and pre-upgraded offer priority: favors SpireNet high-tier cards, act-appropriate frontload/scaling, card-specific upgrade deltas, and 0-cost draw/energy engines.",
+            "Mechanistic card valuation, act-slope, cross-screen upgrade tie-in, and set-relative offer priority: favors SpireNet high-tier cards, pre-upgraded cost reductions, and offers beating deck median/p75 quality.",
             [
                 "is_pick", "card_tier", "card_tier_act", "card_tier_bloat", "card_act_slope", "rating_c",
-                "upgraded", "upgraded_u_tier", "upgraded_cost_red", "upgraded_var_delta",
+                "upgraded", "upgraded_u_tier", "upgraded_u_act_slope",
+                "upgraded_cost_red", "upgraded_cost_red_1_to_0", "upgraded_cost_red_2_to_1", "upgraded_var_delta",
                 "is_rare", "is_uncommon", "is_colorless", "is_attack", "is_skill", "is_power",
                 "atk_act1", "atk_act3", "atk_early_act1", "blk_pre_boss", "pwr_early_act1",
                 "pick_is_act1", "pick_is_act2", "pick_is_act3", "pick_early_act1", "pick_pre_boss",
@@ -488,10 +569,11 @@ RULE_GROUPS: dict[str, list[tuple[str, str, str, list[str]]]] = {
         (
             "synergy_and_survival",
             "survival_health",
-            "Deck role gaps, boss-matched defenses, duplicate decay, and HP-conditioned survival: boosts cards filling block/AoE/boss needs while penalizing duplicate copies and bloated attacks.",
+            "Deck role gaps, boss-matched defenses, role-differentiated duplicate decay, and HP-conditioned survival: boosts cards filling block/AoE/boss needs while penalizing Power/Rare duplicates and starter bloat.",
             [
                 "gains_block", "gains_block_lowhp", "block_need",
-                "dup_cnt", "dup_power", "already_upg_copy", "atk_sat", "pwr_act", "syn_overlap", "pick_bloat",
+                "dup_cnt", "dup_power", "dup_rare", "dup_lowcost_skill",
+                "already_upg_copy", "atk_sat", "pwr_act", "syn_overlap", "pick_bloat", "pick_starter_bloat",
             ] + CR_BOSS_PICK_FEATS,
         ),
         (
@@ -503,12 +585,14 @@ RULE_GROUPS: dict[str, list[tuple[str, str, str, list[str]]]] = {
         (
             "skip_discipline",
             "skip_discipline",
-            "Nonlinear act-, boss-, deck-tier-, and offer-strength-conditioned SKIP discipline: skips marginal offers in Acts 2-3 as deck quality/size rises or when the top two offered cards fall below threshold.",
+            "Nonlinear act-, boss-, deck-quantile-, and offer-strength-conditioned SKIP discipline: skips marginal offers in Acts 2-3 as deck quality/size rises or when the top two offered cards fall below deck median/p75.",
             [
                 "is_skip", "skip_act", "skip_is_act1", "skip_is_act2", "skip_is_act3",
                 "skip_early_act1", "skip_pre_boss", "skip_floor", "skip_deck_size",
                 "skip_bloat", "skip_bloat_sq", "skip_avg_rating", "skip_deck_tier",
+                "skip_deck_p50_tier", "skip_deck_p75_tier", "skip_starter_bloat",
                 "skip_max_offer_tier", "skip_second_offer_tier", "skip_max_offer_weak",
+                "skip_best_minus_deck_p50", "skip_best_minus_deck_p75", "skip_offer_gap_12",
                 "skip_upg_frac", "skip_basic_frac",
             ] + CR_BOSS_SKIP_FEATS,
         ),
@@ -517,14 +601,16 @@ RULE_GROUPS: dict[str, list[tuple[str, str, str, list[str]]]] = {
         (
             "shop_card_purchase",
             "policy_valuation",
-            "Shop card acquisition efficiency: buys high-tier, pre-upgraded, discounted, or colorless cards when utility clears gold opportunity cost, deck bloat, and multi-buy/removal lookahead.",
+            "Shop card acquisition efficiency & cross-option budget competition: buys high-tier, pre-upgraded, discounted, or colorless cards when value-per-gold clears competing shop relics, gold opportunity cost, and removal lookahead.",
             [
                 "is_buy_card", "card_tier", "shop_card_tier", "card_act_slope", "rating_c",
-                "upgraded", "upgraded_u_tier", "upgraded_cost_red", "upgraded_var_delta",
+                "upgraded", "upgraded_u_tier", "upgraded_u_act_slope",
+                "upgraded_cost_red", "upgraded_cost_red_1_to_0", "upgraded_cost_red_2_to_1", "upgraded_var_delta",
                 "is_rare", "is_uncommon", "is_colorless", "is_power", "is_0cost", "high_cost_3e",
                 "gains_block_lowhp", "has_draw", "dup_cnt", "already_upg_copy", "syn_overlap",
-                "price_norm", "price_frac", "bc_price_ratio", "rem_gold", "bc_log_rem_gold",
+                "price_norm", "price_frac", "bc_leftover_gold_ratio", "bc_price_ratio", "rem_gold", "bc_log_rem_gold",
                 "afford_remove_after", "bc_afford_best_other",
+                "bc_best_aff_relic_tier", "bc_has_aff_relic", "bc_num_aff_high_tier",
                 "buy_card_act", "bc_is_act1", "bc_is_act2", "bc_is_act3", "bc_early_act1", "bc_pre_boss",
                 "buy_card_bloat",
             ],
@@ -532,18 +618,21 @@ RULE_GROUPS: dict[str, list[tuple[str, str, str, list[str]]]] = {
         (
             "shop_relic_and_removal",
             "skip_discipline",
-            "Shop relic & card-removal prioritization: prioritizes high-tier, act-sloped, discounted relics and curse/worst-card removals scaled by deck quality, price, and multi-buy lookahead.",
+            "Shop relic & card-removal prioritization with cross-option competition: prioritizes high-tier, act-sloped relics and curse/worst-card removals scaled by value-per-gold gap, leftover gold ratio, and competing menu offers.",
             [
                 "is_buy_relic", "relic_tier", "relic_tier_act", "relic_act_slope",
-                "relic_rare", "relic_uncommon", "relic_price_norm", "relic_price_frac", "br_price_ratio",
+                "relic_rare", "relic_uncommon", "relic_price_norm", "relic_price_frac",
+                "br_leftover_gold_ratio", "br_price_ratio",
                 "relic_rem_gold", "br_log_rem_gold", "relic_afford_rem", "br_afford_best_other",
+                "br_best_aff_card_tier", "br_num_aff_high_tier",
                 "relic_act", "br_is_act1", "br_is_act2", "br_is_act3", "br_early_act1", "br_pre_boss",
                 "relic_n_owned", "relic_low_hp", "relic_strike_cnt",
-                "is_remove", "rem_price_norm", "rem_price_frac", "rem_cheap_hinge",
+                "is_remove", "rem_price_norm", "rem_price_frac", "rm_leftover_gold_ratio", "rem_cheap_hinge",
                 "rem_n_basic", "rem_n_curse", "has_curse", "worst_deck_card_tier",
                 "rem_low_tier_cnt", "rem_deck_tier", "rem_deck_size",
                 "rem_act", "rm_is_act1", "rm_is_act2", "rm_is_act3", "rm_early_act1", "rm_pre_boss",
                 "rem_gold_after", "rm_log_rem_gold", "rm_afford_best_other",
+                "rm_vpg_gap_to_best", "rm_best_aff_relic_tier", "rm_best_aff_card_tier", "rm_num_aff_high_tier",
             ],
         ),
         (
@@ -555,11 +644,13 @@ RULE_GROUPS: dict[str, list[tuple[str, str, str, list[str]]]] = {
         (
             "shop_leave_economy",
             "skip_discipline",
-            "Gold-preservation LEAVE_SHOP discipline: banks gold in Acts 1-2 when offers underperform deck quality, while spending down gold in late Act 3 (floor >= 44).",
+            "Gold-preservation LEAVE_SHOP discipline: banks gold in Acts 1-2 when best affordable relics/cards and menu value-per-gold underperform deck quality, while spending down gold in late Act 3 (floor >= 44).",
             [
                 "is_leave", "leave_gold", "lv_log_gold",
                 "leave_act", "lv_is_act1", "lv_is_act2", "lv_is_act3", "lv_early_act1", "lv_pre_boss",
                 "leave_floor", "leave_late_act3", "leave_bloat", "leave_deck_tier", "leave_hp",
+                "lv_best_aff_relic_tier", "lv_best_aff_card_tier", "lv_num_aff_high_tier",
+                "lv_can_aff_remove", "lv_best_shop_vpg",
             ],
         ),
     ],
@@ -591,25 +682,31 @@ RULE_GROUPS: dict[str, list[tuple[str, str, str, list[str]]]] = {
         (
             "upgrade_tier_and_delta",
             "policy_valuation",
-            "Marginal upgrade-delta & entity tier priority: prioritizes SpireNet high-upgrade-tier cards, starter non-basics, energy-cost reductions scaled by deck curve, and damage/block/draw/magic-var gains.",
+            "Marginal upgrade-delta, within-menu competition, & entity tier priority: prioritizes SpireNet high-upgrade-tier cards, 1->0 and 2->1 cost reductions, per-energy damage/block/draw deltas, keyword upgrades, and top-of-menu gap.",
             [
                 "up_tier", "up_act_slope", "up_tier_deck_sz", "up_tier_hp", "up_tier_max_e",
                 "card_tier", "rating_c", "is_basic", "is_starter_nonbasic", "is_colorless",
                 "cost_red", "cost_red_3e", "cost_red_avg_cost",
-                "dmg_delta", "blk_delta", "drw_delta", "magic_var_delta",
-                "desc_changed", "removes_exhaust", "gains_innate", "gains_retain",
+                "cost_red_1_to_0", "cost_red_2_to_1", "cost_red_1_to_0_3e", "cost_red_2_to_1_3e", "cost_red_act",
+                "dmg_delta", "blk_delta", "drw_delta",
+                "dmg_delta_per_e", "blk_delta_per_e", "drw_delta_per_e",
+                "dmg_delta_per_e_act", "blk_delta_per_e_act", "drw_delta_per_e_me",
+                "magic_var_delta", "desc_changed", "removes_exhaust", "loses_exhaust_or_ethereal",
+                "gains_innate", "gains_retain", "gains_innate_act", "gains_retain_act",
             ],
         ),
         (
             "upgrade_context_and_role",
             "skip_discipline",
-            "Nonlinear act-, HP-, copy-count-, and role-deficit-conditioned upgrade selection: prioritizes single-copy/unupgraded core cards, Act-1 frontloaded damage upgrades, and role-deficit scaling.",
+            "Nonlinear act-, HP-, copy-saturation-, and role-deficit-conditioned upgrade selection: prioritizes first upgrade of core cards, Act-1 frontloaded damage upgrades, and attack/block/draw role deficits.",
             [
                 "is_rare", "is_uncommon", "is_power", "is_attack", "is_skill",
                 "is_0cost", "high_cost", "gains_block", "has_draw", "has_energy",
                 "dmg_delta_act1", "blk_delta_lowhp", "blk_delta_act3",
-                "dmg_delta_atk_def", "blk_delta_blk_def",
-                "is_aoe", "already_upg_copy", "dup_cnt", "n_unupg_copies", "is_only_copy",
+                "dmg_delta_atk_def", "blk_delta_blk_def", "drw_delta_drw_def",
+                "deck_atk_frac_x_atk", "deck_blk_frac_x_blk", "deck_drw_frac_x_drw",
+                "is_aoe", "already_upg_copy", "n_upgraded_same_card", "is_first_upgrade_of_card",
+                "dup_cnt", "n_unupg_copies", "unupgraded_copies_ratio", "is_only_copy",
                 "syn_overlap", "up_act",
                 "up_is_act1", "up_is_act2", "up_is_act3", "up_early_act1", "up_pre_boss",
             ],
@@ -795,6 +892,7 @@ def _pack_screen_data_for_char(
         "starts": starts,
         "state_idx": state_idx,
         "n_states": n_states,
+        "state_ids": [st["state_id"] for st in tr_states],
         "meta": meta,
     }
 
@@ -809,6 +907,8 @@ def _solve_packed_screen(
     prior_up_tiers: dict[str, dict[str, float]],
     prior_relic_tiers: dict[str, dict[str, float]],
     cur_card_tiers: dict[str, dict[str, float]],
+    train_ci_ids: set[str] | None = None,
+    w_ci: float = 1.0,
     slope_prune_eps: float = 0.12,
     tier_prune_eps: float = 0.02,
     shop_delta_eps: float = 0.04,
@@ -820,6 +920,12 @@ def _solve_packed_screen(
         fkeys = pk["fkeys"]
         n_f = len(fkeys)
         meta = pk["meta"]
+        sw_st: np.ndarray | None = None
+        if train_ci_ids is not None and abs(w_ci - 1.0) > 1e-6:
+            sw_st = np.array(
+                [w_ci if sid in train_ci_ids else 1.0 for sid in pk["state_ids"]],
+                dtype=np.float64,
+            )
 
         feat_regs = np.array([
             rcfg.get(grp, rcfg.get("reg_feat", 0.0001))
@@ -835,7 +941,7 @@ def _solve_packed_screen(
             ])
             w = fit_softmax_kl_packed(
                 pk["X_cat"], pk["P_cat"], pk["starts"], pk["state_idx"], pk["n_states"],
-                l2_reg=reg_vec, base_cat=pk["B_cat"],
+                l2_reg=reg_vec, base_cat=pk["B_cat"], state_weights=sw_st,
             )
             w_dict = {k: float(w[j]) for j, k in enumerate(fkeys)}
             if scr == "DECK_UPGRADE":
@@ -874,7 +980,7 @@ def _solve_packed_screen(
             ])
             w = fit_softmax_kl_packed(
                 pk["X_cat"], pk["P_cat"], pk["starts"], pk["state_idx"], pk["n_states"],
-                l2_reg=reg_vec, base_cat=pk["B_cat"],
+                l2_reg=reg_vec, base_cat=pk["B_cat"], state_weights=sw_st,
             )
             w_dict = {k: float(w[j]) for j, k in enumerate(fkeys)}
             w_dict["shop_card_tier"] = 1.0
@@ -912,7 +1018,7 @@ def _solve_packed_screen(
         # REST
         w = fit_softmax_kl_packed(
             pk["X_cat"], pk["P_cat"], pk["starts"], pk["state_idx"], pk["n_states"],
-            l2_reg=feat_regs, base_cat=None,
+            l2_reg=feat_regs, base_cat=None, state_weights=sw_st,
         )
         w_dict = {k: float(w[j]) for j, k in enumerate(fkeys)}
         return ch, w_dict, {}
@@ -1043,6 +1149,467 @@ def fit_joint_convex_distillation(
     return {"ctx_weights": ctx_weights, **final_tiers}
 
 
+def _is_ood_stress_state(st: dict[str, Any]) -> bool:
+    """Identify stress-shifted / boundary-regime states strictly from raw state observables."""
+    hp = float(st.get("hp", 60))
+    max_hp = max(1.0, float(st.get("max_hp", 70)))
+    hp_r = hp / max_hp
+    deck_sz = sum(max(1, int(c.get("count", 1))) for c in st.get("deck", []))
+    gold = float(st.get("gold", 100))
+    n_rel = len(st.get("relics", []))
+    return (
+        hp_r < 0.35
+        or hp_r > 0.85
+        or deck_sz < 13
+        or deck_sz > 26
+        or gold < 60.0
+        or gold > 380.0
+        or n_rel <= 2
+        or n_rel >= 9
+    )
+
+
+def _cvar90(vals: list[float]) -> float:
+    if not vals:
+        return 0.0
+    arr = np.sort(np.asarray(vals, dtype=np.float64))
+    k = max(1, int(math.ceil(0.10 * len(arr))))
+    return float(np.mean(arr[-k:]))
+
+
+def _r2_np(y_true: np.ndarray, y_pred: np.ndarray) -> float:
+    denom = float(np.sum((y_true - np.mean(y_true)) ** 2))
+    if denom < 1e-12:
+        return 0.0
+    return float(1.0 - np.sum((y_true - y_pred) ** 2) / denom)
+
+
+def compute_train_feature_bounds(
+    train_states: list[dict[str, Any]],
+    *,
+    stride: int = 2,
+) -> tuple[dict[str, list[float]], dict[str, list[float]]]:
+    """Compute training-set [1%, 99%] smooth OOD bounds strictly on train_states."""
+    old_fb = advisor._RULEBOOK.get("feature_bounds")
+    old_pb = advisor._RULEBOOK.get("pwin_bounds")
+    advisor._RULEBOOK["feature_bounds"] = {}
+    advisor._RULEBOOK["pwin_bounds"] = {}
+
+    act_vals: dict[str, list[float]] = defaultdict(list)
+    emb_vals: list[float] = []
+    pw_vals: dict[str, list[float]] = defaultdict(list)
+
+    # Exclude learned entity tier tables themselves from soft-clipping (only bound continuous context/interaction terms)
+    _NO_BOUND_ACTION_KEYS = frozenset({
+        "bias", "card_tier", "shop_card_tier", "up_tier", "relic_tier",
+        "card_act_slope", "up_act_slope", "relic_act_slope", "rating_c",
+        "upgraded_u_tier", "upgraded_u_act_slope",
+    })
+    sub = train_states[:: max(1, stride)]
+    for st in sub:
+        ctx = advisor.extract_deck_context(st)
+        pfd = advisor.extract_pwin_features(st, ctx)
+        for k, v in pfd.items():
+            if k == "bias" or k.startswith("pwin_boss_") or k in ("is_act1", "is_act2", "is_act3", "is_rest", "is_shop"):
+                continue
+            pw_vals[k].append(float(v))
+        for a in st["actions"]:
+            afd = advisor.extract_action_features(st, a, ctx)
+            for k, v in afd.items():
+                if k in _NO_BOUND_ACTION_KEYS or k.startswith(("boss_", "skip_boss_", "heal_boss_")):
+                    continue
+                if k.startswith("ce") or (k.startswith("re") and ("_dp" in k or k.endswith(("_act", "_hp", "_bloat")))):
+                    emb_vals.append(float(v))
+                else:
+                    act_vals[k].append(float(v))
+
+    def _summarize(val_map: dict[str, list[float]]) -> dict[str, list[float]]:
+        out_b: dict[str, list[float]] = {}
+        for k, vs in sorted(val_map.items()):
+            if len(vs) < 50:
+                continue
+            arr = np.asarray(vs, dtype=np.float64)
+            # Skip strictly binary {0, 1} indicators
+            mn, mx = float(np.min(arr)), float(np.max(arr))
+            if mx - mn < 1e-6:
+                continue
+            if mn >= -1e-9 and mx <= 1.0 + 1e-9:
+                uniq = np.unique(arr)
+                if len(uniq) <= 2 and all(abs(u) < 1e-6 or abs(u - 1.0) < 1e-6 for u in uniq):
+                    continue
+            lo = float(np.percentile(arr, 1.0))
+            hi = float(np.percentile(arr, 99.0))
+            if hi - lo >= 0.05:
+                out_b[k] = [round(lo, 3), round(hi, 3)]
+        return out_b
+
+    feature_bounds = _summarize(act_vals)
+    if emb_vals:
+        ea = np.asarray(emb_vals, dtype=np.float64)
+        feature_bounds["__emb__"] = [
+            round(float(np.percentile(ea, 1.0)), 3),
+            round(float(np.percentile(ea, 99.0)), 3),
+        ]
+    pwin_bounds = _summarize(pw_vals)
+
+    if old_fb is not None:
+        advisor._RULEBOOK["feature_bounds"] = old_fb
+    if old_pb is not None:
+        advisor._RULEBOOK["pwin_bounds"] = old_pb
+    return feature_bounds, pwin_bounds
+
+
+def _precompute_feature_bins(
+    X: np.ndarray, *, max_bins: int = 32
+) -> tuple[np.ndarray, list[np.ndarray]]:
+    """Pre-bin dense feature matrix with 3-decimal rounded edges for bit-exact tree eval."""
+    n, d = X.shape
+    X_bins = np.zeros((n, d), dtype=np.int16)
+    edges_list: list[np.ndarray] = []
+    qs = np.linspace(0.03, 0.97, max_bins - 1)
+    for j in range(d):
+        col = X[:, j]
+        if float(np.max(col) - np.min(col)) < 1e-7:
+            edges_list.append(np.empty(0, dtype=np.float64))
+            continue
+        raw_edges = np.quantile(col, qs)
+        edges = np.unique(np.round(raw_edges, 3))
+        if len(edges) == 0:
+            edges_list.append(np.empty(0, dtype=np.float64))
+            continue
+        # Ensure bin index b <= k iff val <= edges[k]
+        X_bins[:, j] = np.searchsorted(edges, col, side="left").astype(np.int16)
+        edges_list.append(edges)
+    return X_bins, edges_list
+
+
+def _fit_newton_tree(
+    X_bins: np.ndarray,
+    edges_list: list[np.ndarray],
+    feat_names: list[str],
+    g: np.ndarray,
+    h: np.ndarray,
+    *,
+    max_depth: int = 2,
+    reg_lambda: float = 30.0,
+    min_child_weight: float = 25.0,
+    min_gain: float = 0.02,
+    max_leaf: float = 0.8,
+) -> Any:
+    """Fit one compact heavily-regularized Newton regression tree as a human-readable nested dict."""
+    n_rows, n_feats = X_bins.shape
+
+    def _build(idx: np.ndarray, depth: int) -> Any:
+        G = float(np.sum(g[idx]))
+        H = float(np.sum(h[idx]))
+        leaf = max(-max_leaf, min(max_leaf, -G / (H + reg_lambda)))
+        if depth >= max_depth or H < 2.0 * min_child_weight or len(idx) < 20:
+            return round(float(leaf), 4)
+
+        base_sc = (G * G) / (H + reg_lambda)
+        best_gain = min_gain
+        best_f = -1
+        best_b = -1
+        g_sub = g[idx]
+        h_sub = h[idx]
+
+        for f in range(n_feats):
+            edges = edges_list[f]
+            n_edges = len(edges)
+            if n_edges == 0:
+                continue
+            b_col = X_bins[idx, f]
+            g_hist = np.bincount(b_col, weights=g_sub, minlength=n_edges + 1)
+            h_hist = np.bincount(b_col, weights=h_sub, minlength=n_edges + 1)
+            G_L = np.cumsum(g_hist[:-1])
+            H_L = np.cumsum(h_hist[:-1])
+            G_R = G - G_L
+            H_R = H - H_L
+            valid = (H_L >= min_child_weight) & (H_R >= min_child_weight)
+            if not np.any(valid):
+                continue
+            gains = 0.5 * ((G_L * G_L) / (H_L + reg_lambda) + (G_R * G_R) / (H_R + reg_lambda) - base_sc)
+            gains = np.where(valid, gains, -1e9)
+            b_star = int(np.argmax(gains))
+            if float(gains[b_star]) > best_gain:
+                best_gain = float(gains[b_star])
+                best_f = f
+                best_b = b_star
+
+        if best_f < 0:
+            return round(float(leaf), 4)
+
+        left_mask = X_bins[idx, best_f] <= best_b
+        idx_l = idx[left_mask]
+        idx_r = idx[~left_mask]
+        if len(idx_l) == 0 or len(idx_r) == 0:
+            return round(float(leaf), 4)
+        l_node = _build(idx_l, depth + 1)
+        r_node = _build(idx_r, depth + 1)
+        # Collapse degenerate split if both children are identical leaves
+        if not isinstance(l_node, dict) and not isinstance(r_node, dict) and abs(float(l_node) - float(r_node)) < 1e-4:
+            return round(float(leaf), 4)
+        return {
+            "f": feat_names[best_f],
+            "t": round(float(edges_list[best_f][best_b]), 3),
+            "l": l_node,
+            "r": r_node,
+        }
+
+    return _build(np.arange(n_rows, dtype=np.int64), 0)
+
+
+def _scale_tree_leaves(node: Any, eta: float) -> Any:
+    if isinstance(node, dict):
+        return {
+            "f": node["f"],
+            "t": node["t"],
+            "l": _scale_tree_leaves(node["l"], eta),
+            "r": _scale_tree_leaves(node["r"], eta),
+        }
+    return round(float(node) * eta, 4)
+
+
+def _eval_tree_on_matrix(node: Any, X: np.ndarray, col_map: dict[str, int]) -> np.ndarray:
+    """Vectorized evaluation of a symbolic tree dict on dense matrix X (matches non_neural_advisor exactly)."""
+    out = np.empty(X.shape[0], dtype=np.float64)
+
+    def _rec(nd: Any, mask: np.ndarray) -> None:
+        if not np.any(mask):
+            return
+        if not isinstance(nd, dict):
+            out[mask] = float(nd)
+            return
+        j = col_map[nd["f"]]
+        thr = float(nd["t"])
+        go_left = mask & (X[:, j] <= thr)
+        go_right = mask & (~go_left)
+        _rec(nd["l"], go_left)
+        _rec(nd["r"], go_right)
+
+    _rec(node, np.ones(X.shape[0], dtype=bool))
+    return out
+
+
+def _collect_tree_features(trees: list[Any]) -> list[str]:
+    cnt: Counter[str] = Counter()
+
+    def _walk(nd: Any) -> None:
+        if isinstance(nd, dict):
+            cnt[str(nd["f"])] += 1
+            _walk(nd["l"])
+            _walk(nd["r"])
+
+    for tr in trees:
+        _walk(tr)
+    return [k for k, _ in cnt.most_common(6)]
+
+
+def fit_symbolic_kl_boosted_trees(
+    rb_base: dict[str, Any],
+    train_states: list[dict[str, Any]],
+    val_states: list[dict[str, Any]],
+    v22_map: dict[str, dict[str, Any]],
+    ci_ids: set[str],
+    train_ci_ids: set[str],
+    *,
+    w_ci_by_screen: dict[str, float] | None = None,
+) -> tuple[dict[tuple[str, str], list[Any]], dict[str, Any]]:
+    """Fit heavily-regularized stagewise Newton KL-boosted symbolic conditional residual trees per (char, screen)."""
+    advisor._ensure_loaded()
+    advisor._RULEBOOK = rb_base
+    advisor._RULES_BY_CHAR_SCREEN.clear()
+    for r in rb_base["rules"]:
+        advisor._RULES_BY_CHAR_SCREEN.setdefault((r["character"], r["screen"]), []).append(r)
+
+    tr_by_cs: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    va_by_cs: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for st in train_states:
+        tr_by_cs[(st["character"], st["screen"])].append(st)
+    for st in val_states:
+        va_by_cs[(st["character"], st["screen"])].append(st)
+
+    def _extract_cell_arrays(
+        states_sub: list[dict[str, Any]],
+        rules_cs: list[dict[str, Any]],
+        fnames: list[str],
+    ) -> dict[str, Any]:
+        X_rows: list[np.ndarray] = []
+        F_rows: list[np.ndarray] = []
+        P_rows: list[np.ndarray] = []
+        lens: list[int] = []
+        is_ci_flags: list[bool] = []
+        is_stress_flags: list[bool] = []
+        for st in states_sub:
+            ctx = advisor.extract_deck_context(st)
+            acts = st["actions"]
+            feats_list = [advisor.extract_action_features(st, a, ctx) for a in acts]
+            lin_sc: list[float] = []
+            for fd in feats_list:
+                sc = 0.0
+                for rule in rules_cs:
+                    w_r = float(rule.get("weight", 1.0))
+                    terms = rule.get("terms")
+                    if isinstance(terms, dict):
+                        sc += w_r * advisor._eval_rule_terms(terms, fd)
+                lin_sc.append(sc)
+            advisor.add_linear_competition_features(feats_list, lin_sc)
+            na = len(acts)
+            X_st = np.zeros((na, len(fnames)), dtype=np.float64)
+            for i, fd in enumerate(feats_list):
+                for j, fn in enumerate(fnames):
+                    X_st[i, j] = float(fd.get(fn, 0.0))
+            X_rows.append(X_st)
+            F_rows.append(np.asarray(lin_sc, dtype=np.float64))
+            P_rows.append(np.asarray(v22_map[st["state_id"]]["probs"], dtype=np.float64))
+            lens.append(na)
+            is_ci_flags.append(st["state_id"] in ci_ids)
+            is_stress_flags.append(_is_ood_stress_state(st))
+
+        n_st = len(states_sub)
+        lens_a = np.asarray(lens, dtype=np.int64)
+        starts = np.zeros(n_st, dtype=np.int64)
+        if n_st > 1:
+            starts[1:] = np.cumsum(lens_a[:-1])
+        state_idx = np.repeat(np.arange(n_st, dtype=np.int64), lens_a)
+        return {
+            "X": np.concatenate(X_rows, axis=0),
+            "F0": np.concatenate(F_rows, axis=0),
+            "P": np.concatenate(P_rows, axis=0),
+            "starts": starts,
+            "state_idx": state_idx,
+            "lens": lens_a,
+            "n_states": n_st,
+            "is_ci": np.asarray(is_ci_flags, dtype=bool),
+            "is_stress": np.asarray(is_stress_flags, dtype=bool),
+            "state_ids": [s["state_id"] for s in states_sub],
+        }
+
+    def _kl_per_state_vec(F: np.ndarray, P: np.ndarray, starts: np.ndarray, state_idx: np.ndarray) -> np.ndarray:
+        m = np.maximum.reduceat(F, starts)
+        lg = F - m[state_idx]
+        ex = np.exp(lg)
+        Z = np.add.reduceat(ex, starts)
+        log_q = lg - np.log(Z)[state_idx]
+        p_c = np.clip(P, 1e-12, 1.0)
+        per_row = p_c * (np.log(p_c) - log_q)
+        return np.add.reduceat(per_row, starts)
+
+    def _val_obj(F_va: np.ndarray, va_pk: dict[str, Any]) -> tuple[float, float, float]:
+        kls = _kl_per_state_vec(F_va, va_pk["P"], va_pk["starts"], va_pk["state_idx"])
+        ov_kl = float(np.mean(kls))
+        ci_mask = va_pk["is_ci"]
+        ci_kl = float(np.mean(kls[ci_mask])) if np.any(ci_mask) else ov_kl
+        st_mask = ci_mask & va_pk["is_stress"]
+        st_kl = float(np.mean(kls[st_mask])) if np.sum(st_mask) >= 5 else ci_kl
+        tail_kl = _cvar90(kls[ci_mask].tolist()) if np.any(ci_mask) else _cvar90(kls.tolist())
+        obj = 0.30 * ov_kl + 0.40 * ci_kl + 0.15 * st_kl + 0.15 * tail_kl
+        return obj, ov_kl, ci_kl
+
+    def _fit_one_cell(ch: str, scr: str) -> tuple[tuple[str, str], list[Any], dict[str, Any]]:
+        fnames = TREE_CANDIDATE_FEATS[scr]
+        col_map = {k: j for j, k in enumerate(fnames)}
+        rules_cs = [r for r in rb_base["rules"] if r["character"] == ch and r["screen"] == scr]
+        tr_pk = _extract_cell_arrays(tr_by_cs[(ch, scr)], rules_cs, fnames)
+        va_pk = _extract_cell_arrays(va_by_cs[(ch, scr)], rules_cs, fnames)
+        X_bins, edges_list = _precompute_feature_bins(tr_pk["X"], max_bins=32)
+
+        w_ci_val = (w_ci_by_screen or {}).get(scr, 1.0)
+        if abs(w_ci_val - 1.0) > 1e-6:
+            sw_st = np.array([w_ci_val if sid in train_ci_ids else 1.0 for sid in tr_pk["state_ids"]], dtype=np.float64)
+            sw_st = sw_st / max(1e-12, float(np.mean(sw_st)))
+            sw_row = sw_st[tr_pk["state_idx"]]
+        else:
+            sw_row = np.ones(tr_pk["X"].shape[0], dtype=np.float64)
+
+        base_obj, base_ov, base_ci = _val_obj(va_pk["F0"], va_pk)
+
+        # Compare heavily regularized depth-2 (up to 18 trees) vs depth-3 (up to 12 trees) on val
+        configs = (
+            [(2, 18, 0.15, 35.0, 30.0, 0.03), (3, 12, 0.14, 50.0, 45.0, 0.05)]
+            if scr != "REST"
+            else [(2, 10, 0.12, 40.0, 30.0, 0.04)]
+        )
+        best_trees: list[Any] = []
+        best_obj = base_obj
+        best_info: dict[str, Any] = {
+            "n_trees": 0, "depth": 0,
+            "val_ov_kl_before": round(base_ov, 4), "val_ov_kl_after": round(base_ov, 4),
+            "val_ci_kl_before": round(base_ci, 4), "val_ci_kl_after": round(base_ci, 4),
+        }
+
+        for depth, n_rounds, eta, reg_lam, min_cw, min_g in configs:
+            F_tr = tr_pk["F0"].copy()
+            F_va = va_pk["F0"].copy()
+            cand_trees: list[Any] = []
+            local_best_obj = base_obj
+            local_best_k = 0
+            local_best_ov, local_best_ci = base_ov, base_ci
+            stale = 0
+
+            for rd in range(n_rounds):
+                m = np.maximum.reduceat(F_tr, tr_pk["starts"])
+                ex = np.exp(F_tr - m[tr_pk["state_idx"]])
+                Z = np.add.reduceat(ex, tr_pk["starts"])
+                Q = ex / Z[tr_pk["state_idx"]]
+                g = sw_row * (Q - tr_pk["P"])
+                h = sw_row * np.maximum(Q * (1.0 - Q), 1e-4)
+
+                tr_raw = _fit_newton_tree(
+                    X_bins, edges_list, fnames, g, h,
+                    max_depth=depth, reg_lambda=reg_lam, min_child_weight=min_cw,
+                    min_gain=min_g, max_leaf=0.8,
+                )
+                if not isinstance(tr_raw, dict):
+                    break
+                tr_scaled = _scale_tree_leaves(tr_raw, eta)
+                F_tr = F_tr + _eval_tree_on_matrix(tr_scaled, tr_pk["X"], col_map)
+                F_va = F_va + _eval_tree_on_matrix(tr_scaled, va_pk["X"], col_map)
+                cand_trees.append(tr_scaled)
+
+                cur_obj, cur_ov, cur_ci = _val_obj(F_va, va_pk)
+                if cur_obj < local_best_obj - 5e-4:
+                    local_best_obj = cur_obj
+                    local_best_k = rd + 1
+                    local_best_ov, local_best_ci = cur_ov, cur_ci
+                    stale = 0
+                else:
+                    stale += 1
+                    if stale >= 4:
+                        break
+
+            # Require a meaningful net improvement over base (at least 0.0015 nats) to keep trees
+            if local_best_k > 0 and local_best_obj < best_obj - 0.0015:
+                best_obj = local_best_obj
+                best_trees = cand_trees[:local_best_k]
+                best_info = {
+                    "n_trees": local_best_k,
+                    "depth": depth,
+                    "val_ov_kl_before": round(base_ov, 4),
+                    "val_ov_kl_after": round(local_best_ov, 4),
+                    "val_ci_kl_before": round(base_ci, 4),
+                    "val_ci_kl_after": round(local_best_ci, 4),
+                    "top_features": _collect_tree_features(best_trees),
+                }
+        return (ch, scr), best_trees, best_info
+
+    trees_out: dict[tuple[str, str], list[Any]] = {}
+    summary_out: dict[str, Any] = {}
+    tasks = [(ch, scr) for scr in SCREENS for ch in CHARACTERS]
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        futs = [ex.submit(_fit_one_cell, ch, scr) for ch, scr in tasks]
+        for fut in futs:
+            (ch, scr), trs, info = fut.result()
+            trees_out[(ch, scr)] = trs
+            summary_out[f"{ch}_{scr}"] = info
+            print(
+                f"  [trees {ch:11s} {scr:12s}] k={info['n_trees']:2d} (d={info['depth']}) | "
+                f"val_ov_kl: {info['val_ov_kl_before']:.4f}->{info['val_ov_kl_after']:.4f} | "
+                f"val_ci_kl: {info['val_ci_kl_before']:.4f}->{info['val_ci_kl_after']:.4f}"
+            )
+    return trees_out, summary_out
+
+
 def assemble_rulebook_from_weights(
     iter_idx: int,
     ctx_weights: dict[tuple[str, str], dict[str, float]],
@@ -1061,10 +1628,15 @@ def assemble_rulebook_from_weights(
     feature_effects: dict[str, Any],
     probe_classifier: dict[str, Any],
     mech_features: list[dict[str, Any]],
+    feature_bounds: dict[str, list[float]] | None = None,
+    pwin_bounds: dict[str, list[float]] | None = None,
+    pwin_trees: dict[str, list[Any]] | None = None,
+    symbolic_trees: dict[tuple[str, str], list[Any]] | None = None,
+    logit_calibration: dict[str, dict[str, float]] | None = None,
     prune_eps: float = 0.0,
     bilinear_prune_eps: float = 0.0,
 ) -> dict[str, Any]:
-    """Assemble protocol-valid human-readable rulebook dict from fitted weights & tiers."""
+    """Assemble protocol-valid human-readable rulebook dict from fitted weights, tiers & symbolic trees."""
     feat_lookup: dict[tuple[str, str], str] = {}
     hyp_lookup: dict[str, str] = {}
     for mf in mech_features:
@@ -1083,7 +1655,7 @@ def assemble_rulebook_from_weights(
             for gname, ftag, default_hyp, gkeys in RULE_GROUPS[scr]:
                 is_emb_group = "embedding_synergy" in gname
                 eps = bilinear_prune_eps if is_emb_group else prune_eps
-                ndig = 4 if is_emb_group else 5
+                ndig = 3 if is_emb_group else 4
                 terms = {}
                 for k in gkeys:
                     if k in w_dict and abs(w_dict[k]) >= eps:
@@ -1106,7 +1678,29 @@ def assemble_rulebook_from_weights(
                     rule_entry["feature_id"] = fid
                 rules.append(rule_entry)
 
-    return {
+            # Append compact symbolic conditional residual tree rule (at most 1 per char x screen -> total <= 102)
+            trs = (symbolic_trees or {}).get((ch, scr), [])
+            if trs:
+                top_f = ", ".join(_collect_tree_features(trs)[:4])
+                ftag_r = "survival_health" if scr == "REST" else "policy_valuation"
+                fid_r = feat_lookup.get((ch, ftag_r))
+                res_entry: dict[str, Any] = {
+                    "rule_id": f"{ch.lower()}_{scr.lower()}_symbolic_residual",
+                    "character": ch,
+                    "screen": scr,
+                    "hypothesis": (
+                        f"[{ch} / {scr}] Stagewise KL-boosted symbolic conditional residual "
+                        f"({len(trs)} shallow trees over {top_f}) capturing nonlinear threshold "
+                        f"and cross-option competition interactions."
+                    ),
+                    "weight": 1.0,
+                    "trees": trs,
+                }
+                if fid_r:
+                    res_entry["feature_id"] = fid_r
+                rules.append(res_entry)
+
+    rb_out: dict[str, Any] = {
         "version": "1.0",
         "iteration": iter_idx,
         "rules": rules,
@@ -1124,68 +1718,187 @@ def assemble_rulebook_from_weights(
         "feature_effects": feature_effects,
         "probe_classifier": probe_classifier,
     }
+    if feature_bounds:
+        rb_out["feature_bounds"] = feature_bounds
+    if pwin_bounds:
+        rb_out["pwin_bounds"] = pwin_bounds
+    if pwin_trees:
+        rb_out["pwin_trees"] = pwin_trees
+    if logit_calibration:
+        rb_out["logit_calibration"] = logit_calibration
+    return rb_out
 
 
 def fit_pwin_models(
     train_states: list[dict[str, Any]],
     val_states: list[dict[str, Any]],
     v22_map: dict[str, dict[str, Any]],
-) -> dict[str, dict[str, float]]:
-    """Fit calibrated logistic P(Win) model with embedding/tier/act/boss features per char (alpha tuned on val)."""
+) -> tuple[dict[str, dict[str, float]], dict[str, list[Any]]]:
+    """Fit OOD-bounded probability-calibrated logistic P(Win) model + shallow depth-2 symbolic residual trees.
+
+    Directly minimizes hybrid probability MSE + BCE with separate L2 regularization on core,
+    embedding, and boss features (stronger shrinkage on boss one-hots), tuned on a blend of
+    IID val R2, out-of-regime stress val R2, and worst-boss val R2.
+    """
     pkeys = (
         [
-            "bias", "hp_ratio", "hp_ratio_sq", "low_hp_hinge",
+            "bias", "hp_ratio", "hp_ratio_sq", "low_hp_hinge", "very_low_hp",
             "act", "is_act1", "is_act2", "is_act3", "act_x_hp", "hp_x_deck_tier", "floor",
-            "deck_size_n", "avg_rating", "deck_mean_tier", "deck_top3_tier", "deck_worst_tier",
-            "deck_relic_tier_sum", "deck_block_frac", "deck_draw_frac", "upg_frac", "basic_frac",
-            "n_curse", "n_relics", "gold_norm", "max_energy_extra", "is_rest", "is_shop",
+            "deck_size_n", "deck_bloat", "avg_rating", "deck_mean_tier", "deck_p50_tier",
+            "deck_p75_tier", "deck_top3_tier", "deck_worst_tier",
+            "deck_relic_tier_sum", "deck_relic_mean_tier", "deck_block_frac", "deck_draw_frac",
+            "deck_starter_bloat", "upg_frac", "basic_frac",
+            "n_curse", "n_relics", "log_n_relics", "gold_norm", "log_gold",
+            "max_energy_extra", "is_rest", "is_shop",
         ]
         + [f"pwin_de{k}" for k in range(N_CARD_AXES)]
         + [f"pwin_re{k}" for k in range(N_RELIC_AXES)]
         + [f"pwin_boss_{s}" for s in BOSS_SLUGS]
     )
+    tree_pkeys = [
+        "hp_ratio", "low_hp_hinge", "act", "floor", "act_x_hp", "hp_x_deck_tier",
+        "deck_size_n", "deck_bloat", "deck_mean_tier", "deck_p50_tier", "deck_p75_tier",
+        "deck_top3_tier", "deck_worst_tier", "deck_relic_tier_sum", "deck_relic_mean_tier",
+        "deck_block_frac", "deck_draw_frac", "deck_starter_bloat", "upg_frac",
+        "n_curse", "log_n_relics", "log_gold", "max_energy_extra", "is_rest", "is_shop",
+    ]
+    col_map_t = {k: j for j, k in enumerate(tree_pkeys)}
 
-    def _extract_row(st: dict[str, Any]) -> list[float]:
+    def _extract_row(st: dict[str, Any], keys: list[str]) -> list[float]:
         ctx = advisor.extract_deck_context(st)
         fd = advisor.extract_pwin_features(st, ctx)
-        return [float(fd.get(k, 0.0)) for k in pkeys]
+        return [float(fd.get(k, 0.0)) for k in keys]
 
-    out: dict[str, dict[str, float]] = {}
-    for ch in CHARACTERS:
+    def _pwin_reg_mult(k: str) -> float:
+        if k == "bias":
+            return 0.0
+        if k.startswith("pwin_boss_"):
+            return 15.0
+        if k.startswith(("pwin_de", "pwin_re")):
+            return 3.0
+        return 1.0
+
+    reg_mult = np.array([_pwin_reg_mult(k) for k in pkeys], dtype=np.float64)
+
+    def _fit_one_char(ch: str) -> tuple[str, dict[str, float], list[Any]]:
         tr_ch = [s for s in train_states if s["character"] == ch]
         va_ch = [s for s in val_states if s["character"] == ch]
-        X_tr = np.array([_extract_row(s) for s in tr_ch], dtype=np.float64)
-        y_tr = np.array([
-            math.log(
-                min(0.995, max(0.005, float(v22_map[s["state_id"]]["pwin"])))
-                / (1.0 - min(0.995, max(0.005, float(v22_map[s["state_id"]]["pwin"]))))
-            )
-            for s in tr_ch
-        ], dtype=np.float64)
-
-        X_va = np.array([_extract_row(s) for s in va_ch], dtype=np.float64)
+        X_tr = np.array([_extract_row(s, pkeys) for s in tr_ch], dtype=np.float64)
+        y_tr = np.array([min(0.999, max(0.001, float(v22_map[s["state_id"]]["pwin"]))) for s in tr_ch], dtype=np.float64)
+        X_va = np.array([_extract_row(s, pkeys) for s in va_ch], dtype=np.float64)
         pw_va = np.array([float(v22_map[s["state_id"]]["pwin"]) for s in va_ch], dtype=np.float64)
+        va_stress = np.array([_is_ood_stress_state(s) for s in va_ch], dtype=bool)
+        va_bosses = [str(s.get("boss", "")) for s in va_ch]
 
-        best_coef = None
-        best_r2 = -1e9
-        best_alpha = 20.0
-        for alpha in (1.0, 5.0, 15.0, 40.0, 100.0, 250.0, 600.0):
-            reg = Ridge(alpha=alpha, fit_intercept=False).fit(X_tr, y_tr)
-            z = np.clip(X_va @ reg.coef_, -12.0, 12.0)
-            pred = 1.0 / (1.0 + np.exp(-z))
-            r2 = float(1.0 - np.sum((pw_va - pred) ** 2) / max(1e-12, np.sum((pw_va - np.mean(pw_va)) ** 2)))
-            if r2 > best_r2:
-                best_r2 = r2
-                best_coef = reg.coef_
-                best_alpha = alpha
-        assert best_coef is not None
-        print(f"  [pwin {ch:12s}] val_R2={best_r2:.4f} (alpha={best_alpha})")
-        out[ch] = {
-            k: round(float(best_coef[i]), 5)
+        def _ood_val_r2(z_va: np.ndarray) -> tuple[float, float, float]:
+            pred = 1.0 / (1.0 + np.exp(-np.clip(z_va, -10.0, 10.0)))
+            iid_r2 = _r2_np(pw_va, pred)
+            st_r2 = _r2_np(pw_va[va_stress], pred[va_stress]) if int(np.sum(va_stress)) >= 20 else iid_r2
+            boss_r2s: list[float] = []
+            for b in set(va_bosses):
+                idx_b = [i for i, bb in enumerate(va_bosses) if bb == b]
+                if len(idx_b) >= 25:
+                    boss_r2s.append(_r2_np(pw_va[idx_b], pred[idx_b]))
+            wb_r2 = min(boss_r2s) if boss_r2s else iid_r2
+            blend = 0.50 * iid_r2 + 0.30 * st_r2 + 0.20 * wb_r2
+            return blend, iid_r2, st_r2
+
+        inv_n = 1.0 / max(1, len(tr_ch))
+        best_w = np.zeros(len(pkeys), dtype=np.float64)
+        best_blend = -1e9
+        best_iid = -1e9
+        best_st = -1e9
+        best_reg = 0.002
+
+        for reg_core in (1e-5, 5e-5, 2e-4, 8e-4, 3e-3, 1.2e-2):
+            rvec = reg_core * reg_mult
+
+            def _obj(w: np.ndarray) -> tuple[float, np.ndarray]:
+                z = np.clip(X_tr @ w, -10.0, 10.0)
+                p = 1.0 / (1.0 + np.exp(-z))
+                diff = p - y_tr
+                mse = 0.5 * float(np.mean(diff * diff))
+                bce = float(np.mean(np.logaddexp(0.0, z) - y_tr * z))
+                loss = 0.70 * mse + 0.30 * bce + 0.5 * float(np.sum(rvec * (w * w)))
+                d_z = 0.70 * diff * p * (1.0 - p) + 0.30 * diff
+                grad = (X_tr.T @ d_z) * inv_n + rvec * w
+                return loss, grad
+
+            res = minimize(_obj, np.zeros(len(pkeys), dtype=np.float64), jac=True, method="L-BFGS-B", options={"maxiter": 500, "ftol": 1e-11})
+            bl, iid_r2, st_r2 = _ood_val_r2(X_va @ res.x)
+            if bl > best_blend:
+                best_blend = bl
+                best_iid = iid_r2
+                best_st = st_r2
+                best_w = res.x.copy()
+                best_reg = reg_core
+
+        w_dict = {
+            k: round(float(best_w[i]), 4)
             for i, k in enumerate(pkeys)
-            if abs(float(best_coef[i])) >= 1e-4 or k == "bias"
+            if abs(float(best_w[i])) >= 1e-3 or k == "bias"
         }
-    return out
+        w_clean = np.array([float(w_dict.get(k, 0.0)) for k in pkeys], dtype=np.float64)
+
+        # Stage 2: Fit shallow depth-2 symbolic residual trees on top of linear logit z
+        t_idx = [pkeys.index(k) for k in tree_pkeys]
+        Xt_tr = X_tr[:, t_idx]
+        Xt_va = X_va[:, t_idx]
+        Xt_bins, t_edges = _precompute_feature_bins(Xt_tr, max_bins=24)
+
+        z_tr = X_tr @ w_clean
+        z_va = X_va @ w_clean
+        cur_blend, cur_iid, cur_st = _ood_val_r2(z_va)
+        best_t_blend = cur_blend
+        best_t_iid, best_t_st = cur_iid, cur_st
+        best_k = 0
+        cand_trees: list[Any] = []
+        stale = 0
+
+        for rd in range(12):
+            p = 1.0 / (1.0 + np.exp(-np.clip(z_tr, -10.0, 10.0)))
+            ps = np.maximum(p * (1.0 - p), 1e-4)
+            # Exact gradient & Gauss-Newton Hessian of 0.70 * 0.5*(p-y)^2 + 0.30 * BCE
+            g = 0.70 * (p - y_tr) * ps + 0.30 * (p - y_tr)
+            h = 0.70 * (ps * ps) + 0.30 * ps
+            tr_raw = _fit_newton_tree(
+                Xt_bins, t_edges, tree_pkeys, g, h,
+                max_depth=2, reg_lambda=45.0, min_child_weight=25.0,
+                min_gain=0.005, max_leaf=0.6,
+            )
+            if not isinstance(tr_raw, dict):
+                break
+            tr_sc = _scale_tree_leaves(tr_raw, 0.16)
+            z_tr = z_tr + _eval_tree_on_matrix(tr_sc, Xt_tr, col_map_t)
+            z_va = z_va + _eval_tree_on_matrix(tr_sc, Xt_va, col_map_t)
+            cand_trees.append(tr_sc)
+            bl, iid_r2, st_r2 = _ood_val_r2(z_va)
+            if bl > best_t_blend + 1e-4:
+                best_t_blend = bl
+                best_t_iid, best_t_st = iid_r2, st_r2
+                best_k = rd + 1
+                stale = 0
+            else:
+                stale += 1
+                if stale >= 3:
+                    break
+
+        kept_trees = cand_trees[:best_k] if (best_k > 0 and best_t_blend > cur_blend + 0.0015) else []
+        print(
+            f"  [pwin {ch:12s}] reg={best_reg:.4f} lin_val_R2={best_iid:.4f} (stress={best_st:.4f}) -> "
+            f"+{len(kept_trees)} trees: val_R2={best_t_iid if kept_trees else cur_iid:.4f} "
+            f"(stress={best_t_st if kept_trees else cur_st:.4f})"
+        )
+        return ch, w_dict, kept_trees
+
+    out_models: dict[str, dict[str, float]] = {}
+    out_trees: dict[str, list[Any]] = {}
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        for ch, wd, trs in [f.result() for f in [ex.submit(_fit_one_char, c) for c in CHARACTERS]]:
+            out_models[ch] = wd
+            if trs:
+                out_trees[ch] = trs
+    return out_models, out_trees
 
 
 # ---------------------------------------------------------------------------
@@ -1751,80 +2464,213 @@ def evaluate_rulebook(
     return metrics, per_state
 
 
-def calibrate_temperatures_ci_aware(
+def evaluate_ood_stress_val(
     rb: dict[str, Any],
     val_states: list[dict[str, Any]],
     v22_map: dict[str, dict[str, Any]],
     ci_ids: set[str],
-    *,
-    t_min: float = 0.70,
-    t_max: float = 1.00,
-) -> dict[str, float]:
-    """OOD-safe CI-aware per-(character, screen) temperature calibration strictly on val.
-
-    Caps `t_max = 1.00` (no over-sharpening), incorporates a CVaR_90 high-KL tail guard
-    plus worst-character CI KL guard on `val`, and shrinks cell temperatures toward
-    pooled screen-level temperatures (0.55 screen + 0.45 cell).
-    """
+) -> dict[str, Any]:
+    """Evaluate out-of-regime stress slices strictly inside val (never touching test)."""
     advisor._ensure_loaded()
     advisor._RULEBOOK = rb
     advisor._RULES_BY_CHAR_SCREEN.clear()
     for r in rb["rules"]:
         advisor._RULES_BY_CHAR_SCREEN.setdefault((r["character"], r["screen"]), []).append(r)
 
-    chosen_temps: dict[str, float] = {}
-    t_grid = np.linspace(t_min, t_max, 31)
+    all_kl, ci_kl, stress_ci_kl, hm_ci_kl = [], [], [], []
+    by_boss_ci: dict[str, list[float]] = defaultdict(list)
+    by_char_ci: dict[str, list[float]] = defaultdict(list)
+    pw_t, pw_p, pw_st_t, pw_st_p = [], [], [], []
+    for st in val_states:
+        sid = st["state_id"]
+        v22 = v22_map[sid]
+        pred = advisor.predict(st)
+        sc = np.array(pred["action_scores"], dtype=np.float64)
+        kl = kl_div_np(np.array(v22["probs"], dtype=np.float64), sc)
+        is_st = _is_ood_stress_state(st)
+        all_kl.append(kl)
+        pw_t.append(float(v22["pwin"]))
+        pw_p.append(float(pred["predicted_pwin"]))
+        if is_st:
+            pw_st_t.append(float(v22["pwin"]))
+            pw_st_p.append(float(pred["predicted_pwin"]))
+        if sid in ci_ids:
+            ci_kl.append(kl)
+            by_boss_ci[str(st.get("boss", ""))].append(kl)
+            by_char_ci[st["character"]].append(kl)
+            if is_st:
+                stress_ci_kl.append(kl)
+            if float(v22.get("margin", 0.0)) >= 2.5:
+                hm_ci_kl.append(kl)
 
-    def _cvar90(vals: list[float]) -> float:
-        if not vals:
-            return 0.0
-        arr = np.sort(np.asarray(vals, dtype=np.float64))
-        k = max(1, int(math.ceil(0.10 * len(arr))))
-        return float(np.mean(arr[-k:]))
+    boss_means = [float(np.mean(v)) for v in by_boss_ci.values() if len(v) >= 25]
+    char_means = [float(np.mean(v)) for v in by_char_ci.values() if v]
+    return {
+        "val_overall_kl": round(float(np.mean(all_kl)), 4),
+        "val_ci_kl": round(float(np.mean(ci_kl)), 4),
+        "val_stress_ci_kl": round(float(np.mean(stress_ci_kl)) if stress_ci_kl else 0.0, 4),
+        "val_high_margin_ci_kl": round(float(np.mean(hm_ci_kl)) if hm_ci_kl else 0.0, 4),
+        "val_cvar90_ci_kl": round(_cvar90(ci_kl), 4),
+        "val_worst_boss_ci_kl": round(max(boss_means) if boss_means else 0.0, 4),
+        "val_worst_char_ci_kl": round(max(char_means) if char_means else 0.0, 4),
+        "val_pwin_r2": round(_r2_np(np.asarray(pw_t), np.asarray(pw_p)), 4),
+        "val_stress_pwin_r2": round(_r2_np(np.asarray(pw_st_t), np.asarray(pw_st_p)), 4),
+    }
 
-    def _best_t(sub_states: list[dict[str, Any]], *, include_worst_char: bool = False) -> float:
-        if not sub_states:
-            return 1.0
-        raw_sc = [np.array(advisor.predict(s)["action_scores"], dtype=np.float64) for s in sub_states]
-        true_p = [np.array(v22_map[s["state_id"]]["probs"], dtype=np.float64) for s in sub_states]
-        is_ci = [s["state_id"] in ci_ids for s in sub_states]
-        chars = [s["character"] for s in sub_states]
-        bt = 1.0
-        bobj = 1e9
-        for t in t_grid:
-            tf = float(t)
-            kls = [kl_div_np(p, sc * tf) for p, sc in zip(true_p, raw_sc)]
-            ov_kl = float(np.mean(kls))
-            ci_kls = [k for k, fl in zip(kls, is_ci) if fl]
-            ci_kl = float(np.mean(ci_kls)) if ci_kls else ov_kl
-            tail_kl = _cvar90(ci_kls if ci_kls else kls)
-            if include_worst_char:
-                by_c: dict[str, list[float]] = defaultdict(list)
-                for k, fl, c in zip(kls, is_ci, chars):
-                    if fl:
-                        by_c[c].append(k)
-                wc_kl = max((float(np.mean(v)) for v in by_c.values() if v), default=ci_kl)
-                obj = 0.35 * ov_kl + 0.40 * ci_kl + 0.15 * tail_kl + 0.10 * wc_kl
-            else:
-                obj = 0.40 * ov_kl + 0.45 * ci_kl + 0.15 * tail_kl
-            if obj < bobj:
-                bobj = obj
-                bt = tf
-        return bt
+
+def _apply_cal_np(sc: np.ndarray, beta: float, cap: float) -> np.ndarray:
+    z = sc - float(np.mean(sc))
+    if cap > 0.0:
+        return beta * cap * np.tanh(z / cap)
+    return beta * z
+
+
+def calibrate_logits_ood_safe(
+    rb: dict[str, Any],
+    val_states: list[dict[str, Any]],
+    v22_map: dict[str, dict[str, Any]],
+    ci_ids: set[str],
+    *,
+    beta_min: float = 0.55,
+    beta_max: float = 1.00,
+    cap_grid: tuple[float, ...] = (6.0, 8.0, 10.0, 14.0, 0.0),
+) -> tuple[dict[str, dict[str, float]], dict[str, Any]]:
+    """Out-of-regime tail-safe logit calibration strictly on val.
+
+    Jointly tunes per-(char, screen) inverse-temperature `beta in [beta_min, beta_max]`
+    and screen-level strictly monotonic odd soft-margin compressor `c * tanh(z / c)`
+    (`c in {6, 8, 10, 14, inf}`) on a blend of IID val KL, stress-regime val KL,
+    CVaR_90 high-KL tail, and worst-boss / worst-character val CI KL.
+    Keeps finite `c` ONLY if it strictly improves out-of-regime val KL without
+    degrading IID val CI KL.
+    """
+    advisor._ensure_loaded()
+    rb_no_cal = dict(rb)
+    rb_no_cal.pop("logit_calibration", None)
+    advisor._RULEBOOK = rb_no_cal
+    advisor._RULES_BY_CHAR_SCREEN.clear()
+    for r in rb_no_cal["rules"]:
+        advisor._RULES_BY_CHAR_SCREEN.setdefault((r["character"], r["screen"]), []).append(r)
+
+    beta_grid = np.linspace(beta_min, beta_max, 46)
+    cal_out: dict[str, dict[str, float]] = {}
+    cal_diag: dict[str, Any] = {}
+
+    def _eval_cal_subset(
+        raw_sc: list[np.ndarray],
+        true_p: list[np.ndarray],
+        is_ci: list[bool],
+        is_stress: list[bool],
+        chars: list[str],
+        bosses: list[str],
+        beta: float,
+        cap: float,
+        *,
+        include_groups: bool = True,
+    ) -> dict[str, float]:
+        kls = [kl_div_np(p, _apply_cal_np(sc, beta, cap)) for p, sc in zip(true_p, raw_sc)]
+        ov_kl = float(np.mean(kls))
+        ci_kls = [k for k, fl in zip(kls, is_ci) if fl]
+        ci_kl = float(np.mean(ci_kls)) if ci_kls else ov_kl
+        st_kls = [k for k, fl, st in zip(kls, is_ci, is_stress) if fl and st]
+        st_kl = float(np.mean(st_kls)) if len(st_kls) >= 8 else ci_kl
+        tail_kl = _cvar90(ci_kls if ci_kls else kls)
+        if include_groups:
+            by_c: dict[str, list[float]] = defaultdict(list)
+            by_b: dict[str, list[float]] = defaultdict(list)
+            for k, fl, c, b in zip(kls, is_ci, chars, bosses):
+                if fl:
+                    by_c[c].append(k)
+                    by_b[b].append(k)
+            wc_kl = max((float(np.mean(v)) for v in by_c.values() if v), default=ci_kl)
+            wb_kl = max((float(np.mean(v)) for v in by_b.values() if len(v) >= 12), default=ci_kl)
+            wg_kl = 0.5 * (wc_kl + wb_kl)
+            obj = 0.25 * ov_kl + 0.30 * ci_kl + 0.15 * st_kl + 0.15 * tail_kl + 0.15 * wg_kl
+        else:
+            wg_kl = ci_kl
+            obj = 0.30 * ov_kl + 0.35 * ci_kl + 0.15 * st_kl + 0.20 * tail_kl
+        return {"obj": obj, "ov_kl": ov_kl, "ci_kl": ci_kl, "st_kl": st_kl, "tail_kl": tail_kl, "wg_kl": wg_kl}
 
     for scr in SCREENS:
-        t_scr = _best_t([s for s in val_states if s["screen"] == scr], include_worst_char=True)
-        for ch in CHARACTERS:
-            va_sub = [s for s in val_states if s["character"] == ch and s["screen"] == scr]
-            if not va_sub:
+        sub_scr = [s for s in val_states if s["screen"] == scr]
+        raw_scr = [np.array(advisor.predict(s)["action_scores"], dtype=np.float64) for s in sub_scr]
+        tp_scr = [np.array(v22_map[s["state_id"]]["probs"], dtype=np.float64) for s in sub_scr]
+        ci_scr = [s["state_id"] in ci_ids for s in sub_scr]
+        st_scr = [_is_ood_stress_state(s) for s in sub_scr]
+        ch_scr = [s["character"] for s in sub_scr]
+        bs_scr = [str(s.get("boss", "")) for s in sub_scr]
+
+        # 1. Baseline c = inf (0.0)
+        best_inf: dict[str, float] = {"obj": 1e9, "beta": 1.0, "ci_kl": 1e9, "st_kl": 1e9, "tail_kl": 1e9}
+        for b in beta_grid:
+            m = _eval_cal_subset(raw_scr, tp_scr, ci_scr, st_scr, ch_scr, bs_scr, float(b), 0.0, include_groups=True)
+            if m["obj"] < best_inf["obj"]:
+                best_inf = {**m, "beta": float(b), "c": 0.0}
+
+        # 2. Candidate finite compressors c in {6, 8, 10, 14}
+        best_fin: dict[str, float] = {"obj": 1e9, "beta": 1.0, "c": 0.0, "ci_kl": 1e9, "st_kl": 1e9, "tail_kl": 1e9}
+        for cap in cap_grid:
+            if cap <= 0.0:
                 continue
-            t_cell = _best_t(va_sub, include_worst_char=False)
-            t_final = min(t_max, max(t_min, 0.55 * t_scr + 0.45 * t_cell))
-            chosen_temps[f"{ch}_{scr}"] = round(t_final, 4)
-            for r in rb["rules"]:
-                if r["character"] == ch and r["screen"] == scr:
-                    r["weight"] = round(float(r["weight"]) * t_final, 4)
-    return chosen_temps
+            for b in beta_grid:
+                m = _eval_cal_subset(raw_scr, tp_scr, ci_scr, st_scr, ch_scr, bs_scr, float(b), float(cap), include_groups=True)
+                if m["obj"] < best_fin["obj"]:
+                    best_fin = {**m, "beta": float(b), "c": float(cap)}
+
+        # Strict adoption gate: keep finite compressor ONLY if it improves OOD/tail val KL without degrading IID val CI KL
+        ood_improved = (
+            best_fin["obj"] < best_inf["obj"] - 5e-4
+            and (best_fin["st_kl"] < best_inf["st_kl"] or best_fin["tail_kl"] < best_inf["tail_kl"])
+        )
+        iid_preserved = best_fin["ci_kl"] <= best_inf["ci_kl"] + 1e-3
+        if ood_improved and iid_preserved:
+            chosen_scr = best_fin
+        else:
+            chosen_scr = best_inf
+
+        beta_scr = float(chosen_scr["beta"])
+        cap_scr = float(chosen_scr["c"])
+        cal_diag[scr] = {
+            "beta_scr": round(beta_scr, 4),
+            "c_scr": round(cap_scr, 2) if cap_scr > 0.0 else None,
+            "inf_obj": round(best_inf["obj"], 4),
+            "inf_ci_kl": round(best_inf["ci_kl"], 4),
+            "inf_stress_kl": round(best_inf["st_kl"], 4),
+            "inf_tail_kl": round(best_inf["tail_kl"], 4),
+            "fin_best_c": round(best_fin["c"], 2) if best_fin["c"] > 0.0 else None,
+            "fin_obj": round(best_fin["obj"], 4),
+            "fin_ci_kl": round(best_fin["ci_kl"], 4),
+            "fin_stress_kl": round(best_fin["st_kl"], 4),
+            "fin_tail_kl": round(best_fin["tail_kl"], 4),
+            "adopted_compressor": bool(cap_scr > 0.0),
+        }
+
+        # 3. Per-character shrunk beta around screen-level beta (0.55 screen + 0.45 cell)
+        for ch in CHARACTERS:
+            idx_c = [i for i, c in enumerate(ch_scr) if c == ch]
+            if not idx_c:
+                continue
+            r_c = [raw_scr[i] for i in idx_c]
+            p_c = [tp_scr[i] for i in idx_c]
+            ci_c = [ci_scr[i] for i in idx_c]
+            st_c = [st_scr[i] for i in idx_c]
+            ch_c = [ch_scr[i] for i in idx_c]
+            bs_c = [bs_scr[i] for i in idx_c]
+            best_bc = beta_scr
+            best_obj_c = 1e9
+            for b in beta_grid:
+                m = _eval_cal_subset(r_c, p_c, ci_c, st_c, ch_c, bs_c, float(b), cap_scr, include_groups=False)
+                if m["obj"] < best_obj_c:
+                    best_obj_c = m["obj"]
+                    best_bc = float(b)
+            beta_final = min(beta_max, max(beta_min, 0.55 * beta_scr + 0.45 * best_bc))
+            entry: dict[str, float] = {"beta": round(beta_final, 4)}
+            if cap_scr > 0.0:
+                entry["c"] = round(cap_scr, 2)
+            cal_out[f"{ch}_{scr}"] = entry
+
+    rb["logit_calibration"] = cal_out
+    return cal_out, cal_diag
 
 
 def paired_bootstrap_ci(
@@ -1960,7 +2806,7 @@ def main() -> None:
     mech_features = json.loads((res_dir / "mechanistic_features.json").read_text(encoding="utf-8"))["features"]
     feature_effects = json.loads((res_dir / "feature_effect_params.json").read_text(encoding="utf-8"))
 
-    # Snapshot existing rulebook for probe CV gate & paired bootstrap vs prior Iter 5
+    # Snapshot HEAD rulebook for frozen probe_classifier & paired bootstrap vs prior Iter 5
     rb_path = res_dir / "rulebook.json"
     orig_rb = json.loads(rb_path.read_text(encoding="utf-8")) if rb_path.exists() else {}
     orig_probe_classifier = orig_rb.get("probe_classifier", {})
@@ -1979,6 +2825,9 @@ def main() -> None:
             p_rb_src = subprocess.check_output(
                 ["git", "-C", str(_WS), "show", "HEAD:results/rulebook.json"], text=True
             )
+            head_rb_obj = json.loads(p_rb_src)
+            if head_rb_obj.get("probe_classifier"):
+                orig_probe_classifier = head_rb_obj["probe_classifier"]
             p_adv_f = td_p / "prior_advisor.py"
             p_rb_f = td_p / "prior_rulebook.json"
             p_adv_f.write_text(p_adv_src, encoding="utf-8")
@@ -2162,8 +3011,22 @@ def main() -> None:
             f"relic6={emb_align_r2[ch]['relic_pca6_var_explained']:.3f}"
         )
 
-    # Stage 2: Pass-1 warm tiers + fast pre-packed per-screen regularization tuning strictly on VAL
-    print("\nStage 2: Pass-1 warm tiers + per-screen joint convex KL regularization tuning on val split...")
+    # Identify CI training states strictly on train_states (zero val/test leakage)
+    train_ci_ids: set[str] = set()
+    for st in train_states:
+        sid = st["state_id"]
+        if sid in ci_ids:
+            train_ci_ids.add(sid)
+        else:
+            v22 = v22_map[sid]
+            if float(v22.get("margin", 0.0)) >= 0.50:
+                sp_sc = static_base.predict(st)["action_scores"]
+                if int(np.argmax(sp_sc)) != int(v22["action"]):
+                    train_ci_ids.add(sid)
+    print(f"Identified {len(train_ci_ids)}/{len(train_states)} ({100.0 * len(train_ci_ids) / max(1, len(train_states)):.1f}%) CI training states.")
+
+    # Stage 2: Pass-1 warm tiers + training-set [p01, p99] OOD bounds + per-screen reg & w_ci tuning on VAL
+    print("\nStage 2: Pass-1 warm tiers + OOD feature bounds + per-screen joint convex KL tuning on val split...")
     dummy_pwin = {ch: {"bias": 0.0} for ch in CHARACTERS}
     p1 = fit_joint_convex_distillation(
         train_states, v22_map, ont=ont,
@@ -2183,42 +3046,43 @@ def main() -> None:
         )
     }
 
+    # Compute smooth training-set [1%, 99%] OOD feature bounds strictly on train_states
+    advisor._RULEBOOK = {
+        **{k: {ch: dict(cur_tiers[k][ch]) for ch in CHARACTERS} for k in cur_tiers},
+        "card_emb_axes": card_emb_axes,
+        "relic_emb_axes": relic_emb_axes,
+    }
+    feature_bounds, pwin_bounds = compute_train_feature_bounds(train_states, stride=2)
+    print(f"Computed training-set [p01, p99] smooth OOD bounds: {len(feature_bounds)} action features, {len(pwin_bounds)} pwin features.")
+
     per_screen_grids: dict[str, list[dict[str, float]]] = {
         "DECK_UPGRADE": [
             {"reg_feat": 0.00004, "reg_bilinear": 0.0010, "reg_emb_ctx": 0.0004, "reg_boss": 0.002, "reg_entity": 0.00006, "reg_slope": 0.0003},
             {"reg_feat": 0.00004, "reg_bilinear": 0.0025, "reg_emb_ctx": 0.0008, "reg_boss": 0.002, "reg_entity": 0.00008, "reg_slope": 0.0004},
-            {"reg_feat": 0.00005, "reg_bilinear": 0.0050, "reg_emb_ctx": 0.0015, "reg_boss": 0.002, "reg_entity": 0.00008, "reg_slope": 0.0004},
-            {"reg_feat": 0.00005, "reg_bilinear": 0.0100, "reg_emb_ctx": 0.0030, "reg_boss": 0.002, "reg_entity": 0.00008, "reg_slope": 0.0004},
-            {"reg_feat": 0.00008, "reg_bilinear": 0.0025, "reg_emb_ctx": 0.0008, "reg_boss": 0.002, "reg_entity": 0.00014, "reg_slope": 0.0006},
-            {"reg_feat": 0.00008, "reg_bilinear": 0.0060, "reg_emb_ctx": 0.0018, "reg_boss": 0.002, "reg_entity": 0.00014, "reg_slope": 0.0006},
-            {"reg_feat": 0.00015, "reg_bilinear": 0.0150, "reg_emb_ctx": 0.0050, "reg_boss": 0.004, "reg_entity": 0.00025, "reg_slope": 0.0010},
+            {"reg_feat": 0.00006, "reg_bilinear": 0.0050, "reg_emb_ctx": 0.0015, "reg_boss": 0.003, "reg_entity": 0.00010, "reg_slope": 0.0005},
+            {"reg_feat": 0.00008, "reg_bilinear": 0.0100, "reg_emb_ctx": 0.0030, "reg_boss": 0.004, "reg_entity": 0.00014, "reg_slope": 0.0006},
+            {"reg_feat": 0.00015, "reg_bilinear": 0.0150, "reg_emb_ctx": 0.0050, "reg_boss": 0.005, "reg_entity": 0.00022, "reg_slope": 0.0010},
         ],
         "CARD_REWARD": [
-            {"reg_feat": 0.00003, "reg_bilinear": 0.0008, "reg_emb_ctx": 0.0003, "reg_boss": 0.0015, "reg_entity": 0.00005, "reg_slope": 0.00025},
-            {"reg_feat": 0.00003, "reg_bilinear": 0.0020, "reg_emb_ctx": 0.0007, "reg_boss": 0.0030, "reg_entity": 0.00006, "reg_slope": 0.00030},
+            {"reg_feat": 0.00003, "reg_bilinear": 0.0015, "reg_emb_ctx": 0.0005, "reg_boss": 0.0030, "reg_entity": 0.00005, "reg_slope": 0.00025},
             {"reg_feat": 0.00004, "reg_bilinear": 0.0040, "reg_emb_ctx": 0.0012, "reg_boss": 0.0050, "reg_entity": 0.00006, "reg_slope": 0.00030},
-            {"reg_feat": 0.00004, "reg_bilinear": 0.0080, "reg_emb_ctx": 0.0025, "reg_boss": 0.0080, "reg_entity": 0.00006, "reg_slope": 0.00030},
-            {"reg_feat": 0.00006, "reg_bilinear": 0.0020, "reg_emb_ctx": 0.0008, "reg_boss": 0.0040, "reg_entity": 0.00010, "reg_slope": 0.00050},
-            {"reg_feat": 0.00006, "reg_bilinear": 0.0050, "reg_emb_ctx": 0.0015, "reg_boss": 0.0100, "reg_entity": 0.00010, "reg_slope": 0.00050},
-            {"reg_feat": 0.00010, "reg_bilinear": 0.0120, "reg_emb_ctx": 0.0040, "reg_boss": 0.0200, "reg_entity": 0.00018, "reg_slope": 0.00080},
+            {"reg_feat": 0.00005, "reg_bilinear": 0.0080, "reg_emb_ctx": 0.0025, "reg_boss": 0.0080, "reg_entity": 0.00008, "reg_slope": 0.00040},
+            {"reg_feat": 0.00008, "reg_bilinear": 0.0120, "reg_emb_ctx": 0.0040, "reg_boss": 0.0120, "reg_entity": 0.00012, "reg_slope": 0.00060},
+            {"reg_feat": 0.00012, "reg_bilinear": 0.0200, "reg_emb_ctx": 0.0060, "reg_boss": 0.0200, "reg_entity": 0.00018, "reg_slope": 0.00080},
         ],
         "SHOP": [
-            {"reg_feat": 0.00004, "reg_bilinear": 0.0012, "reg_emb_ctx": 0.0005, "reg_boss": 0.003, "reg_shop_card": 0.00015, "reg_relic": 0.00008, "reg_relic_slope": 0.0004},
-            {"reg_feat": 0.00004, "reg_bilinear": 0.0030, "reg_emb_ctx": 0.0010, "reg_boss": 0.003, "reg_shop_card": 0.00018, "reg_relic": 0.00010, "reg_relic_slope": 0.0006},
-            {"reg_feat": 0.00005, "reg_bilinear": 0.0060, "reg_emb_ctx": 0.0020, "reg_boss": 0.003, "reg_shop_card": 0.00018, "reg_relic": 0.00010, "reg_relic_slope": 0.0008},
-            {"reg_feat": 0.00005, "reg_bilinear": 0.0120, "reg_emb_ctx": 0.0040, "reg_boss": 0.003, "reg_shop_card": 0.00022, "reg_relic": 0.00012, "reg_relic_slope": 0.0012},
-            {"reg_feat": 0.00008, "reg_bilinear": 0.0035, "reg_emb_ctx": 0.0012, "reg_boss": 0.003, "reg_shop_card": 0.00030, "reg_relic": 0.00018, "reg_relic_slope": 0.0010},
-            {"reg_feat": 0.00008, "reg_bilinear": 0.0080, "reg_emb_ctx": 0.0030, "reg_boss": 0.003, "reg_shop_card": 0.00030, "reg_relic": 0.00018, "reg_relic_slope": 0.0020},
-            {"reg_feat": 0.00015, "reg_bilinear": 0.0180, "reg_emb_ctx": 0.0060, "reg_boss": 0.005, "reg_shop_card": 0.00050, "reg_relic": 0.00030, "reg_relic_slope": 0.0030},
+            {"reg_feat": 0.00004, "reg_bilinear": 0.0020, "reg_emb_ctx": 0.0008, "reg_boss": 0.003, "reg_shop_card": 0.00016, "reg_relic": 0.00009, "reg_relic_slope": 0.0005},
+            {"reg_feat": 0.00005, "reg_bilinear": 0.0050, "reg_emb_ctx": 0.0018, "reg_boss": 0.003, "reg_shop_card": 0.00020, "reg_relic": 0.00012, "reg_relic_slope": 0.0008},
+            {"reg_feat": 0.00006, "reg_bilinear": 0.0100, "reg_emb_ctx": 0.0035, "reg_boss": 0.004, "reg_shop_card": 0.00025, "reg_relic": 0.00015, "reg_relic_slope": 0.0012},
+            {"reg_feat": 0.00010, "reg_bilinear": 0.0160, "reg_emb_ctx": 0.0050, "reg_boss": 0.005, "reg_shop_card": 0.00035, "reg_relic": 0.00022, "reg_relic_slope": 0.0020},
+            {"reg_feat": 0.00015, "reg_bilinear": 0.0240, "reg_emb_ctx": 0.0080, "reg_boss": 0.006, "reg_shop_card": 0.00050, "reg_relic": 0.00030, "reg_relic_slope": 0.0030},
         ],
         "REST": [
-            {"reg_feat": 0.0002, "reg_boss": 0.002},
-            {"reg_feat": 0.0005, "reg_boss": 0.004},
-            {"reg_feat": 0.0005, "reg_boss": 0.010},
-            {"reg_feat": 0.0012, "reg_boss": 0.005},
-            {"reg_feat": 0.0012, "reg_boss": 0.015},
-            {"reg_feat": 0.0030, "reg_boss": 0.010},
-            {"reg_feat": 0.0080, "reg_boss": 0.025},
+            {"reg_feat": 0.0003, "reg_boss": 0.004},
+            {"reg_feat": 0.0008, "reg_boss": 0.008},
+            {"reg_feat": 0.0015, "reg_boss": 0.012},
+            {"reg_feat": 0.0035, "reg_boss": 0.020},
+            {"reg_feat": 0.0080, "reg_boss": 0.030},
         ],
     }
 
@@ -2227,16 +3091,19 @@ def main() -> None:
         by_cs_train[(st["character"], st["screen"])].append(st)
 
     best_screen_regs: dict[str, dict[str, float]] = {}
+    best_w_ci_by_screen: dict[str, float] = {}
 
     for scr in ("DECK_UPGRADE", "CARD_REWARD", "SHOP", "REST"):
         t_scr0 = time.time()
         va_scr = [s for s in val_states if s["screen"] == scr]
 
-        # Set advisor._RULEBOOK once with current best tiers & embedding axes, then pre-pack all 6 chars ONCE
+        # Set advisor._RULEBOOK once with current best tiers, embedding axes, & OOD bounds, then pack ONCE
         advisor._RULEBOOK = {
             **{k: {ch: dict(cur_tiers[k][ch]) for ch in CHARACTERS} for k in cur_tiers},
             "card_emb_axes": card_emb_axes,
             "relic_emb_axes": relic_emb_axes,
+            "feature_bounds": feature_bounds,
+            "pwin_bounds": pwin_bounds,
         }
         packed_by_ch = {
             ch: _pack_screen_data_for_char(
@@ -2249,22 +3116,10 @@ def main() -> None:
             for ch in CHARACTERS
         }
 
-        best_obj_s = 1e9
-        best_cfg_s = per_screen_grids[scr][0]
-        best_solved_s = None
-
-        for cfg_s in per_screen_grids[scr]:
-            solved = _solve_packed_screen(
-                packed_by_ch, scr, cfg_s,
-                ont=ont,
-                prior_card_tiers=prior_card_tiers,
-                prior_up_tiers=prior_up_tiers,
-                prior_relic_tiers=prior_relic_tiers,
-                cur_card_tiers=cur_tiers["card_tiers"],
-            )
+        def _eval_solved_on_val(solved_obj: dict[str, Any]) -> tuple[float, dict[str, Any], dict[str, dict[str, dict[str, float]]]]:
             cand_tiers = {k: {ch: dict(cur_tiers[k][ch]) for ch in CHARACTERS} for k in cur_tiers}
             for ch in CHARACTERS:
-                ex = solved["extra"][ch]
+                ex = solved_obj["extra"][ch]
                 if scr == "DECK_UPGRADE":
                     cand_tiers["upgrade_tiers"][ch] = ex["tiers"]
                     cand_tiers["upgrade_act_tiers"][ch] = ex["slopes"]
@@ -2276,7 +3131,7 @@ def main() -> None:
                     cand_tiers["relic_tiers"][ch] = ex["relics"]
                     cand_tiers["relic_act_tiers"][ch] = ex["relic_slopes"]
 
-            merged_cw = {**ctx_w_best, **solved["ctx_weights"]}
+            merged_cw = {**ctx_w_best, **solved_obj["ctx_weights"]}
             rb_tmp = assemble_rulebook_from_weights(
                 4, merged_cw,
                 card_tiers=cand_tiers["card_tiers"],
@@ -2293,48 +3148,131 @@ def main() -> None:
                 feature_effects=feature_effects,
                 probe_classifier=orig_probe_classifier,
                 mech_features=mech_features,
+                feature_bounds=feature_bounds,
+                pwin_bounds=pwin_bounds,
             )
             m_val_s, _ = evaluate_rulebook(rb_tmp, va_scr, v22_map, ci_ids, split_name="val")
-            obj_s = 0.45 * m_val_s["overall_kl"] + 0.55 * m_val_s["counterintuitive_kl"]
+            ood_s = evaluate_ood_stress_val(rb_tmp, va_scr, v22_map, ci_ids)
+            obj_s = (
+                0.35 * m_val_s["overall_kl"]
+                + 0.40 * m_val_s["counterintuitive_kl"]
+                + 0.15 * ood_s["val_stress_ci_kl"]
+                + 0.10 * ood_s["val_cvar90_ci_kl"]
+            )
+            return obj_s, {**m_val_s, **ood_s}, cand_tiers
+
+        best_obj_s = 1e9
+        best_cfg_s = per_screen_grids[scr][0]
+        best_solved_s = None
+
+        for cfg_s in per_screen_grids[scr]:
+            solved = _solve_packed_screen(
+                packed_by_ch, scr, cfg_s,
+                ont=ont,
+                prior_card_tiers=prior_card_tiers,
+                prior_up_tiers=prior_up_tiers,
+                prior_relic_tiers=prior_relic_tiers,
+                cur_card_tiers=cur_tiers["card_tiers"],
+                train_ci_ids=train_ci_ids,
+                w_ci=1.0,
+            )
+            obj_s, m_s, cand_tiers = _eval_solved_on_val(solved)
             print(
-                f"  [{scr:12s}] {cfg_s} -> VAL ov_acc={m_val_s['overall_top1_acc']:.4f} "
-                f"ci_acc={m_val_s['counterintuitive_top1_acc']:.4f} "
-                f"ov_kl={m_val_s['overall_kl']:.4f} ci_kl={m_val_s['counterintuitive_kl']:.4f} obj={obj_s:.4f}"
+                f"  [{scr:12s}] reg={cfg_s} -> VAL ov_acc={m_s['overall_top1_acc']:.4f} "
+                f"ci_acc={m_s['counterintuitive_top1_acc']:.4f} ov_kl={m_s['overall_kl']:.4f} "
+                f"ci_kl={m_s['counterintuitive_kl']:.4f} stress_kl={m_s['val_stress_ci_kl']:.4f} obj={obj_s:.4f}"
             )
             if obj_s < best_obj_s:
                 best_obj_s = obj_s
                 best_cfg_s = cfg_s
                 best_solved_s = (solved, cand_tiers)
 
+        # Tune modest CI-state upweighting w_ci in {1.0, 1.35, 1.75} on val (for non-REST screens)
+        best_wci = 1.0
+        if scr != "REST":
+            for cand_wci in (1.35, 1.75):
+                solved_w = _solve_packed_screen(
+                    packed_by_ch, scr, best_cfg_s,
+                    ont=ont,
+                    prior_card_tiers=prior_card_tiers,
+                    prior_up_tiers=prior_up_tiers,
+                    prior_relic_tiers=prior_relic_tiers,
+                    cur_card_tiers=cur_tiers["card_tiers"],
+                    train_ci_ids=train_ci_ids,
+                    w_ci=cand_wci,
+                )
+                obj_w, m_w, cand_tiers_w = _eval_solved_on_val(solved_w)
+                print(
+                    f"  [{scr:12s}] w_ci={cand_wci:.2f} -> VAL ov_acc={m_w['overall_top1_acc']:.4f} "
+                    f"ci_acc={m_w['counterintuitive_top1_acc']:.4f} ov_kl={m_w['overall_kl']:.4f} "
+                    f"ci_kl={m_w['counterintuitive_kl']:.4f} stress_kl={m_w['val_stress_ci_kl']:.4f} obj={obj_w:.4f}"
+                )
+                if obj_w < best_obj_s - 5e-4:
+                    best_obj_s = obj_w
+                    best_wci = cand_wci
+                    best_solved_s = (solved_w, cand_tiers_w)
+
         assert best_solved_s is not None
         best_screen_regs[scr] = best_cfg_s
+        best_w_ci_by_screen[scr] = best_wci
         solved_win, cand_tiers_win = best_solved_s
         ctx_w_best.update(solved_win["ctx_weights"])
         cur_tiers = cand_tiers_win
-        print(f"  => Selected [{scr}] reg={best_cfg_s} (val obj={best_obj_s:.4f}, {time.time() - t_scr0:.1f}s)")
+        print(f"  => Selected [{scr}] reg={best_cfg_s}, w_ci={best_wci:.2f} (val obj={best_obj_s:.4f}, {time.time() - t_scr0:.1f}s)")
 
-    # Fit upgraded P(Win) models using final SpireNet-grounded tiers & embedding axes
-    print("\nStage 2b: Fitting upgraded embedding+tier+boss P(Win) models on train -> val...")
+    # Stage 2b: Fit upgraded OOD-bounded P(Win) models + shallow depth-2 symbolic residual trees
+    print("\nStage 2b: Fitting OOD-bounded probability-calibrated P(Win) models + depth-2 residual trees...")
     advisor._RULEBOOK = {
         **cur_tiers,
         "card_emb_axes": card_emb_axes,
         "relic_emb_axes": relic_emb_axes,
+        "feature_bounds": feature_bounds,
+        "pwin_bounds": pwin_bounds,
     }
-    pwin_models = fit_pwin_models(train_states, val_states, v22_map)
+    pwin_models, pwin_trees = fit_pwin_models(train_states, val_states, v22_map)
 
-    # Stage 3: Build Iter 1..5 progression + OOD-safe temperature calibration on Iter 5
+    # Stage 2c: Fit compact stagewise Newton KL-boosted symbolic conditional residual trees on top of Iter 4 base
+    print("\nStage 2c: Fitting stagewise KL-boosted symbolic conditional residual trees per (character, screen)...")
+    rb_iter4_base = assemble_rulebook_from_weights(
+        4, ctx_w_best,
+        card_tiers=cur_tiers["card_tiers"],
+        shop_card_tiers=cur_tiers["shop_card_tiers"],
+        upgrade_tiers=cur_tiers["upgrade_tiers"],
+        relic_tiers=cur_tiers["relic_tiers"],
+        card_act_tiers=cur_tiers["card_act_tiers"],
+        upgrade_act_tiers=cur_tiers["upgrade_act_tiers"],
+        relic_act_tiers=cur_tiers["relic_act_tiers"],
+        card_emb_axes=card_emb_axes,
+        relic_emb_axes=relic_emb_axes,
+        emb_axis_summaries=emb_axis_summaries,
+        pwin_models=pwin_models,
+        feature_effects=feature_effects,
+        probe_classifier=orig_probe_classifier,
+        mech_features=mech_features,
+        feature_bounds=feature_bounds,
+        pwin_bounds=pwin_bounds,
+        pwin_trees=pwin_trees,
+    )
+    symbolic_trees, tree_fit_summary = fit_symbolic_kl_boosted_trees(
+        rb_iter4_base, train_states, val_states, v22_map, ci_ids, train_ci_ids,
+        w_ci_by_screen=best_w_ci_by_screen,
+    )
+
+    # Stage 3: Build Iter 1..5 progression + Iter 4b tree ablation + OOD-safe tail calibration on Iter 5
     iter_descriptions = {
         1: "Iter 1: Static catalog additive rules (KL-fitted, no mechanistic tiers)",
         2: "Iter 2: + Embedding-prior SpireNet card/relic/upgrade tiers",
-        3: "Iter 3: + Nonlinear act/floor, boss, shop-economy, & upgrade-context rules",
-        4: "Iter 4: + Mechanistic 96-d embedding bilinear synergy & joint convex KL solve (73k states)",
-        5: "Iter 5: + Compactness pruning & OOD-safe CI-aware temperature calibration (t <= 1.00)",
+        3: "Iter 3: + Set-contextual non-IIA, cross-screen upgrade, shop-economy, & bounded context rules",
+        4: "Iter 4: + Mechanistic 96-d embedding bilinear synergy & OOD-bounded joint convex KL solve (73k states)",
+        5: "Iter 5: + Stagewise KL-boosted symbolic conditional residual trees & out-of-regime tail-safe logit calibration",
     }
 
     iterations_log = []
+    ablation_log: dict[str, Any] = {}
     final_rb = None
     final_per_state = None
-    chosen_temps: dict[str, float] = {}
+    chosen_cal: dict[str, dict[str, float]] = {}
+    cal_diag: dict[str, Any] = {}
 
     for it in range(1, 6):
         if it <= 3:
@@ -2350,11 +3288,17 @@ def main() -> None:
                 mech_features=mech_features,
                 reg_val=0.003 if it <= 2 else 0.001,
             )
+            if it == 3:
+                rb_i["feature_bounds"] = feature_bounds
+                rb_i["pwin_bounds"] = pwin_bounds
+                rb_i["pwin_trees"] = pwin_trees
+        elif it == 4:
+            rb_i = rb_iter4_base
+            ablation_log["iter4_linear_bilinear_ood_val"] = evaluate_ood_stress_val(rb_i, val_states, v22_map, ci_ids)
         else:
-            prune_i = 0.0005 if it == 5 else 0.0
-            bilin_prune_i = 0.0015 if it == 5 else 0.0
-            rb_i = assemble_rulebook_from_weights(
-                it, ctx_w_best,
+            # First record Iter 4b (+ symbolic residual trees, before OOD calibration) for clean ablation
+            rb_4b = assemble_rulebook_from_weights(
+                5, ctx_w_best,
                 card_tiers=cur_tiers["card_tiers"],
                 shop_card_tiers=cur_tiers["shop_card_tiers"],
                 upgrade_tiers=cur_tiers["upgrade_tiers"],
@@ -2369,92 +3313,125 @@ def main() -> None:
                 feature_effects=feature_effects,
                 probe_classifier=orig_probe_classifier,
                 mech_features=mech_features,
-                prune_eps=prune_i,
-                bilinear_prune_eps=bilin_prune_i,
+                feature_bounds=feature_bounds,
+                pwin_bounds=pwin_bounds,
+                pwin_trees=pwin_trees,
+                symbolic_trees=symbolic_trees,
+                prune_eps=0.0005,
+                bilinear_prune_eps=0.003,
             )
-            if it == 5:
-                chosen_temps = calibrate_temperatures_ci_aware(
-                    rb_i, val_states, v22_map, ci_ids, t_min=0.70, t_max=1.00
-                )
-                print("\nOOD-safe CI-aware per-(char, screen) val temperatures:", chosen_temps)
+            m4b_val, _ = evaluate_rulebook(rb_4b, primary, v22_map, ci_ids, split_name="val")
+            m4b_test, _ = evaluate_rulebook(rb_4b, primary, v22_map, ci_ids, split_name="test")
+            ablation_log["iter4b_plus_trees_val"] = m4b_val
+            ablation_log["iter4b_plus_trees_ood_val"] = evaluate_ood_stress_val(rb_4b, val_states, v22_map, ci_ids)
+            ablation_log["iter4b_plus_trees_test"] = m4b_test
+            print(
+                f"[Iter 4b +Trees] VAL CI Acc={m4b_val['counterintuitive_top1_acc']:.4f} KL={m4b_val['counterintuitive_kl']:.4f} "
+                f"(stress={ablation_log['iter4b_plus_trees_ood_val']['val_stress_ci_kl']:.4f}) | "
+                f"TEST CI Acc={m4b_test['counterintuitive_top1_acc']:.4f} KL={m4b_test['counterintuitive_kl']:.4f} "
+                f"Overall Acc={m4b_test['overall_top1_acc']:.4f} KL={m4b_test['overall_kl']:.4f}"
+            )
 
-        m_val, _ = evaluate_rulebook(rb_i, primary, v22_map, ci_ids, split_name="val")
-        m_test, ps_test = evaluate_rulebook(rb_i, primary, v22_map, ci_ids, split_name="test")
-        iterations_log.append({
-            "iteration": it,
-            "description": iter_descriptions[it],
-            "val": m_val,
-            "test": m_test,
-        })
-        print(
-            f"[Iter {it}] TEST Overall: Acc={m_test['overall_top1_acc']:.4f} KL={m_test['overall_kl']:.4f} R2={m_test['value_pwin_r2']:.4f} | "
-            f"CI: Acc={m_test['counterintuitive_top1_acc']:.4f} KL={m_test['counterintuitive_kl']:.4f} | Rules={m_test['num_active_rules']}"
-        )
-        if it == 5:
+            rb_i = rb_4b
+            chosen_cal, cal_diag = calibrate_logits_ood_safe(
+                rb_i, val_states, v22_map, ci_ids,
+                beta_min=0.55, beta_max=1.00, cap_grid=(6.0, 8.0, 10.0, 14.0, 0.0),
+            )
+            print("\nOut-of-regime tail-safe logit calibration (val):", json.dumps(cal_diag, indent=2))
+            ablation_log["iter5_calibrated_ood_val"] = evaluate_ood_stress_val(rb_i, val_states, v22_map, ci_ids)
+            print("Iter 5 OOD stress val summary:", json.dumps(ablation_log["iter5_calibrated_ood_val"], indent=2))
+
+        if it < 5:
+            m_val, _ = evaluate_rulebook(rb_i, primary, v22_map, ci_ids, split_name="val")
+            m_test, ps_test = evaluate_rulebook(rb_i, primary, v22_map, ci_ids, split_name="test")
+            iterations_log.append({
+                "iteration": it,
+                "description": iter_descriptions[it],
+                "val": m_val,
+                "test": m_test,
+            })
+            print(
+                f"[Iter {it}] TEST Overall: Acc={m_test['overall_top1_acc']:.4f} KL={m_test['overall_kl']:.4f} R2={m_test['value_pwin_r2']:.4f} | "
+                f"CI: Acc={m_test['counterintuitive_top1_acc']:.4f} KL={m_test['counterintuitive_kl']:.4f} | Rules={m_test['num_active_rules']}"
+            )
+        else:
             final_rb = rb_i
-            final_per_state = ps_test
 
-    assert final_rb is not None and final_per_state is not None
-    print("\n=== ITER 5 BY SCREEN (TEST) ===", json.dumps(iterations_log[-1]["test"]["by_screen"], indent=2))
-    print("=== ITER 5 BY CHARACTER (TEST) ===", json.dumps(iterations_log[-1]["test"]["by_character"], indent=2))
+    assert final_rb is not None
 
-    # Stage 4: Protect & Gate Diagnostic Probe Classifier using updated advisor predict() / tiers
-    advisor._RULEBOOK = final_rb
-    advisor._RULES_BY_CHAR_SCREEN.clear()
-    for r in final_rb["rules"]:
-        advisor._RULES_BY_CHAR_SCREEN.setdefault((r["character"], r["screen"]), []).append(r)
+    # Stage 4: Strictly preserve FROZEN probe_classifier from HEAD & verify zero regression
+    final_rb["probe_classifier"] = orig_probe_classifier
 
-    preserved_probe_eval = eval_existing_probe_classifier(orig_probe_classifier, probes, probe_multigen) if orig_probe_classifier else {}
-    refit_probe_classifier, refit_probe_eval = fit_and_eval_probe_classifier(probes, probe_multigen)
-    print("\n=== PROBE CLASSIFIER COMPARISON ===")
-    print("Preserved weights (with updated advisor):", json.dumps(preserved_probe_eval, indent=2))
-    print("Refitted weights (with updated advisor):", json.dumps(refit_probe_eval, indent=2))
-
-    gate_passed = (
-        refit_probe_eval["combined_score"] >= 0.8615
-        and refit_probe_eval["emergence_spearman_rho"] >= 0.799
-        and refit_probe_eval["loso_cv"]["macro_f1"] >= 0.866
-        and refit_probe_eval["loso_cv"]["emergence_spearman_rho"] >= 0.749
-        and (
-            not preserved_probe_eval
-            or refit_probe_eval["combined_score"] >= preserved_probe_eval["combined_score"]
-        )
-    )
-    if gate_passed:
-        print("Probe CV gate PASSED -> adopting refitted probe_classifier weights.")
-        final_rb["probe_classifier"] = refit_probe_classifier
-        final_probe_eval = refit_probe_eval
-    else:
-        print("Probe CV gate did NOT improve over preserved weights -> keeping preserved probe_classifier weights.")
-        final_rb["probe_classifier"] = orig_probe_classifier
-        final_probe_eval = {
-            **refit_probe_eval,
-            **preserved_probe_eval,
-            "kept_preserved_weights": True,
-        }
-
-    # Save final rulebook.json (guaranteeing <= 512 KB, compact JSON if needed)
-    rb_text = json.dumps(final_rb, indent=2)
+    # Compact rulebook serialization targeting <= 470 KB (hard cap <= 512 KB)
+    rb_text = json.dumps(final_rb, separators=(",", ":"))
     rb_bytes = len(rb_text.encode("utf-8"))
-    if rb_bytes > 500 * 1024:
+    if rb_bytes > 470 * 1024:
+        # Round embedding axes to 2 decimals (~20 KB savings, <0.005 error on unit-std axes)
+        for tbl_k in ("card_emb_axes", "relic_emb_axes"):
+            if tbl_k in final_rb:
+                final_rb[tbl_k] = {
+                    ch: {nm: [round(float(x), 2) for x in vec] for nm, vec in d.items()}
+                    for ch, d in final_rb[tbl_k].items()
+                }
         rb_text = json.dumps(final_rb, separators=(",", ":"))
         rb_bytes = len(rb_text.encode("utf-8"))
-    if rb_bytes > 510 * 1024:
-        # Progressively tighten bilinear pruning if still close to 512 KB limit
-        for b_eps in (0.004, 0.008, 0.012):
+        print(f"Rounded embedding axes to 2 decimals -> {rb_bytes} bytes ({rb_bytes/1024:.1f} KB)")
+    if rb_bytes > 470 * 1024:
+        # Round feature_effects terms to 4 decimals & drop emb_axis_summaries metadata if still > 470 KB
+        if "emb_axis_summaries" in final_rb:
+            final_rb.pop("emb_axis_summaries", None)
+        for b_eps in (0.005, 0.008, 0.012, 0.016):
             for r in final_rb["rules"]:
-                if "embedding_synergy" in r.get("rule_id", ""):
+                if "embedding_synergy" in r.get("rule_id", "") and isinstance(r.get("terms"), dict):
                     r["terms"] = {k: v for k, v in r["terms"].items() if abs(v) >= b_eps}
             rb_text = json.dumps(final_rb, separators=(",", ":"))
             rb_bytes = len(rb_text.encode("utf-8"))
-            if rb_bytes <= 505 * 1024:
-                print(f"Tightened bilinear prune eps to {b_eps} -> {rb_bytes} bytes")
+            if rb_bytes <= 470 * 1024:
+                print(f"Tightened bilinear prune eps to {b_eps} -> {rb_bytes} bytes ({rb_bytes/1024:.1f} KB)")
                 break
     assert rb_bytes <= 512 * 1024, f"rulebook.json exceeds 512 KB: {rb_bytes}"
     rb_path.write_text(rb_text, encoding="utf-8")
     print(f"\nWrote results/rulebook.json ({rb_bytes} bytes = {rb_bytes/1024:.1f} KB, {len(final_rb['rules'])} rules)")
 
-    # Stage 5: Paired bootstrap statistical significance vs Static Heuristic, Iter 1, AND Prior Iter 5
+    # Re-evaluate EXACT serialized rulebook.json on val & test so all reported numbers match disk bit-for-bit!
+    final_rb_disk = json.loads(rb_path.read_text(encoding="utf-8"))
+    m5_val, _ = evaluate_rulebook(final_rb_disk, primary, v22_map, ci_ids, split_name="val")
+    m5_test, final_per_state = evaluate_rulebook(final_rb_disk, primary, v22_map, ci_ids, split_name="test")
+    ablation_log["iter5_final_serialized_ood_val"] = evaluate_ood_stress_val(final_rb_disk, val_states, v22_map, ci_ids)
+    iterations_log.append({
+        "iteration": 5,
+        "description": iter_descriptions[5],
+        "val": m5_val,
+        "test": m5_test,
+    })
+    print(
+        f"[Iter 5 FINAL] VAL Overall: Acc={m5_val['overall_top1_acc']:.4f} KL={m5_val['overall_kl']:.4f} R2={m5_val['value_pwin_r2']:.4f} | "
+        f"CI: Acc={m5_val['counterintuitive_top1_acc']:.4f} KL={m5_val['counterintuitive_kl']:.4f}"
+    )
+    print(
+        f"[Iter 5 FINAL] TEST Overall: Acc={m5_test['overall_top1_acc']:.4f} KL={m5_test['overall_kl']:.4f} R2={m5_test['value_pwin_r2']:.4f} | "
+        f"CI: Acc={m5_test['counterintuitive_top1_acc']:.4f} KL={m5_test['counterintuitive_kl']:.4f} | Rules={m5_test['num_active_rules']}"
+    )
+    print("\n=== ITER 5 BY SCREEN (TEST) ===", json.dumps(m5_test["by_screen"], indent=2))
+    print("=== ITER 5 BY CHARACTER (TEST) ===", json.dumps(m5_test["by_character"], indent=2))
+
+    # Evaluate strictly FROZEN probe_classifier on upgraded advisor (plus LOFO/LOSO verification)
+    advisor._RULEBOOK = final_rb_disk
+    advisor._RULES_BY_CHAR_SCREEN.clear()
+    for r in final_rb_disk["rules"]:
+        advisor._RULES_BY_CHAR_SCREEN.setdefault((r["character"], r["screen"]), []).append(r)
+
+    preserved_probe_eval = eval_existing_probe_classifier(orig_probe_classifier, probes, probe_multigen) if orig_probe_classifier else {}
+    _, refit_probe_cv_ref = fit_and_eval_probe_classifier(probes, probe_multigen)
+    final_probe_eval = {
+        **refit_probe_cv_ref,
+        **preserved_probe_eval,
+        "probe_classifier_frozen": True,
+    }
+    print("\n=== FROZEN PROBE CLASSIFIER VERIFICATION (WITH UPGRADED ADVISOR) ===")
+    print(json.dumps(preserved_probe_eval, indent=2))
+
+    # Stage 5: Paired bootstrap statistical significance vs Static Heuristic, Iter 1, AND Prior HEAD Iter 5
     test_ci_ids = [s["state_id"] for s in test_states if s["state_id"] in ci_ids]
     test_all_ids = [s["state_id"] for s in test_states]
 
@@ -2474,7 +3451,7 @@ def main() -> None:
         relic_tiers=cur_tiers["relic_tiers"],
         pwin_models=pwin_models,
         feature_effects=feature_effects,
-        probe_classifier=final_rb["probe_classifier"],
+        probe_classifier=final_rb_disk["probe_classifier"],
         mech_features=mech_features,
         reg_val=0.003,
     )
@@ -2549,15 +3526,21 @@ def main() -> None:
     # Save complete summary + metrics.json
     full_summary = {
         "iterations": iterations_log,
+        "ablations": ablation_log,
         "prior_iter5_test_snapshot": prior_iter5_metrics,
         "best_joint_kl_config": best_screen_regs,
-        "ci_aware_temperatures": chosen_temps,
+        "best_w_ci_by_screen": best_w_ci_by_screen,
+        "symbolic_residual_trees": tree_fit_summary,
+        "logit_calibration": chosen_cal,
+        "logit_calibration_diagnostics": cal_diag,
+        "ci_aware_temperatures": {k: v["beta"] for k, v in chosen_cal.items()},
         "n_train_states": len(train_states),
         "bootstrap_tests": bootstrap_tests,
         "probe_classifier_test_eval": final_probe_eval,
         "embedding_to_tier_alignment": emb_align_r2,
         "protocol_audit": audit,
         "mechanistic_features_frozen": True,
+        "probe_classifier_frozen": True,
         "elapsed_sec": round(time.time() - t0, 2),
     }
     (res_dir / "autoresearch_iterations.json").write_text(json.dumps(full_summary, indent=2), encoding="utf-8")

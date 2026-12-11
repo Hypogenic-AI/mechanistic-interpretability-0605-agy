@@ -32,12 +32,12 @@
     13.926666666666668
   ],
   "mean_test_action_cosine": [
-    0.8026666666666668,
-    0.8549666666666665,
-    0.8486000000000001,
-    0.8253666666666667,
-    0.8338333333333333,
-    0.8326333333333333
+    0.7987666666666667,
+    0.8561333333333333,
+    0.8489666666666666,
+    0.8224666666666667,
+    0.8392000000000001,
+    0.8486333333333334
   ],
   "steering_verification": [
     {
@@ -82,23 +82,23 @@
       "pwin_ratio_vs_rand": 4.641,
       "pwin_wilcoxon_p": 1.0306665386147218e-53,
       "one_sided_sym_cosine": 0.9483,
-      "test_action_cosine": 0.8071,
+      "test_action_cosine": 0.7985,
       "test_screen_cosine": {
-        "CARD_REWARD": 0.8175,
-        "SHOP": 0.8939,
-        "REST": 0.65,
-        "DECK_UPGRADE": 0.8671
+        "CARD_REWARD": 0.815,
+        "SHOP": 0.8894,
+        "REST": 0.625,
+        "DECK_UPGRADE": 0.8648
       },
-      "test_one_sided_action_cosine": 0.8023,
-      "test_low_alpha_one_sided_cosine": 0.8027,
-      "test_pwin_sign_acc": 0.9812,
-      "test_pwin_corr": 0.6581,
-      "test_one_sided_pwin_sign_acc": 0.95,
-      "test_one_sided_pwin_corr": 0.6296,
+      "test_one_sided_action_cosine": 0.794,
+      "test_low_alpha_one_sided_cosine": 0.8069,
+      "test_pwin_sign_acc": 0.9844,
+      "test_pwin_corr": 0.6847,
+      "test_one_sided_pwin_sign_acc": 0.9531,
+      "test_one_sided_pwin_corr": 0.6456,
       "test_mean_dpwin": -0.07777,
-      "val_action_cosine": 0.8681,
+      "val_action_cosine": 0.8682,
       "val_pwin_sign_acc": 1.0,
-      "val_pwin_corr": 0.4077
+      "val_pwin_corr": 0.4427
     },
     {
       "feature_id": "silent_L6_global_policy_valuation",
@@ -142,23 +142,23 @@
       "pwin_ratio_vs_rand": 5.5,
       "pwin_wilcoxon_p": 1.3105614170743818e-49,
       "one_sided_sym_cosine": 0.9792,
-      "test_action_cosine": 0.8144,
+      "test_action_cosine": 0.8076,
       "test_screen_cosine": {
-        "CARD_REWARD": 0.8171,
-        "SHOP": 0.895,
-        "REST": 0.675,
-        "DECK_UPGRADE": 0.8707
+        "CARD_REWARD": 0.818,
+        "SHOP": 0.8928,
+        "REST": 0.65,
+        "DECK_UPGRADE": 0.8697
       },
-      "test_one_sided_action_cosine": 0.7958,
-      "test_low_alpha_one_sided_cosine": 0.7948,
-      "test_pwin_sign_acc": 0.9625,
-      "test_pwin_corr": 0.6079,
-      "test_one_sided_pwin_sign_acc": 0.9781,
-      "test_one_sided_pwin_corr": 0.5955,
+      "test_one_sided_action_cosine": 0.7891,
+      "test_low_alpha_one_sided_cosine": 0.7881,
+      "test_pwin_sign_acc": 0.9437,
+      "test_pwin_corr": 0.6809,
+      "test_one_sided_pwin_sign_acc": 0.9594,
+      "test_one_sided_pwin_corr": 0.6793,
       "test_mean_dpwin": 0.04079,
-      "val_action_cosine": 0.8648,
+      "val_action_cosine": 0.8677,
       "val_pwin_sign_acc": 0.9706,
-      "val_pwin_corr": 0.4573
+      "val_pwin_corr": 0.5704
     },
     {
       "feature_id": "silent_L5_global_survival_health",
@@ -202,23 +202,23 @@
       "pwin_ratio_vs_rand": 12.089,
       "pwin_wilcoxon_p": 1.629433394603341e-54,
       "one_sided_sym_cosine": 0.924,
-      "test_action_cosine": 0.7865,
+      "test_action_cosine": 0.7902,
       "test_screen_cosine": {
-        "CARD_REWARD": 0.813,
-        "SHOP": 0.8489,
-        "REST": 0.625,
-        "DECK_UPGRADE": 0.8593
+        "CARD_REWARD": 0.81,
+        "SHOP": 0.8453,
+        "REST": 0.65,
+        "DECK_UPGRADE": 0.8556
       },
-      "test_one_sided_action_cosine": 0.7569,
-      "test_low_alpha_one_sided_cosine": 0.766,
-      "test_pwin_sign_acc": 1.0,
-      "test_pwin_corr": 0.7338,
-      "test_one_sided_pwin_sign_acc": 1.0,
-      "test_one_sided_pwin_corr": 0.5885,
+      "test_one_sided_action_cosine": 0.7599,
+      "test_low_alpha_one_sided_cosine": 0.7693,
+      "test_pwin_sign_acc": 0.9969,
+      "test_pwin_corr": 0.7484,
+      "test_one_sided_pwin_sign_acc": 0.9969,
+      "test_one_sided_pwin_corr": 0.5863,
       "test_mean_dpwin": 0.16166,
-      "val_action_cosine": 0.8305,
+      "val_action_cosine": 0.8315,
       "val_pwin_sign_acc": 1.0,
-      "val_pwin_corr": 0.4751
+      "val_pwin_corr": 0.4741
     },
     {
       "feature_id": "ironclad_L7_global_policy_valuation",
@@ -262,23 +262,23 @@
       "pwin_ratio_vs_rand": 2.372,
       "pwin_wilcoxon_p": 1.214662220352405e-10,
       "one_sided_sym_cosine": 0.9507,
-      "test_action_cosine": 0.8531,
+      "test_action_cosine": 0.855,
       "test_screen_cosine": {
-        "CARD_REWARD": 0.8481,
-        "SHOP": 0.7902,
-        "REST": 0.875,
-        "DECK_UPGRADE": 0.8991
+        "CARD_REWARD": 0.8427,
+        "SHOP": 0.7799,
+        "REST": 0.9,
+        "DECK_UPGRADE": 0.8973
       },
-      "test_one_sided_action_cosine": 0.8051,
-      "test_low_alpha_one_sided_cosine": 0.8347,
-      "test_pwin_sign_acc": 0.7906,
-      "test_pwin_corr": 0.7954,
-      "test_one_sided_pwin_sign_acc": 0.775,
-      "test_one_sided_pwin_corr": 0.7816,
+      "test_one_sided_action_cosine": 0.8077,
+      "test_low_alpha_one_sided_cosine": 0.8368,
+      "test_pwin_sign_acc": 0.7969,
+      "test_pwin_corr": 0.802,
+      "test_one_sided_pwin_sign_acc": 0.7812,
+      "test_one_sided_pwin_corr": 0.7873,
       "test_mean_dpwin": -0.01701,
-      "val_action_cosine": 0.86,
-      "val_pwin_sign_acc": 0.7798,
-      "val_pwin_corr": 0.7385
+      "val_action_cosine": 0.8586,
+      "val_pwin_sign_acc": 0.7875,
+      "val_pwin_corr": 0.7412
     },
     {
       "feature_id": "ironclad_L7_all_skip_discipline",
@@ -322,23 +322,23 @@
       "pwin_ratio_vs_rand": 0.618,
       "pwin_wilcoxon_p": 1.0,
       "one_sided_sym_cosine": 0.9873,
-      "test_action_cosine": 0.8575,
+      "test_action_cosine": 0.8551,
       "test_screen_cosine": {
-        "CARD_REWARD": 0.7853,
-        "SHOP": 0.9662,
+        "CARD_REWARD": 0.7843,
+        "SHOP": 0.9655,
         "REST": 0.925,
-        "DECK_UPGRADE": 0.7534
+        "DECK_UPGRADE": 0.7456
       },
-      "test_one_sided_action_cosine": 0.8395,
-      "test_low_alpha_one_sided_cosine": 0.8511,
-      "test_pwin_sign_acc": 0.7906,
-      "test_pwin_corr": 0.7068,
-      "test_one_sided_pwin_sign_acc": 0.7906,
-      "test_one_sided_pwin_corr": 0.6986,
+      "test_one_sided_action_cosine": 0.8362,
+      "test_low_alpha_one_sided_cosine": 0.8483,
+      "test_pwin_sign_acc": 0.8156,
+      "test_pwin_corr": 0.724,
+      "test_one_sided_pwin_sign_acc": 0.8219,
+      "test_one_sided_pwin_corr": 0.7165,
       "test_mean_dpwin": 0.00072,
-      "val_action_cosine": 0.8635,
-      "val_pwin_sign_acc": 0.8333,
-      "val_pwin_corr": 0.6748
+      "val_action_cosine": 0.8646,
+      "val_pwin_sign_acc": 0.8257,
+      "val_pwin_corr": 0.7059
     },
     {
       "feature_id": "ironclad_L7_global_survival_health",
@@ -382,23 +382,23 @@
       "pwin_ratio_vs_rand": 12.294,
       "pwin_wilcoxon_p": 1.629433394603341e-54,
       "one_sided_sym_cosine": 0.9421,
-      "test_action_cosine": 0.8543,
+      "test_action_cosine": 0.8583,
       "test_screen_cosine": {
-        "CARD_REWARD": 0.7554,
-        "SHOP": 0.848,
-        "REST": 0.95,
-        "DECK_UPGRADE": 0.8636
+        "CARD_REWARD": 0.7559,
+        "SHOP": 0.8402,
+        "REST": 0.975,
+        "DECK_UPGRADE": 0.8622
       },
-      "test_one_sided_action_cosine": 0.7847,
-      "test_low_alpha_one_sided_cosine": 0.8294,
-      "test_pwin_sign_acc": 1.0,
-      "test_pwin_corr": 0.5476,
-      "test_one_sided_pwin_sign_acc": 1.0,
-      "test_one_sided_pwin_corr": 0.5119,
+      "test_one_sided_action_cosine": 0.7888,
+      "test_low_alpha_one_sided_cosine": 0.8332,
+      "test_pwin_sign_acc": 0.9938,
+      "test_pwin_corr": 0.6036,
+      "test_one_sided_pwin_sign_acc": 0.9938,
+      "test_one_sided_pwin_corr": 0.5763,
       "test_mean_dpwin": 0.07271,
-      "val_action_cosine": 0.8392,
+      "val_action_cosine": 0.8426,
       "val_pwin_sign_acc": 1.0,
-      "val_pwin_corr": 0.6326
+      "val_pwin_corr": 0.6478
     },
     {
       "feature_id": "defect_L9_global_survival_health",
@@ -442,23 +442,23 @@
       "pwin_ratio_vs_rand": 3.394,
       "pwin_wilcoxon_p": 1.629433394603341e-54,
       "one_sided_sym_cosine": 0.986,
-      "test_action_cosine": 0.8888,
+      "test_action_cosine": 0.8875,
       "test_screen_cosine": {
-        "CARD_REWARD": 0.8432,
-        "SHOP": 0.8977,
+        "CARD_REWARD": 0.8379,
+        "SHOP": 0.8928,
         "REST": 0.925,
-        "DECK_UPGRADE": 0.8894
+        "DECK_UPGRADE": 0.8945
       },
-      "test_one_sided_action_cosine": 0.8815,
-      "test_low_alpha_one_sided_cosine": 0.8824,
+      "test_one_sided_action_cosine": 0.8809,
+      "test_low_alpha_one_sided_cosine": 0.8817,
       "test_pwin_sign_acc": 1.0,
-      "test_pwin_corr": 0.6626,
+      "test_pwin_corr": 0.7024,
       "test_one_sided_pwin_sign_acc": 1.0,
-      "test_one_sided_pwin_corr": 0.6292,
+      "test_one_sided_pwin_corr": 0.6516,
       "test_mean_dpwin": 0.04519,
-      "val_action_cosine": 0.8667,
+      "val_action_cosine": 0.8709,
       "val_pwin_sign_acc": 1.0,
-      "val_pwin_corr": 0.5656
+      "val_pwin_corr": 0.6422
     },
     {
       "feature_id": "defect_L10_all_policy_valuation",
@@ -502,23 +502,23 @@
       "pwin_ratio_vs_rand": 1.544,
       "pwin_wilcoxon_p": 3.680128907361956e-47,
       "one_sided_sym_cosine": 0.9856,
-      "test_action_cosine": 0.8314,
+      "test_action_cosine": 0.8377,
       "test_screen_cosine": {
-        "CARD_REWARD": 0.7657,
-        "SHOP": 0.8927,
-        "REST": 0.775,
-        "DECK_UPGRADE": 0.8924
+        "CARD_REWARD": 0.771,
+        "SHOP": 0.8857,
+        "REST": 0.8,
+        "DECK_UPGRADE": 0.8939
       },
-      "test_one_sided_action_cosine": 0.8063,
-      "test_low_alpha_one_sided_cosine": 0.8245,
-      "test_pwin_sign_acc": 0.9969,
-      "test_pwin_corr": 0.6381,
-      "test_one_sided_pwin_sign_acc": 0.9938,
-      "test_one_sided_pwin_corr": 0.6668,
+      "test_one_sided_action_cosine": 0.8126,
+      "test_low_alpha_one_sided_cosine": 0.8308,
+      "test_pwin_sign_acc": 0.9938,
+      "test_pwin_corr": 0.6362,
+      "test_one_sided_pwin_sign_acc": 0.9906,
+      "test_one_sided_pwin_corr": 0.6599,
       "test_mean_dpwin": 0.00846,
-      "val_action_cosine": 0.819,
-      "val_pwin_sign_acc": 0.9814,
-      "val_pwin_corr": 0.6769
+      "val_action_cosine": 0.8182,
+      "val_pwin_sign_acc": 0.9764,
+      "val_pwin_corr": 0.6682
     },
     {
       "feature_id": "defect_L11_global_skip_discipline",
@@ -562,23 +562,23 @@
       "pwin_ratio_vs_rand": 0.714,
       "pwin_wilcoxon_p": 1.0,
       "one_sided_sym_cosine": 0.8875,
-      "test_action_cosine": 0.8256,
+      "test_action_cosine": 0.8217,
       "test_screen_cosine": {
-        "CARD_REWARD": 0.7625,
-        "SHOP": 0.9662,
+        "CARD_REWARD": 0.7547,
+        "SHOP": 0.9663,
         "REST": 0.85,
-        "DECK_UPGRADE": 0.7235
+        "DECK_UPGRADE": 0.7157
       },
-      "test_one_sided_action_cosine": 0.7795,
-      "test_low_alpha_one_sided_cosine": 0.7789,
-      "test_pwin_sign_acc": 0.8344,
-      "test_pwin_corr": 0.7788,
-      "test_one_sided_pwin_sign_acc": 0.8531,
-      "test_one_sided_pwin_corr": 0.7708,
+      "test_one_sided_action_cosine": 0.7761,
+      "test_low_alpha_one_sided_cosine": 0.7759,
+      "test_pwin_sign_acc": 0.8375,
+      "test_pwin_corr": 0.7962,
+      "test_one_sided_pwin_sign_acc": 0.85,
+      "test_one_sided_pwin_corr": 0.7815,
       "test_mean_dpwin": 0.00123,
-      "val_action_cosine": 0.792,
-      "val_pwin_sign_acc": 0.8378,
-      "val_pwin_corr": 0.6636
+      "val_action_cosine": 0.7917,
+      "val_pwin_sign_acc": 0.8294,
+      "val_pwin_corr": 0.6763
     },
     {
       "feature_id": "regent_L5_global_policy_valuation",
@@ -622,23 +622,23 @@
       "pwin_ratio_vs_rand": 2.099,
       "pwin_wilcoxon_p": 2.0556982196899995e-24,
       "one_sided_sym_cosine": 0.9663,
-      "test_action_cosine": 0.8663,
+      "test_action_cosine": 0.8627,
       "test_screen_cosine": {
-        "CARD_REWARD": 0.8507,
-        "SHOP": 0.9018,
+        "CARD_REWARD": 0.835,
+        "SHOP": 0.8971,
         "REST": 0.9,
-        "DECK_UPGRADE": 0.813
+        "DECK_UPGRADE": 0.8186
       },
-      "test_one_sided_action_cosine": 0.8689,
-      "test_low_alpha_one_sided_cosine": 0.8677,
-      "test_pwin_sign_acc": 0.8562,
-      "test_pwin_corr": 0.5135,
-      "test_one_sided_pwin_sign_acc": 0.9094,
-      "test_one_sided_pwin_corr": 0.538,
+      "test_one_sided_action_cosine": 0.8661,
+      "test_low_alpha_one_sided_cosine": 0.8645,
+      "test_pwin_sign_acc": 0.8531,
+      "test_pwin_corr": 0.5724,
+      "test_one_sided_pwin_sign_acc": 0.8938,
+      "test_one_sided_pwin_corr": 0.6,
       "test_mean_dpwin": 0.01908,
-      "val_action_cosine": 0.8625,
-      "val_pwin_sign_acc": 0.8181,
-      "val_pwin_corr": 0.6246
+      "val_action_cosine": 0.8633,
+      "val_pwin_sign_acc": 0.8208,
+      "val_pwin_corr": 0.6256
     },
     {
       "feature_id": "regent_L7_all_skip_discipline",
@@ -682,23 +682,23 @@
       "pwin_ratio_vs_rand": 1.744,
       "pwin_wilcoxon_p": 3.2894277109099342e-52,
       "one_sided_sym_cosine": 0.9752,
-      "test_action_cosine": 0.8404,
+      "test_action_cosine": 0.8358,
       "test_screen_cosine": {
-        "CARD_REWARD": 0.7528,
-        "SHOP": 0.9709,
+        "CARD_REWARD": 0.7411,
+        "SHOP": 0.9708,
         "REST": 0.975,
-        "DECK_UPGRADE": 0.6628
+        "DECK_UPGRADE": 0.6564
       },
-      "test_one_sided_action_cosine": 0.8411,
-      "test_low_alpha_one_sided_cosine": 0.842,
+      "test_one_sided_action_cosine": 0.8367,
+      "test_low_alpha_one_sided_cosine": 0.8375,
       "test_pwin_sign_acc": 0.9875,
-      "test_pwin_corr": 0.6116,
+      "test_pwin_corr": 0.6196,
       "test_one_sided_pwin_sign_acc": 0.9969,
-      "test_one_sided_pwin_corr": 0.5956,
+      "test_one_sided_pwin_corr": 0.6058,
       "test_mean_dpwin": 0.00809,
-      "val_action_cosine": 0.8069,
+      "val_action_cosine": 0.806,
       "val_pwin_sign_acc": 0.9903,
-      "val_pwin_corr": 0.6442
+      "val_pwin_corr": 0.6685
     },
     {
       "feature_id": "regent_L7_all_survival_health",
@@ -742,23 +742,23 @@
       "pwin_ratio_vs_rand": 14.417,
       "pwin_wilcoxon_p": 1.629433394603341e-54,
       "one_sided_sym_cosine": 0.9685,
-      "test_action_cosine": 0.7694,
+      "test_action_cosine": 0.7689,
       "test_screen_cosine": {
-        "CARD_REWARD": 0.6463,
-        "SHOP": 0.9599,
+        "CARD_REWARD": 0.6426,
+        "SHOP": 0.9603,
         "REST": 0.95,
-        "DECK_UPGRADE": 0.5213
+        "DECK_UPGRADE": 0.5225
       },
-      "test_one_sided_action_cosine": 0.7737,
-      "test_low_alpha_one_sided_cosine": 0.7731,
-      "test_pwin_sign_acc": 1.0,
-      "test_pwin_corr": 0.6358,
-      "test_one_sided_pwin_sign_acc": 1.0,
-      "test_one_sided_pwin_corr": 0.6401,
+      "test_one_sided_action_cosine": 0.773,
+      "test_low_alpha_one_sided_cosine": 0.7723,
+      "test_pwin_sign_acc": 0.9938,
+      "test_pwin_corr": 0.6561,
+      "test_one_sided_pwin_sign_acc": 0.9938,
+      "test_one_sided_pwin_corr": 0.6605,
       "test_mean_dpwin": 0.05231,
-      "val_action_cosine": 0.7357,
+      "val_action_cosine": 0.7371,
       "val_pwin_sign_acc": 1.0,
-      "val_pwin_corr": 0.737
+      "val_pwin_corr": 0.7361
     },
     {
       "feature_id": "necrobinder_L6_global_policy_valuation",
@@ -802,23 +802,23 @@
       "pwin_ratio_vs_rand": 7.356,
       "pwin_wilcoxon_p": 1.0301189098855675e-52,
       "one_sided_sym_cosine": 0.9861,
-      "test_action_cosine": 0.85,
+      "test_action_cosine": 0.8595,
       "test_screen_cosine": {
-        "CARD_REWARD": 0.8359,
-        "SHOP": 0.901,
-        "REST": 0.775,
-        "DECK_UPGRADE": 0.8882
+        "CARD_REWARD": 0.8374,
+        "SHOP": 0.9062,
+        "REST": 0.8,
+        "DECK_UPGRADE": 0.8943
       },
-      "test_one_sided_action_cosine": 0.8475,
-      "test_low_alpha_one_sided_cosine": 0.8437,
+      "test_one_sided_action_cosine": 0.857,
+      "test_low_alpha_one_sided_cosine": 0.8529,
       "test_pwin_sign_acc": 0.9281,
-      "test_pwin_corr": 0.6235,
+      "test_pwin_corr": 0.646,
       "test_one_sided_pwin_sign_acc": 0.9219,
-      "test_one_sided_pwin_corr": 0.6603,
+      "test_one_sided_pwin_corr": 0.6713,
       "test_mean_dpwin": 0.04816,
-      "val_action_cosine": 0.8653,
-      "val_pwin_sign_acc": 0.8748,
-      "val_pwin_corr": 0.589
+      "val_action_cosine": 0.8647,
+      "val_pwin_sign_acc": 0.8574,
+      "val_pwin_corr": 0.6437
     },
     {
       "feature_id": "necrobinder_L6_global_skip_discipline",
@@ -862,23 +862,23 @@
       "pwin_ratio_vs_rand": 15.713,
       "pwin_wilcoxon_p": 1.629433394603341e-54,
       "one_sided_sym_cosine": 0.9678,
-      "test_action_cosine": 0.7696,
+      "test_action_cosine": 0.7725,
       "test_screen_cosine": {
-        "CARD_REWARD": 0.7769,
-        "SHOP": 0.8489,
+        "CARD_REWARD": 0.7643,
+        "SHOP": 0.8617,
         "REST": 0.75,
-        "DECK_UPGRADE": 0.7028
+        "DECK_UPGRADE": 0.7141
       },
-      "test_one_sided_action_cosine": 0.7646,
-      "test_low_alpha_one_sided_cosine": 0.7499,
-      "test_pwin_sign_acc": 0.9844,
-      "test_pwin_corr": 0.7613,
-      "test_one_sided_pwin_sign_acc": 0.9844,
-      "test_one_sided_pwin_corr": 0.617,
+      "test_one_sided_action_cosine": 0.7681,
+      "test_low_alpha_one_sided_cosine": 0.7526,
+      "test_pwin_sign_acc": 0.9938,
+      "test_pwin_corr": 0.7771,
+      "test_one_sided_pwin_sign_acc": 0.9938,
+      "test_one_sided_pwin_corr": 0.6394,
       "test_mean_dpwin": -0.11173,
-      "val_action_cosine": 0.8247,
-      "val_pwin_sign_acc": 0.9667,
-      "val_pwin_corr": 0.7458
+      "val_action_cosine": 0.8231,
+      "val_pwin_sign_acc": 0.9398,
+      "val_pwin_corr": 0.7929
     },
     {
       "feature_id": "necrobinder_L6_global_survival_health",
@@ -922,23 +922,23 @@
       "pwin_ratio_vs_rand": 15.821,
       "pwin_wilcoxon_p": 1.629433394603341e-54,
       "one_sided_sym_cosine": 0.964,
-      "test_action_cosine": 0.8819,
+      "test_action_cosine": 0.8856,
       "test_screen_cosine": {
-        "CARD_REWARD": 0.7905,
-        "SHOP": 0.9,
+        "CARD_REWARD": 0.7917,
+        "SHOP": 0.9083,
         "REST": 1.0,
-        "DECK_UPGRADE": 0.837
+        "DECK_UPGRADE": 0.8425
       },
-      "test_one_sided_action_cosine": 0.8459,
-      "test_low_alpha_one_sided_cosine": 0.8571,
+      "test_one_sided_action_cosine": 0.849,
+      "test_low_alpha_one_sided_cosine": 0.8605,
       "test_pwin_sign_acc": 0.9938,
-      "test_pwin_corr": 0.7756,
+      "test_pwin_corr": 0.7818,
       "test_one_sided_pwin_sign_acc": 0.9938,
-      "test_one_sided_pwin_corr": 0.7419,
+      "test_one_sided_pwin_corr": 0.7594,
       "test_mean_dpwin": 0.09588,
-      "val_action_cosine": 0.8487,
-      "val_pwin_sign_acc": 0.9683,
-      "val_pwin_corr": 0.7189
+      "val_action_cosine": 0.8526,
+      "val_pwin_sign_acc": 0.9382,
+      "val_pwin_corr": 0.7764
     },
     {
       "feature_id": "fool_L7_global_policy_valuation",
@@ -982,23 +982,23 @@
       "pwin_ratio_vs_rand": 3.666,
       "pwin_wilcoxon_p": 6.757882446497922e-51,
       "one_sided_sym_cosine": 0.9723,
-      "test_action_cosine": 0.8337,
+      "test_action_cosine": 0.8445,
       "test_screen_cosine": {
-        "CARD_REWARD": 0.8178,
-        "SHOP": 0.8716,
-        "REST": 0.825,
-        "DECK_UPGRADE": 0.8205
+        "CARD_REWARD": 0.8278,
+        "SHOP": 0.8715,
+        "REST": 0.85,
+        "DECK_UPGRADE": 0.8286
       },
-      "test_one_sided_action_cosine": 0.7953,
-      "test_low_alpha_one_sided_cosine": 0.8179,
-      "test_pwin_sign_acc": 0.9688,
-      "test_pwin_corr": 0.3714,
-      "test_one_sided_pwin_sign_acc": 0.9688,
-      "test_one_sided_pwin_corr": 0.3335,
+      "test_one_sided_action_cosine": 0.8059,
+      "test_low_alpha_one_sided_cosine": 0.8285,
+      "test_pwin_sign_acc": 0.9781,
+      "test_pwin_corr": 0.4849,
+      "test_one_sided_pwin_sign_acc": 0.9781,
+      "test_one_sided_pwin_corr": 0.4473,
       "test_mean_dpwin": 0.01681,
-      "val_action_cosine": 0.814,
+      "val_action_cosine": 0.8125,
       "val_pwin_sign_acc": 0.9059,
-      "val_pwin_corr": 0.5159
+      "val_pwin_corr": 0.5372
     },
     {
       "feature_id": "fool_L5_global_skip_discipline",
@@ -1042,23 +1042,23 @@
       "pwin_ratio_vs_rand": 5.33,
       "pwin_wilcoxon_p": 4.445298474467607e-54,
       "one_sided_sym_cosine": 0.9952,
-      "test_action_cosine": 0.8238,
+      "test_action_cosine": 0.8418,
       "test_screen_cosine": {
-        "CARD_REWARD": 0.8263,
-        "SHOP": 0.8786,
-        "REST": 0.775,
-        "DECK_UPGRADE": 0.8152
+        "CARD_REWARD": 0.834,
+        "SHOP": 0.8835,
+        "REST": 0.825,
+        "DECK_UPGRADE": 0.8246
       },
-      "test_one_sided_action_cosine": 0.824,
-      "test_low_alpha_one_sided_cosine": 0.8221,
+      "test_one_sided_action_cosine": 0.842,
+      "test_low_alpha_one_sided_cosine": 0.8403,
       "test_pwin_sign_acc": 1.0,
-      "test_pwin_corr": 0.6256,
+      "test_pwin_corr": 0.6778,
       "test_one_sided_pwin_sign_acc": 1.0,
-      "test_one_sided_pwin_corr": 0.6495,
+      "test_one_sided_pwin_corr": 0.7035,
       "test_mean_dpwin": -0.03162,
-      "val_action_cosine": 0.813,
+      "val_action_cosine": 0.8106,
       "val_pwin_sign_acc": 1.0,
-      "val_pwin_corr": 0.7259
+      "val_pwin_corr": 0.7399
     },
     {
       "feature_id": "fool_L6_global_survival_health",
@@ -1102,23 +1102,23 @@
       "pwin_ratio_vs_rand": 15.419,
       "pwin_wilcoxon_p": 1.629433394603341e-54,
       "one_sided_sym_cosine": 0.9711,
-      "test_action_cosine": 0.8404,
+      "test_action_cosine": 0.8596,
       "test_screen_cosine": {
-        "CARD_REWARD": 0.7854,
-        "SHOP": 0.8703,
-        "REST": 0.9,
-        "DECK_UPGRADE": 0.8061
+        "CARD_REWARD": 0.8006,
+        "SHOP": 0.8716,
+        "REST": 0.95,
+        "DECK_UPGRADE": 0.8161
       },
-      "test_one_sided_action_cosine": 0.8,
-      "test_low_alpha_one_sided_cosine": 0.8182,
+      "test_one_sided_action_cosine": 0.8201,
+      "test_low_alpha_one_sided_cosine": 0.8381,
       "test_pwin_sign_acc": 1.0,
-      "test_pwin_corr": 0.7343,
+      "test_pwin_corr": 0.7651,
       "test_one_sided_pwin_sign_acc": 1.0,
-      "test_one_sided_pwin_corr": 0.6982,
+      "test_one_sided_pwin_corr": 0.7131,
       "test_mean_dpwin": 0.06035,
-      "val_action_cosine": 0.7997,
+      "val_action_cosine": 0.7981,
       "val_pwin_sign_acc": 1.0,
-      "val_pwin_corr": 0.8361
+      "val_pwin_corr": 0.834
     }
   ]
 }
