@@ -356,7 +356,26 @@ def fig4_embedding_and_attention_map(harv: dict[str, Any], rb: dict[str, Any]) -
 
 
 def fig5_case_study_patching(cases_obj: dict[str, Any]) -> None:
+    # Refresh non_neural_scores on case studies using the current upgraded advisor if state_id matches
+    if str(_WS / "src") not in sys.path:
+        sys.path.insert(0, str(_WS / "src"))
+    import non_neural_advisor as nna
+
+    nna._LOADED = False
+    nna._ensure_loaded()
+    prim_path = _GEN / "primary_states.json"
+    prim_by_id = (
+        {s["state_id"]: s for s in json.loads(prim_path.read_text(encoding="utf-8"))}
+        if prim_path.exists()
+        else {}
+    )
     cases = cases_obj["case_studies"]
+    for cs in cases:
+        st = prim_by_id.get(cs.get("state_id", ""))
+        if st is not None:
+            pred = nna.predict(st)
+            cs["non_neural_scores"] = [round(float(x), 4) for x in pred["action_scores"]]
+            cs["non_neural_pwin"] = round(float(pred["predicted_pwin"]), 4)
     # Pick 2 diverse cases where steering flipped action (or largest steering effect)
     picked = sorted(cases, key=lambda c: (c["mechanistic_feature"]["action_flipped_under_steering"], c["mechanistic_feature"]["effect_ratio_vs_ctrl"]), reverse=True)[:2]
 

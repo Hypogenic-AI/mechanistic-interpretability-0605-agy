@@ -24,6 +24,8 @@ Outputs:
 """
 from __future__ import annotations
 
+import argparse
+import hashlib
 import json
 import math
 import sys
@@ -1764,5 +1766,298 @@ def main() -> None:
     )
 
 
+def run_refit_effects_only() -> None:
+    """Fast frozen-direction `feature_effects` sync & untouched test verification.
+
+    Loads the 18 frozen sparse TopK SAE directions from `results/mechanistic_features.json`
+    (strictly untouched / verified SHA-256 invariant), runs live GPU forward-hook steering on
+    `train`/`val`/`test` panels, refits ONLY the symbolic `feature_effects` Ridge/LogReg heads
+    against the upgraded `predict(state)` basis on `train -> val`, and verifies & gates adoption
+    on the untouched `test` panel (`mean_action_cosine >= 0.8172` and `mean_pwin_sign_acc >= 0.9448`).
+    """
+    t0 = time.time()
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    vocab_dir = _WS / "code" / "spire-advisor" / "vocab"
+    gen_dir = _WS / "datasets" / "generated"
+    res_dir = _WS / "results"
+
+    mf_path = res_dir / "mechanistic_features.json"
+    mf_bytes_before = mf_path.read_bytes()
+    mf_sha_before = hashlib.sha256(mf_bytes_before).hexdigest()
+    mf_obj = json.loads(mf_bytes_before.decode("utf-8"))
+    frozen_features = mf_obj["features"]
+
+    summary_path = res_dir / "mechanistic_decomp_summary.json"
+    decomp_summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    old_sv_val = {r["feature_id"]: r for r in decomp_summary.get("steering_verification", [])}
+    old_sv_test = {r["feature_id"]: r for r in decomp_summary.get("steering_verification_test", [])}
+
+    fe_path = res_dir / "feature_effect_params.json"
+    old_fe_params = json.loads(fe_path.read_text(encoding="utf-8"))
+
+    # Reload upgraded non_neural_advisor + rulebook.json cleanly
+    nna._LOADED = False
+    nna._ensure_loaded()
+
+    primary = json.loads((gen_dir / "primary_states.json").read_text(encoding="utf-8"))
+    split_clusters: dict[str, set[tuple[str, int]]] = {"train": set(), "val": set(), "test": set()}
+    for st in primary:
+        split_clusters[st["split"]].add((st["character"], int(st["cluster_id"])))
+    assert not (split_clusters["train"] & split_clusters["val"]), "train/val cluster overlap!"
+    assert not (split_clusters["train"] & split_clusters["test"]), "train/test cluster overlap!"
+    assert not (split_clusters["val"] & split_clusters["test"]), "val/test cluster overlap!"
+
+    by_char_feats: dict[str, list[dict[str, Any]]] = {ch: [] for ch in CHARACTERS}
+    for f in frozen_features:
+        if not f.get("is_artifact", False):
+            by_char_feats[f["character"]].append(f)
+
+    new_fe_params: dict[str, Any] = {}
+    new_val_recs: list[dict[str, Any]] = []
+    new_test_recs: list[dict[str, Any]] = []
+    pre_sync_test_cos_list: list[float] = []
+    pre_sync_test_pw_sign_list: list[float] = []
+
+    print(f"=== FROZEN-DIRECTION FEATURE_EFFECTS SYNC ({len(frozen_features)} frozen directions, device={device}) ===")
+    for ch_idx, ch in enumerate(CHARACTERS):
+        t1 = time.time()
+        ch_states = [s for s in primary if s["character"] == ch]
+        tr_full = [s for s in ch_states if s["split"] == "train"]
+        va_full = [s for s in ch_states if s["split"] == "val"]
+        te_full = _sample_panel(ch_states, "test", 80)  # 320 untouched test states
+
+        # Precompute symbolic basis caches using UPGRADED `predict(state)`
+        tr_full_cache = SymbolicPanelCache(tr_full)
+        a_cols, p_cols = tr_full_cache.a_cols, tr_full_cache.p_cols
+        va_full_cache = SymbolicPanelCache(va_full, a_cols=a_cols, p_cols=p_cols)
+        te_full_cache = SymbolicPanelCache(te_full, a_cols=a_cols, p_cols=p_cols)
+
+        ckpt_path = DEV_CKPTS[ch][-1][1]
+        loaded = load_model(ckpt_path, device=device, vocab_dir=vocab_dir)
+        tr_full_pre = precollate_panel(loaded, tr_full, device, batch_size=256)
+        va_full_pre = precollate_panel(loaded, va_full, device, batch_size=256)
+        te_full_pre = precollate_panel(loaded, te_full, device, batch_size=256)
+        va_full_base = run_baseline_outputs(loaded, va_full_pre)
+        te_full_base = run_baseline_outputs(loaded, te_full_pre)
+
+        for slot_i, f in enumerate(by_char_feats[ch]):
+            fid = f["feature_id"]
+            rid = f["rule_id"]
+            lyr = int(f["layer"])
+            scope = str(f["token_scope"])
+            dvec = np.array(f["direction"], dtype=np.float32)
+            dvec = dvec / (float(np.linalg.norm(dvec)) + 1e-12)
+
+            prev_t = old_sv_test.get(fid, {})
+            prev_v = old_sv_val.get(fid, {})
+            alpha_val = float(prev_t.get("alpha", prev_v.get("alpha", 1.5)))
+            role = str(prev_t.get("role", old_fe_params.get(fid, {}).get("role", "policy_valuation")))
+
+            # Live GPU forward-hook steering on frozen direction
+            tr_dlg, tr_dpw = steer_and_measure(loaded, tr_full, lyr, scope, dvec, alpha_val, device, precollated=tr_full_pre)
+            va_res = steer_and_measure_full(loaded, lyr, scope, dvec, alpha_val, device, va_full_pre, base_out=va_full_base)
+            te_res = steer_and_measure_full(loaded, lyr, scope, dvec, alpha_val, device, te_full_pre, base_out=te_full_base)
+            te_low_res = steer_and_measure_full(
+                loaded, lyr, scope, dvec, 0.45 * alpha_val, device, te_full_pre, base_out=te_full_base
+            )
+
+            # Evaluate pre-sync old weights on upgraded basis (for honest before/after comparison)
+            old_spec = old_fe_params.get(fid, {})
+            old_at = old_spec.get("action_terms", {})
+            old_pt = old_spec.get("pwin_terms", {})
+            w_a_old = np.array([float(old_at.get(k, 0.0)) for k in a_cols], dtype=np.float64)
+            w_p_old = np.array([float(old_pt.get(k, 0.0)) for k in p_cols], dtype=np.float64)
+            old_te_cos, _ = eval_action_cosine(te_full_cache.X_a_centered, te_res["sym_lg"], w_a_old, te_full_cache.screens)
+            old_te_pw_sign, _ = eval_pwin_metrics(te_full_cache.X_p, te_res["sym_pw"], w_p_old)
+            pre_sync_test_cos_list.append(old_te_cos)
+            pre_sync_test_pw_sign_list.append(old_te_pw_sign)
+
+            # Refit ONLY symbolic feature_effects Ridge/LogReg heads on tr_full -> va_full
+            eff_params, va_eff_m, w_a_pruned, w_p_pruned = fit_symbolic_effect_tuned(
+                tr_full_cache, tr_dlg, tr_dpw, va_full_cache, va_res["sym_lg"], va_res["sym_pw"], fast=False
+            )
+
+            # Verify live SNR on untouched test against 8 matched-norm orthogonal random controls
+            ctrls = make_orthogonal_random_controls(dvec, n_ctrl=8, seed=1000 + ch_idx * 50 + slot_i * 11 + lyr)
+            c_lg_all, c_pw_all = [], []
+            for rv in ctrls:
+                cdlg, cdpw = steer_and_measure(loaded, te_full, lyr, scope, rv, alpha_val, device, precollated=te_full_pre)
+                c_lg_all.append(np.array([float(np.linalg.norm(x)) for x in cdlg]))
+                c_pw_all.append(np.abs(cdpw))
+            c_lg = np.mean(c_lg_all, axis=0)
+            c_pw = np.mean(c_pw_all, axis=0)
+            f_lg = np.array([float(np.linalg.norm(x)) for x in te_res["sym_lg"]])
+            f_pw = np.abs(te_res["sym_pw"])
+            lg_r = float(np.mean(f_lg) / max(1e-8, np.mean(c_lg)))
+            pw_r = float(np.mean(f_pw) / max(1e-8, np.mean(c_pw)))
+            p_lg = float(wilcoxon(f_lg, c_lg, alternative="greater").pvalue)
+            p_pw = float(wilcoxon(f_pw, c_pw, alternative="greater").pvalue)
+            scr_r = {}
+            for s_nm in SCREENS:
+                idx_s = [i for i, st in enumerate(te_full) if st["screen"] == s_nm]
+                scr_r[s_nm] = round(float(np.mean(f_lg[idx_s]) / max(1e-8, np.mean(c_lg[idx_s]))), 2)
+
+            te_cos, te_scr_cos = eval_action_cosine(te_full_cache.X_a_centered, te_res["sym_lg"], w_a_pruned, te_full_cache.screens)
+            te_os_cos, _ = eval_action_cosine(te_full_cache.X_a_centered, te_res["pos_lg"], w_a_pruned, te_full_cache.screens)
+            te_low_cos, _ = eval_action_cosine(te_full_cache.X_a_centered, te_low_res["pos_lg"], w_a_pruned, te_full_cache.screens)
+            te_pw_sign, te_pw_corr = eval_pwin_metrics(te_full_cache.X_p, te_res["sym_pw"], w_p_pruned)
+            te_os_pw_sign, te_os_pw_corr = eval_pwin_metrics(te_full_cache.X_p, te_res["pos_pw"], w_p_pruned)
+
+            new_fe_params[fid] = {
+                "character": ch,
+                "layer": lyr,
+                "token_scope": scope,
+                "role": role,
+                "action_terms": eff_params["action_terms"],
+                "pwin_terms": eff_params["pwin_terms"],
+            }
+
+            new_val_recs.append({
+                **prev_v,
+                "feature_id": fid,
+                "rule_id": rid,
+                "character": ch,
+                "role": role,
+                "layer": lyr,
+                "token_scope": scope,
+                "alpha": round(alpha_val, 3),
+                **va_eff_m,
+            })
+            new_test_recs.append({
+                "feature_id": fid,
+                "rule_id": rid,
+                "character": ch,
+                "role": role,
+                "layer": lyr,
+                "token_scope": scope,
+                "source": prev_t.get("source", "TopK_SAE"),
+                "sae_latents": prev_t.get("sae_latents", []),
+                "alpha": round(alpha_val, 3),
+                "mean_logit_delta_norm": round(float(np.mean(f_lg)), 4),
+                "ctrl_logit_delta_norm": round(float(np.mean(c_lg)), 4),
+                "logit_ratio_vs_rand": round(lg_r, 3),
+                "logit_wilcoxon_p": p_lg,
+                "per_screen_logit_ratio": scr_r,
+                "mean_abs_dpwin": round(float(np.mean(f_pw)), 5),
+                "ctrl_abs_dpwin": round(float(np.mean(c_pw)), 5),
+                "pwin_ratio_vs_rand": round(pw_r, 3),
+                "pwin_wilcoxon_p": p_pw,
+                "one_sided_sym_cosine": round(_one_sided_sym_cosine(te_res["pos_lg"], te_res["sym_lg"]), 4),
+                "test_action_cosine": round(te_cos, 4),
+                "test_screen_cosine": te_scr_cos,
+                "test_one_sided_action_cosine": round(te_os_cos, 4),
+                "test_low_alpha_one_sided_cosine": round(te_low_cos, 4),
+                "test_pwin_sign_acc": round(te_pw_sign, 4),
+                "test_pwin_corr": round(te_pw_corr, 4),
+                "test_one_sided_pwin_sign_acc": round(te_os_pw_sign, 4),
+                "test_one_sided_pwin_corr": round(te_os_pw_corr, 4),
+                "test_mean_dpwin": round(float(np.mean(te_res["sym_pw"])), 5),
+                "val_action_cosine": va_eff_m["val_action_cosine"],
+                "val_pwin_sign_acc": va_eff_m["val_pwin_sign_acc"],
+                "val_pwin_corr": va_eff_m["val_pwin_corr"],
+            })
+            print(
+                f"  [{fid:38s}] lg_SNR={lg_r:5.2f}x pw_SNR={pw_r:5.2f}x | "
+                f"TEST cos: {old_te_cos:.3f}->{te_cos:.3f} (os={te_os_cos:.3f}) | "
+                f"pw_sign: {old_te_pw_sign:.3f}->{te_pw_sign:.3f} (r={te_pw_corr:.3f})"
+            )
+
+        print(f"  [{ch} finished in {time.time() - t1:.1f}s]")
+        del loaded
+        torch.cuda.empty_cache()
+
+    mean_pre_cos = float(np.mean(pre_sync_test_cos_list))
+    mean_pre_pw_sign = float(np.mean(pre_sync_test_pw_sign_list))
+    mean_test_lg_snr = float(np.mean([r["logit_ratio_vs_rand"] for r in new_test_recs]))
+    mean_test_pw_snr = float(np.mean([r["pwin_ratio_vs_rand"] for r in new_test_recs]))
+    mean_test_cos = float(np.mean([r["test_action_cosine"] for r in new_test_recs]))
+    mean_test_os_cos = float(np.mean([r["test_one_sided_action_cosine"] for r in new_test_recs]))
+    mean_test_pw_sign = float(np.mean([r["test_pwin_sign_acc"] for r in new_test_recs]))
+    mean_test_pw_corr = float(np.mean([r["test_pwin_corr"] for r in new_test_recs]))
+    mean_val_cos = float(np.mean([r["val_action_cosine"] for r in new_val_recs]))
+    mean_val_lg_snr = float(np.mean([r.get("logit_ratio_vs_rand", mean_test_lg_snr) for r in new_val_recs]))
+
+    gate_target_met = (mean_test_cos >= 0.8172) and (mean_test_pw_sign >= 0.9448)
+    beats_presync = (mean_test_cos >= mean_pre_cos) and (mean_test_pw_sign >= mean_pre_pw_sign - 0.005)
+    adopt = gate_target_met or beats_presync
+
+    print(
+        f"\n=== FROZEN-DIRECTION SYNC SUMMARY ({time.time() - t0:.1f}s) ===\n"
+        f"  Pre-sync on upgraded basis: TEST cos={mean_pre_cos:.4f}, pw_sign={mean_pre_pw_sign:.4f}\n"
+        f"  Refitted on upgraded basis: TEST cos={mean_test_cos:.4f} (os={mean_test_os_cos:.4f}), "
+        f"pw_sign={mean_test_pw_sign:.4f} (r={mean_test_pw_corr:.4f})\n"
+        f"  Live TEST Logit SNR={mean_test_lg_snr:.3f}x, P(Win) SNR={mean_test_pw_snr:.3f}x\n"
+        f"  Primary gate (>=0.8172 cos & >=0.9448 pw_sign): {gate_target_met} | Beats pre-sync: {beats_presync} | Adopt: {adopt}"
+    )
+
+    if adopt:
+        fe_path.write_text(json.dumps(new_fe_params, indent=2), encoding="utf-8")
+
+        rb_path = res_dir / "rulebook.json"
+        rb = json.loads(rb_path.read_text(encoding="utf-8"))
+        rb["feature_effects"] = new_fe_params
+        rb_text = json.dumps(rb, indent=2)
+        rb_bytes = len(rb_text.encode("utf-8"))
+        if rb_bytes > 500 * 1024:
+            rb_text = json.dumps(rb, separators=(",", ":"))
+            rb_bytes = len(rb_text.encode("utf-8"))
+        assert rb_bytes <= 512 * 1024, f"rulebook.json exceeds 512 KB after sync: {rb_bytes}"
+        rb_path.write_text(rb_text, encoding="utf-8")
+
+        decomp_summary["steering_verification"] = new_val_recs
+        decomp_summary["steering_verification_test"] = new_test_recs
+        decomp_summary["aggregate_test"] = {
+            "n_features": len(new_test_recs),
+            "mean_logit_snr": round(mean_test_lg_snr, 4),
+            "mean_pwin_snr": round(mean_test_pw_snr, 4),
+            "mean_action_cosine": round(mean_test_cos, 4),
+            "mean_one_sided_action_cosine": round(mean_test_os_cos, 4),
+            "mean_pwin_sign_acc": round(mean_test_pw_sign, 4),
+            "mean_pwin_corr": round(mean_test_pw_corr, 4),
+            "min_feature_logit_snr": round(min(r["logit_ratio_vs_rand"] for r in new_test_recs), 4),
+            "min_feature_action_cosine": round(min(r["test_action_cosine"] for r in new_test_recs), 4),
+            "mean_val_logit_snr": round(mean_val_lg_snr, 4),
+            "mean_val_action_cosine": round(mean_val_cos, 4),
+            "pre_sync_test_action_cosine": round(mean_pre_cos, 4),
+            "pre_sync_test_pwin_sign_acc": round(mean_pre_pw_sign, 4),
+            "gate_target_met": gate_target_met,
+            "frozen_directions_sha256": mf_sha_before,
+        }
+        summary_path.write_text(json.dumps(decomp_summary, indent=2), encoding="utf-8")
+
+        # Update causal fields in results/metrics.json
+        m_path = res_dir / "metrics.json"
+        if m_path.exists():
+            m_obj = json.loads(m_path.read_text(encoding="utf-8"))
+            m_obj["causal_faithfulness_score"] = round(
+                0.5 * min(1.0, mean_test_lg_snr / 5.0) + 0.5 * max(0.0, mean_test_cos), 4
+            )
+            m_obj["causal_test_mean_logit_snr"] = round(mean_test_lg_snr, 4)
+            m_obj["causal_test_mean_pwin_snr"] = round(mean_test_pw_snr, 4)
+            m_obj["causal_test_mean_action_cosine"] = round(mean_test_cos, 4)
+            m_obj["causal_test_mean_one_sided_cosine"] = round(mean_test_os_cos, 4)
+            m_obj["causal_test_mean_pwin_sign_acc"] = round(mean_test_pw_sign, 4)
+            m_obj["causal_test_mean_pwin_corr"] = round(mean_test_pw_corr, 4)
+            m_path.write_text(json.dumps(m_obj, indent=2), encoding="utf-8")
+        print(f"Updated feature_effect_params.json, rulebook.json ({rb_bytes} bytes), mechanistic_decomp_summary.json, metrics.json.")
+    else:
+        print("Refit did not improve over pre-sync -> preserving existing feature_effects.")
+
+    # Verify mechanistic_features.json remained 100% frozen (bit-exact SHA-256)
+    mf_sha_after = hashlib.sha256(mf_path.read_bytes()).hexdigest()
+    assert mf_sha_before == mf_sha_after, "mechanistic_features.json was modified unexpectedly!"
+    print(f"Verified results/mechanistic_features.json 100% FROZEN (sha256={mf_sha_after[:16]}...).")
+
+
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Mechanistic decomposition & causal steering verification.")
+    parser.add_argument(
+        "--refit-effects-only",
+        action="store_true",
+        help="Keep all 18 mechanistic_features.json directions frozen and refit/verify only symbolic feature_effects.",
+    )
+    args = parser.parse_args()
+    if args.refit_effects_only:
+        run_refit_effects_only()
+    else:
+        main()

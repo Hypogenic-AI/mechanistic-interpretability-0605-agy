@@ -4,7 +4,7 @@
 #SBATCH --partition=general
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=48G
-#SBATCH --time=00:30:00
+#SBATCH --time=00:45:00
 #SBATCH --output=dsi-slurm-artifacts/%j/slurm_%j.out
 #SBATCH --error=dsi-slurm-artifacts/%j/slurm_%j.err
 

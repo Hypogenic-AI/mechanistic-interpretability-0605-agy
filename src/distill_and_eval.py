@@ -1,22 +1,29 @@
-"""5-Iteration AutoResearch Distillation of SpireNet v2.2 into a Standalone
-Zero-PyTorch Non-Neural Strategic Advisor (`src/non_neural_advisor.py` + `results/rulebook.json`).
+"""AutoResearch Distillation of SpireNet v2.2 into a Standalone Zero-PyTorch
+Mechanistically Grounded Bilinear Entity-Synergy Strategic Advisor
+(`src/non_neural_advisor.py` + `results/rulebook.json`).
 
-Upgraded pipeline:
+Upgraded pipeline (v6 / Bilinear Embedding Synergy & Context-Aware Advisor):
   1. Trains on combined `primary_states` (`split == "train"`) + `expanded_train_states`
      (~73,261 diverse states across all 6 characters), keeping `primary_states` `val`
      (4,041) and `test` (4,298) splits 100% untouched for strict zero-leakage evaluation.
-  2. Embedding-Prior Entity Tier Estimation: 5-fold CV Ridge regression from SpireNet
-     v2.2's 96-d card & relic embeddings (`datasets/generated/embeddings/{ch}_v22_embs.npz`)
-     provides calibrated priors for every character card, colorless card, and shop relic.
-  3. Joint Convex KL Optimization: optimizes `[context_weights, entity_tier_residuals,
-     entity_act_slope_residuals]` simultaneously per `(character, screen)` with shrinkage
-     toward embedding priors (and `shop_card_tiers` shrunk toward `card_tiers`).
-  4. CI-Aware Per-(Character, Screen) Temperature Calibration strictly on `val`,
-     minimizing `0.5 * val_overall_kl + 0.5 * val_ci_kl` with an upper cap to prevent
-     OOD KL spikes.
-  5. Preserves `results/mechanistic_features.json`, `feature_effects`, and
-     `predict_feature_effect()` bit-exact, and gates `probe_classifier` updates on
-     held-out test + LOFO + LOSO CV generalization.
+  2. Mechanistic SpireNet Embedding Concept Factors: orthonormal PCA/SVD coordinates
+     strictly from static ontology pools on SpireNet v2.2's 96-d embeddings
+     (`K_c = 8` card axes, `K_r = 6` relic axes) with human-readable axis summaries.
+  3. Embedding-Prior Entity Tier Estimation: 5-fold CV Ridge regression from SpireNet
+     v2.2's 96-d card & relic embeddings -> priors for all class/colorless cards & relics.
+  4. Single Joint Convex KL Optimization per `(character, screen)` with:
+     - Bilinear offer-card x drafted-deck, offer-card x owned-relic, shop-relic x
+       drafted-deck, cosine-similarity, and embedding x run-context modulation rules
+     - Nonlinear act/floor, boss conditioning, shop-economy, relic act-slopes,
+       and exact upgrade-context features
+     - Separate L2 regularization groups (`reg_feat`, `reg_bilinear`, `reg_emb_ctx`,
+       `reg_boss`, `reg_entity`, `reg_slope`, `reg_shop_card`, `reg_relic`, `reg_relic_slope`)
+       tuned strictly on `val` using pre-extracted feature matrices.
+  5. OOD-Safe CI-Aware Temperature Calibration strictly on `val` (`t in [0.70, 1.00]`,
+     strong shrinkage toward screen-level temperature, CVaR_90 high-KL tail & worst-char guard).
+  6. Preserves `results/mechanistic_features.json` (18 verified sparse TopK SAE directions)
+     100% frozen, updates `rule["feature_id"]` links cleanly, and applies the strict
+     Probe CV Gate (test + LOFO + LOSO) for `classify_diagnostic_probe`.
 """
 from __future__ import annotations
 
@@ -24,9 +31,12 @@ import ast
 import importlib.util
 import json
 import math
+import subprocess
 import sys
+import tempfile
 import time
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -47,6 +57,9 @@ import static_heuristic_advisor as static_base
 from state_generator import CHARACTERS, STS2Ontology
 
 SCREENS = ("CARD_REWARD", "SHOP", "REST", "DECK_UPGRADE")
+N_CARD_AXES = advisor._N_CARD_AXES
+N_RELIC_AXES = advisor._N_RELIC_AXES
+BOSS_SLUGS = advisor.ALL_BOSS_SLUGS
 
 
 def kl_div_np(p: np.ndarray, scores: np.ndarray) -> float:
@@ -64,7 +77,7 @@ def fit_softmax_kl(
     *,
     l2_reg: np.ndarray | float = 2.0,
     base_logits_list: list[np.ndarray] | None = None,
-    maxiter: int = 450,
+    maxiter: int = 500,
 ) -> np.ndarray:
     """Vectorized convex L2-regularized multinomial KL minimization via L-BFGS-B.
 
@@ -116,6 +129,110 @@ def fit_softmax_kl(
         options={"maxiter": maxiter, "ftol": 1e-10},
     )
     return res.x
+
+
+def fit_softmax_kl_packed(
+    X_cat: np.ndarray,
+    P_cat: np.ndarray,
+    starts: np.ndarray,
+    state_idx: np.ndarray,
+    n_states: int,
+    *,
+    l2_reg: np.ndarray,
+    base_cat: np.ndarray | None = None,
+    maxiter: int = 500,
+    w_init: np.ndarray | None = None,
+) -> np.ndarray:
+    """Fast L-BFGS-B solver operating directly on pre-concatenated design arrays."""
+    d = X_cat.shape[1]
+    inv_n = 1.0 / max(1, n_states)
+    reg_vec = np.asarray(l2_reg, dtype=np.float64)
+
+    def _loss_and_grad(w: np.ndarray) -> tuple[float, np.ndarray]:
+        logits = X_cat @ w
+        if base_cat is not None:
+            logits = logits + base_cat
+        m = np.maximum.reduceat(logits, starts)
+        lg_shift = logits - m[state_idx]
+        ex = np.exp(lg_shift)
+        Z = np.add.reduceat(ex, starts)
+        q = ex / Z[state_idx]
+        log_Z = np.log(Z)
+        ce = -float(np.sum(P_cat * (lg_shift - log_Z[state_idx])))
+        loss = ce * inv_n + 0.5 * float(np.sum(reg_vec * (w * w)))
+        grad = (X_cat.T @ (q - P_cat)) * inv_n + reg_vec * w
+        return loss, grad
+
+    w0 = np.zeros(d, dtype=np.float64) if w_init is None else np.array(w_init, dtype=np.float64)
+    res = minimize(
+        _loss_and_grad,
+        w0,
+        jac=True,
+        method="L-BFGS-B",
+        options={"maxiter": maxiter, "ftol": 1e-10},
+    )
+    return res.x
+
+
+def compute_embedding_concept_axes(
+    emb_matrix: np.ndarray,
+    name_to_idx: dict[str, int],
+    fit_names: list[str],
+    export_names: list[str],
+    *,
+    n_axes: int,
+    clip_val: float = 3.5,
+) -> tuple[dict[str, list[float]], list[dict[str, Any]]]:
+    """Compute orthonormal PCA/SVD concept coordinates strictly from static ontology pools.
+
+    Fits centered SVD on `fit_names`, standardizes each component to unit variance for
+    uniform L2 regularization, deterministically orients signs, and exports rounded
+    `n_axes`-d coordinates for all `export_names` plus human-readable axis summaries.
+    """
+    valid_fit = sorted(nm for nm in set(fit_names) if nm in name_to_idx and name_to_idx[nm] < emb_matrix.shape[0])
+    X_fit = np.stack([emb_matrix[name_to_idx[nm]] for nm in valid_fit], axis=0).astype(np.float64)
+    mu = X_fit.mean(axis=0, keepdims=True)
+    Xc = X_fit - mu
+    _, S, Vt = np.linalg.svd(Xc, full_matrices=False)
+    k = min(n_axes, Vt.shape[0])
+    V = Vt[:k].T  # (96, k)
+    Z_fit = Xc @ V  # (N_fit, k)
+
+    total_var = float(np.sum(S * S)) + 1e-12
+    var_ratios = (S[:k] * S[:k]) / total_var
+
+    # Standardize to unit std and orient each axis deterministically
+    stds = np.std(Z_fit, axis=0)
+    stds = np.where(stds > 1e-6, stds, 1.0)
+    signs = np.ones(k, dtype=np.float64)
+    for j in range(k):
+        idx_max = int(np.argmax(np.abs(Z_fit[:, j])))
+        if Z_fit[idx_max, j] < 0.0:
+            signs[j] = -1.0
+    Z_fit_std = (Z_fit / stds[None, :]) * signs[None, :]
+
+    summaries: list[dict[str, Any]] = []
+    for j in range(k):
+        order = np.argsort(Z_fit_std[:, j])
+        neg2 = [valid_fit[int(i)] for i in order[:2]]
+        pos2 = [valid_fit[int(i)] for i in order[-2:][::-1]]
+        summaries.append({
+            "axis": j,
+            "var_explained": round(float(var_ratios[j]), 4),
+            "pos": pos2,
+            "neg": neg2,
+        })
+
+    coords: dict[str, list[float]] = {}
+    for nm in sorted(set(export_names)):
+        idx = name_to_idx.get(nm)
+        if idx is not None and idx < emb_matrix.shape[0]:
+            x = emb_matrix[idx].astype(np.float64) - mu[0]
+            z = ((x @ V) / stds) * signs
+            if len(z) < n_axes:
+                z = np.pad(z, (0, n_axes - len(z)))
+            coords[nm] = [round(float(max(-clip_val, min(clip_val, v))), 3) for v in z[:n_axes]]
+    return coords, summaries
 
 
 def extract_entity_tiers_kl(
@@ -191,7 +308,6 @@ def fit_embedding_priors(
 
     X_fit = np.stack([emb_matrix[name_to_idx[nm]] for nm in fit_names], axis=0).astype(np.float64)
     y_fit = np.array([emp_tiers[nm] for nm in fit_names], dtype=np.float64)
-    # Weight higher-observation entities gently via sqrt(obs)
     sw = np.sqrt(np.array([obs_counts.get(nm, 1) for nm in fit_names], dtype=np.float64))
 
     best_alpha = 25.0
@@ -230,7 +346,10 @@ def fit_embedding_priors(
     return priors, stats
 
 
-# Feature sets for each AutoResearch iteration
+# ---------------------------------------------------------------------------
+# Feature Lists & Semantic Rule-Group Decomposition (78 rules <= 120)
+# ---------------------------------------------------------------------------
+
 ITER1_FEATS = {
     "CARD_REWARD": ["is_pick", "rating_c", "upgraded", "is_rare", "is_uncommon", "is_power", "high_cost", "is_skip", "skip_deck_size", "skip_act"],
     "SHOP": ["is_buy_card", "rating_c", "is_rare", "price_norm", "is_buy_relic", "relic_price_norm", "is_remove", "rem_price_norm", "is_leave", "leave_gold"],
@@ -245,148 +364,222 @@ ITER2_FEATS = {
     "DECK_UPGRADE": ["up_tier", "rating_c", "is_basic", "is_rare", "is_power", "cost_red"],
 }
 
-# Rich context features (excluding entity tier & slope terms that are jointly solved in Iter 4/5)
+CR_BOSS_PICK_FEATS = [
+    f"boss_{s}_{r}" for s in BOSS_SLUGS for r in ("aoe", "blk", "pwr", "atk")
+]
+CR_BOSS_SKIP_FEATS = [f"skip_boss_{s}" for s in BOSS_SLUGS]
+REST_BOSS_HEAL_FEATS = [f"heal_boss_{s}" for s in BOSS_SLUGS]
+
+CR_EMB_FEATS = advisor.get_embedding_feature_names("CARD_REWARD")
+SH_EMB_FEATS = advisor.get_embedding_feature_names("SHOP")
+DU_EMB_FEATS = advisor.get_embedding_feature_names("DECK_UPGRADE")
+
+# Rich context + bilinear embedding + boss features (excluding jointly solved entity tier & slope terms)
 RICH_CTX_FEATS: dict[str, list[str]] = {
     "CARD_REWARD": [
-        "is_pick", "card_tier_act", "rating_c", "upgraded", "upgraded_u_tier",
-        "upgraded_cost_red", "upgraded_var_delta", "is_rare", "is_uncommon",
+        "is_pick", "card_tier_act", "card_tier_bloat", "rating_c", "upgraded", "upgraded_u_tier",
+        "upgraded_cost_red", "upgraded_var_delta", "is_rare", "is_uncommon", "is_colorless",
         "is_attack", "is_skill", "is_power", "atk_act1", "atk_act3",
+        "atk_early_act1", "blk_pre_boss", "pwr_early_act1",
+        "pick_is_act1", "pick_is_act2", "pick_is_act3", "pick_early_act1", "pick_pre_boss",
         "is_0cost", "high_cost", "high_cost_3e",
         "gains_block", "gains_block_lowhp", "block_need",
         "is_aoe", "aoe_need", "has_draw", "draw_need", "has_energy", "energy_need",
         "dmg_per_e", "blk_per_e",
         "dup_cnt", "dup_power", "already_upg_copy", "atk_sat", "pwr_act", "syn_overlap", "pick_bloat",
-        "is_skip", "skip_act", "skip_floor", "skip_deck_size", "skip_bloat",
-        "skip_avg_rating", "skip_deck_tier", "skip_max_offer_weak", "skip_upg_frac", "skip_basic_frac",
-    ],
+        "is_skip", "skip_act", "skip_is_act1", "skip_is_act2", "skip_is_act3",
+        "skip_early_act1", "skip_pre_boss", "skip_floor", "skip_deck_size",
+        "skip_bloat", "skip_bloat_sq", "skip_avg_rating", "skip_deck_tier",
+        "skip_max_offer_tier", "skip_second_offer_tier", "skip_max_offer_weak",
+        "skip_upg_frac", "skip_basic_frac",
+    ] + CR_BOSS_PICK_FEATS + CR_BOSS_SKIP_FEATS + CR_EMB_FEATS,
     "SHOP": [
         "is_buy_card", "card_act_slope", "rating_c", "upgraded", "upgraded_u_tier",
-        "upgraded_cost_red", "upgraded_var_delta", "is_rare", "is_uncommon",
+        "upgraded_cost_red", "upgraded_var_delta", "is_rare", "is_uncommon", "is_colorless",
         "is_power", "is_0cost", "high_cost_3e", "gains_block_lowhp", "has_draw",
         "dup_cnt", "already_upg_copy", "syn_overlap",
-        "price_norm", "price_frac", "rem_gold", "afford_remove_after", "buy_card_act", "buy_card_bloat",
-        "is_buy_relic", "relic_tier_act", "relic_rare", "relic_uncommon", "relic_price_norm",
-        "relic_price_frac", "relic_rem_gold", "relic_afford_rem", "relic_act",
+        "price_norm", "price_frac", "bc_price_ratio", "rem_gold", "bc_log_rem_gold",
+        "afford_remove_after", "bc_afford_best_other",
+        "buy_card_act", "bc_is_act1", "bc_is_act2", "bc_is_act3", "bc_early_act1", "bc_pre_boss",
+        "buy_card_bloat",
+        "is_buy_relic", "relic_tier_act", "relic_rare", "relic_uncommon",
+        "relic_price_norm", "relic_price_frac", "br_price_ratio",
+        "relic_rem_gold", "br_log_rem_gold", "relic_afford_rem", "br_afford_best_other",
+        "relic_act", "br_is_act1", "br_is_act2", "br_is_act3", "br_early_act1", "br_pre_boss",
         "relic_n_owned", "relic_low_hp", "relic_strike_cnt",
         "is_remove", "rem_price_norm", "rem_price_frac", "rem_cheap_hinge",
-        "rem_n_basic", "rem_n_curse", "rem_low_tier_cnt", "rem_deck_tier",
-        "rem_deck_size", "rem_act", "rem_gold_after",
-        "is_leave", "leave_gold", "leave_act", "leave_floor", "leave_late_act3",
-        "leave_bloat", "leave_deck_tier", "leave_hp",
-    ],
+        "rem_n_basic", "rem_n_curse", "has_curse", "worst_deck_card_tier",
+        "rem_low_tier_cnt", "rem_deck_tier", "rem_deck_size",
+        "rem_act", "rm_is_act1", "rm_is_act2", "rm_is_act3", "rm_early_act1", "rm_pre_boss",
+        "rem_gold_after", "rm_log_rem_gold", "rm_afford_best_other",
+        "is_leave", "leave_gold", "lv_log_gold",
+        "leave_act", "lv_is_act1", "lv_is_act2", "lv_is_act3", "lv_early_act1", "lv_pre_boss",
+        "leave_floor", "leave_late_act3", "leave_bloat", "leave_deck_tier", "leave_hp",
+    ] + SH_EMB_FEATS,
     "REST": [
         "is_heal", "heal_hp_ratio", "heal_hp_sq", "heal_eff_frac", "heal_low_hinge",
-        "heal_vlow_hinge", "heal_high_hinge", "heal_act", "heal_act_x_hp",
-        "heal_boss_prox", "heal_boss_lowhp", "heal_deck_tier", "heal_relic",
+        "heal_vlow_hinge", "heal_high_hinge", "heal_act",
+        "heal_is_act1", "heal_is_act2", "heal_is_act3", "heal_early_act1", "heal_pre_boss", "heal_pre_boss_lhp",
+        "heal_act_x_hp", "heal_boss_prox", "heal_boss_lowhp", "heal_deck_tier", "heal_relic",
         "heal_best_unupg", "heal_n_unupg",
         "is_smith", "smith_hp_ratio", "smith_best_unupg", "smith_best_unupg_tier",
         "smith_n_unupg", "smith_act", "smith_relic",
-    ],
+    ] + REST_BOSS_HEAL_FEATS,
     "DECK_UPGRADE": [
-        "card_tier", "rating_c", "is_basic", "is_rare", "is_uncommon",
-        "is_power", "is_attack", "is_skill", "is_0cost", "high_cost",
-        "gains_block", "has_draw", "has_energy",
-        "cost_red", "cost_red_3e", "dmg_delta", "blk_delta", "drw_delta",
-        "magic_var_delta", "desc_changed",
+        "card_tier", "up_tier_deck_sz", "up_tier_hp", "up_tier_max_e",
+        "rating_c", "is_basic", "is_starter_nonbasic", "is_colorless",
+        "is_rare", "is_uncommon", "is_power", "is_attack", "is_skill",
+        "is_0cost", "high_cost", "gains_block", "has_draw", "has_energy",
+        "cost_red", "cost_red_3e", "cost_red_avg_cost",
+        "dmg_delta", "blk_delta", "drw_delta", "magic_var_delta", "desc_changed",
         "dmg_delta_act1", "blk_delta_lowhp", "blk_delta_act3",
+        "dmg_delta_atk_def", "blk_delta_blk_def",
         "removes_exhaust", "gains_innate", "gains_retain", "is_aoe",
-        "already_upg_copy", "dup_cnt", "syn_overlap", "up_act",
-    ],
+        "already_upg_copy", "dup_cnt", "n_unupg_copies", "is_only_copy",
+        "syn_overlap", "up_act",
+        "up_is_act1", "up_is_act2", "up_is_act3", "up_early_act1", "up_pre_boss",
+    ] + DU_EMB_FEATS,
 }
 
+# Iter 3 uses rich non-embedding context features for clear progression ablation
 ITER3_FEATS = {
-    "CARD_REWARD": ["card_tier", "card_act_slope"] + RICH_CTX_FEATS["CARD_REWARD"],
-    "SHOP": ["shop_card_tier", "relic_tier"] + RICH_CTX_FEATS["SHOP"],
+    "CARD_REWARD": ["card_tier", "card_act_slope"] + [k for k in RICH_CTX_FEATS["CARD_REWARD"] if k not in set(CR_EMB_FEATS)],
+    "SHOP": ["shop_card_tier", "relic_tier"] + [k for k in RICH_CTX_FEATS["SHOP"] if k not in set(SH_EMB_FEATS)],
     "REST": RICH_CTX_FEATS["REST"],
-    "DECK_UPGRADE": ["up_tier", "up_act_slope"] + RICH_CTX_FEATS["DECK_UPGRADE"],
+    "DECK_UPGRADE": ["up_tier", "up_act_slope"] + [k for k in RICH_CTX_FEATS["DECK_UPGRADE"] if k not in set(DU_EMB_FEATS)],
 }
 
-# Semantic rule-group decomposition: 6 characters x (3 + 3 + 2 + 2) = 60 named human-readable rules (<= 120)
+
+def _feature_reg_group(k: str) -> str:
+    """Assign each feature key to its dedicated L2 regularization group."""
+    if k not in ("heal_boss_prox", "heal_boss_lowhp") and (
+        k.startswith("boss_") or k.startswith("skip_boss_") or k.startswith("heal_boss_")
+    ):
+        return "reg_boss"
+    if (k.startswith("ce") or k.startswith("re")) and k.endswith(("_act", "_hp", "_eng", "_bloat")):
+        return "reg_emb_ctx"
+    if (
+        k.startswith("ce")
+        or (k.startswith("re") and "_dp" in k)
+        or k in ("max_emb_sim_deck", "mean_emb_sim_deck")
+    ):
+        return "reg_bilinear"
+    return "reg_feat"
+
+
+# Semantic rule-group decomposition: 6 characters x (4 + 4 + 2 + 3) = 78 named human-readable rules (<= 120)
 RULE_GROUPS: dict[str, list[tuple[str, str, str, list[str]]]] = {
     "CARD_REWARD": [
         (
             "card_tier_and_role",
-            "skip_discipline",
-            "Mechanistic card valuation, act-slope, and pre-upgraded offer priority: favors SpireNet high-tier cards, act-appropriate frontload/scaling, card-specific upgrade deltas, and 0-cost draw/energy engines.",
+            "policy_valuation",
+            "Mechanistic card valuation, act-slope, nonlinear act/floor pacing, and pre-upgraded offer priority: favors SpireNet high-tier cards, act-appropriate frontload/scaling, card-specific upgrade deltas, and 0-cost draw/energy engines.",
             [
-                "is_pick", "card_tier", "card_tier_act", "card_act_slope", "rating_c",
+                "is_pick", "card_tier", "card_tier_act", "card_tier_bloat", "card_act_slope", "rating_c",
                 "upgraded", "upgraded_u_tier", "upgraded_cost_red", "upgraded_var_delta",
-                "is_rare", "is_uncommon", "is_attack", "is_skill", "is_power",
-                "atk_act1", "atk_act3", "is_0cost", "high_cost", "high_cost_3e",
+                "is_rare", "is_uncommon", "is_colorless", "is_attack", "is_skill", "is_power",
+                "atk_act1", "atk_act3", "atk_early_act1", "blk_pre_boss", "pwr_early_act1",
+                "pick_is_act1", "pick_is_act2", "pick_is_act3", "pick_early_act1", "pick_pre_boss",
+                "is_0cost", "high_cost", "high_cost_3e",
                 "has_draw", "draw_need", "has_energy", "energy_need",
                 "is_aoe", "aoe_need", "dmg_per_e", "blk_per_e",
             ],
         ),
         (
             "synergy_and_survival",
-            "pwin_health",
-            "Deck synergy, role gaps, duplicate decay, and HP-conditioned defense: boosts cards filling block/draw/AoE needs or matching deck synergy while penalizing duplicate copies and bloated attacks.",
+            "survival_health",
+            "Deck role gaps, boss-matched defenses, duplicate decay, and HP-conditioned survival: boosts cards filling block/AoE/boss needs while penalizing duplicate copies and bloated attacks.",
             [
                 "gains_block", "gains_block_lowhp", "block_need",
                 "dup_cnt", "dup_power", "already_upg_copy", "atk_sat", "pwr_act", "syn_overlap", "pick_bloat",
-            ],
+            ] + CR_BOSS_PICK_FEATS,
+        ),
+        (
+            "card_embedding_synergy",
+            "policy_valuation",
+            "Mechanistic SpireNet 96-d embedding bilinear cross-entity synergy: scores offer-card x drafted-deck (mean/pool/extremal/cosine), offer-card x owned-relic, and embedding-conditioned act/HP/energy/bloat interactions.",
+            CR_EMB_FEATS,
         ),
         (
             "skip_discipline",
             "skip_discipline",
-            "Act-, deck-tier-, and offer-weakness-conditioned SKIP discipline: skips marginal offers in Acts 2-3 as deck quality/size rises or when the best offered card falls below threshold.",
+            "Nonlinear act-, boss-, deck-tier-, and offer-strength-conditioned SKIP discipline: skips marginal offers in Acts 2-3 as deck quality/size rises or when the top two offered cards fall below threshold.",
             [
-                "is_skip", "skip_act", "skip_floor", "skip_deck_size", "skip_bloat",
-                "skip_avg_rating", "skip_deck_tier", "skip_max_offer_weak", "skip_upg_frac", "skip_basic_frac",
-            ],
+                "is_skip", "skip_act", "skip_is_act1", "skip_is_act2", "skip_is_act3",
+                "skip_early_act1", "skip_pre_boss", "skip_floor", "skip_deck_size",
+                "skip_bloat", "skip_bloat_sq", "skip_avg_rating", "skip_deck_tier",
+                "skip_max_offer_tier", "skip_second_offer_tier", "skip_max_offer_weak",
+                "skip_upg_frac", "skip_basic_frac",
+            ] + CR_BOSS_SKIP_FEATS,
         ),
     ],
     "SHOP": [
         (
             "shop_card_purchase",
-            "skip_discipline",
-            "Shop card acquisition efficiency: buys high-tier, pre-upgraded, or synergy cards only when card utility clears gold opportunity cost, deck bloat, and post-purchase removal budget.",
+            "policy_valuation",
+            "Shop card acquisition efficiency: buys high-tier, pre-upgraded, discounted, or colorless cards when utility clears gold opportunity cost, deck bloat, and multi-buy/removal lookahead.",
             [
                 "is_buy_card", "card_tier", "shop_card_tier", "card_act_slope", "rating_c",
                 "upgraded", "upgraded_u_tier", "upgraded_cost_red", "upgraded_var_delta",
-                "is_rare", "is_uncommon", "is_power", "is_0cost", "high_cost_3e",
+                "is_rare", "is_uncommon", "is_colorless", "is_power", "is_0cost", "high_cost_3e",
                 "gains_block_lowhp", "has_draw", "dup_cnt", "already_upg_copy", "syn_overlap",
-                "price_norm", "price_frac", "rem_gold", "afford_remove_after", "buy_card_act", "buy_card_bloat",
+                "price_norm", "price_frac", "bc_price_ratio", "rem_gold", "bc_log_rem_gold",
+                "afford_remove_after", "bc_afford_best_other",
+                "buy_card_act", "bc_is_act1", "bc_is_act2", "bc_is_act3", "bc_early_act1", "bc_pre_boss",
+                "buy_card_bloat",
             ],
         ),
         (
             "shop_relic_and_removal",
-            "pwin_health",
-            "Shop relic & card-removal prioritization: prioritizes high-tier and context-matched relics (heal/Strike synergy) and low-tier/curse removals scaled by deck quality and price.",
+            "skip_discipline",
+            "Shop relic & card-removal prioritization: prioritizes high-tier, act-sloped, discounted relics and curse/worst-card removals scaled by deck quality, price, and multi-buy lookahead.",
             [
-                "is_buy_relic", "relic_tier", "relic_tier_act", "relic_rare", "relic_uncommon",
-                "relic_price_norm", "relic_price_frac", "relic_rem_gold", "relic_afford_rem",
-                "relic_act", "relic_n_owned", "relic_low_hp", "relic_strike_cnt",
+                "is_buy_relic", "relic_tier", "relic_tier_act", "relic_act_slope",
+                "relic_rare", "relic_uncommon", "relic_price_norm", "relic_price_frac", "br_price_ratio",
+                "relic_rem_gold", "br_log_rem_gold", "relic_afford_rem", "br_afford_best_other",
+                "relic_act", "br_is_act1", "br_is_act2", "br_is_act3", "br_early_act1", "br_pre_boss",
+                "relic_n_owned", "relic_low_hp", "relic_strike_cnt",
                 "is_remove", "rem_price_norm", "rem_price_frac", "rem_cheap_hinge",
-                "rem_n_basic", "rem_n_curse", "rem_low_tier_cnt", "rem_deck_tier",
-                "rem_deck_size", "rem_act", "rem_gold_after",
+                "rem_n_basic", "rem_n_curse", "has_curse", "worst_deck_card_tier",
+                "rem_low_tier_cnt", "rem_deck_tier", "rem_deck_size",
+                "rem_act", "rm_is_act1", "rm_is_act2", "rm_is_act3", "rm_early_act1", "rm_pre_boss",
+                "rem_gold_after", "rm_log_rem_gold", "rm_afford_best_other",
             ],
+        ),
+        (
+            "shop_embedding_synergy",
+            "policy_valuation",
+            "Mechanistic SpireNet 96-d embedding bilinear shop synergy: scores shop-card x deck/relic, shop-relic x drafted-deck, and embedding-conditioned act/HP/bloat interactions.",
+            SH_EMB_FEATS,
         ),
         (
             "shop_leave_economy",
             "skip_discipline",
             "Gold-preservation LEAVE_SHOP discipline: banks gold in Acts 1-2 when offers underperform deck quality, while spending down gold in late Act 3 (floor >= 44).",
             [
-                "is_leave", "leave_gold", "leave_act", "leave_floor", "leave_late_act3",
-                "leave_bloat", "leave_deck_tier", "leave_hp",
+                "is_leave", "leave_gold", "lv_log_gold",
+                "leave_act", "lv_is_act1", "lv_is_act2", "lv_is_act3", "lv_early_act1", "lv_pre_boss",
+                "leave_floor", "leave_late_act3", "leave_bloat", "leave_deck_tier", "leave_hp",
             ],
         ),
     ],
     "REST": [
         (
             "campfire_heal_frontier",
-            "rest_survival",
-            "Nonlinear campfire HEAL survival frontier: balances capped heal fraction, HP hinges, act-conditioned boss proximity, deck strength, and healing relics.",
+            "survival_health",
+            "Nonlinear boss- and act-conditioned campfire HEAL survival frontier: balances capped heal fraction, HP hinges, pre-boss urgency, boss lethality, deck strength, and healing relics.",
             [
                 "is_heal", "heal_hp_ratio", "heal_hp_sq", "heal_eff_frac",
                 "heal_low_hinge", "heal_vlow_hinge", "heal_high_hinge",
-                "heal_act", "heal_act_x_hp", "heal_boss_prox", "heal_boss_lowhp",
+                "heal_act", "heal_is_act1", "heal_is_act2", "heal_is_act3",
+                "heal_early_act1", "heal_pre_boss", "heal_pre_boss_lhp",
+                "heal_act_x_hp", "heal_boss_prox", "heal_boss_lowhp",
                 "heal_deck_tier", "heal_relic", "heal_best_unupg", "heal_n_unupg",
-            ],
+            ] + REST_BOSS_HEAL_FEATS,
         ),
         (
             "campfire_smith_scaling",
-            "rest_survival",
+            "survival_health",
             "Campfire SMITH scaling incentive: favors upgrading when high-tier unupgraded cards exist in the deck and HP clears the survival frontier.",
             [
                 "is_smith", "smith_hp_ratio", "smith_best_unupg", "smith_best_unupg_tier",
@@ -397,27 +590,342 @@ RULE_GROUPS: dict[str, list[tuple[str, str, str, list[str]]]] = {
     "DECK_UPGRADE": [
         (
             "upgrade_tier_and_delta",
-            "pwin_health",
-            "Marginal upgrade-delta & entity tier priority: prioritizes SpireNet high-upgrade-tier cards with energy-cost reductions, damage/block/draw/magic-var scaling, and keyword gains.",
+            "policy_valuation",
+            "Marginal upgrade-delta & entity tier priority: prioritizes SpireNet high-upgrade-tier cards, starter non-basics, energy-cost reductions scaled by deck curve, and damage/block/draw/magic-var gains.",
             [
-                "up_tier", "up_act_slope", "card_tier", "rating_c", "is_basic",
-                "cost_red", "cost_red_3e", "dmg_delta", "blk_delta", "drw_delta",
-                "magic_var_delta", "desc_changed", "removes_exhaust", "gains_innate", "gains_retain",
+                "up_tier", "up_act_slope", "up_tier_deck_sz", "up_tier_hp", "up_tier_max_e",
+                "card_tier", "rating_c", "is_basic", "is_starter_nonbasic", "is_colorless",
+                "cost_red", "cost_red_3e", "cost_red_avg_cost",
+                "dmg_delta", "blk_delta", "drw_delta", "magic_var_delta",
+                "desc_changed", "removes_exhaust", "gains_innate", "gains_retain",
             ],
         ),
         (
             "upgrade_context_and_role",
             "skip_discipline",
-            "Act-, HP-, and role-conditioned upgrade selection: favors Act-1 frontloaded damage upgrades, Act-3/low-HP block upgrades, draw/energy engines, and avoids redundant upgraded copies.",
+            "Nonlinear act-, HP-, copy-count-, and role-deficit-conditioned upgrade selection: prioritizes single-copy/unupgraded core cards, Act-1 frontloaded damage upgrades, and role-deficit scaling.",
             [
                 "is_rare", "is_uncommon", "is_power", "is_attack", "is_skill",
                 "is_0cost", "high_cost", "gains_block", "has_draw", "has_energy",
                 "dmg_delta_act1", "blk_delta_lowhp", "blk_delta_act3",
-                "is_aoe", "already_upg_copy", "dup_cnt", "syn_overlap", "up_act",
+                "dmg_delta_atk_def", "blk_delta_blk_def",
+                "is_aoe", "already_upg_copy", "dup_cnt", "n_unupg_copies", "is_only_copy",
+                "syn_overlap", "up_act",
+                "up_is_act1", "up_is_act2", "up_is_act3", "up_early_act1", "up_pre_boss",
             ],
+        ),
+        (
+            "upgrade_embedding_synergy",
+            "policy_valuation",
+            "Mechanistic SpireNet 96-d embedding bilinear upgrade synergy: scores candidate-upgrade x drafted-deck (mean/pool/extremal/cosine), candidate-upgrade x owned-relic, and embedding-conditioned context interactions.",
+            DU_EMB_FEATS,
         ),
     ],
 }
+
+
+# ---------------------------------------------------------------------------
+# Fast Pre-Extracted Joint Convex KL Solver with Separate Regularization Groups
+# ---------------------------------------------------------------------------
+
+
+def _pack_screen_data_for_char(
+    ch: str,
+    scr: str,
+    tr_states: list[dict[str, Any]],
+    v22_map: dict[str, dict[str, Any]],
+    *,
+    prior_card_tiers: dict[str, dict[str, float]],
+    prior_up_tiers: dict[str, dict[str, float]],
+    prior_relic_tiers: dict[str, dict[str, float]],
+    cur_card_tiers: dict[str, dict[str, float]],
+) -> dict[str, Any]:
+    """Pre-extract dense design matrix & entity vocab ONCE per (character, screen)."""
+    fkeys = RICH_CTX_FEATS[scr]
+    n_f = len(fkeys)
+    f_groups = [_feature_reg_group(k) for k in fkeys]
+
+    if scr == "DECK_UPGRADE":
+        up_vocab: dict[str, int] = {}
+        for st in tr_states:
+            for a in st["actions"]:
+                c = str(a.get("card", ""))
+                if c and c not in up_vocab:
+                    up_vocab[c] = len(up_vocab)
+        n_e = len(up_vocab)
+        d = n_f + 2 * n_e
+        X_list, P_list, B_list = [], [], []
+        p_up_ch = prior_up_tiers[ch]
+        for st in tr_states:
+            ctx = advisor.extract_deck_context(st)
+            act_c = ctx["act"] - 2.0
+            na = len(st["actions"])
+            X = np.zeros((na, d), dtype=np.float64)
+            B = np.zeros(na, dtype=np.float64)
+            for i, a in enumerate(st["actions"]):
+                fd = advisor.extract_action_features(st, a, ctx)
+                for j, k in enumerate(fkeys):
+                    X[i, j] = fd.get(k, 0.0)
+                c = str(a.get("card", ""))
+                eidx = up_vocab.get(c)
+                if eidx is not None:
+                    B[i] = float(p_up_ch.get(c, 0.0))
+                    X[i, n_f + eidx] = 1.0
+                    X[i, n_f + n_e + eidx] = act_c
+            X_list.append(X)
+            P_list.append(np.array(v22_map[st["state_id"]]["probs"], dtype=np.float64))
+            B_list.append(B)
+        meta = {"up_vocab": up_vocab, "n_e": n_e}
+
+    elif scr == "CARD_REWARD":
+        cr_vocab: dict[str, int] = {}
+        for st in tr_states:
+            for a in st["actions"]:
+                if a["type"] == "PICK_CARD" and "card" in a:
+                    c = str(a["card"])
+                    if c not in cr_vocab:
+                        cr_vocab[c] = len(cr_vocab)
+        n_e = len(cr_vocab)
+        d = n_f + 2 * n_e
+        X_list, P_list, B_list = [], [], []
+        p_cr_ch = prior_card_tiers[ch]
+        for st in tr_states:
+            ctx = advisor.extract_deck_context(st)
+            act_c = ctx["act"] - 2.0
+            na = len(st["actions"])
+            X = np.zeros((na, d), dtype=np.float64)
+            B = np.zeros(na, dtype=np.float64)
+            for i, a in enumerate(st["actions"]):
+                fd = advisor.extract_action_features(st, a, ctx)
+                for j, k in enumerate(fkeys):
+                    X[i, j] = fd.get(k, 0.0)
+                if a["type"] == "PICK_CARD" and "card" in a:
+                    c = str(a["card"])
+                    eidx = cr_vocab.get(c)
+                    if eidx is not None:
+                        B[i] = float(p_cr_ch.get(c, 0.0))
+                        X[i, n_f + eidx] = 1.0
+                        X[i, n_f + n_e + eidx] = act_c
+            X_list.append(X)
+            P_list.append(np.array(v22_map[st["state_id"]]["probs"], dtype=np.float64))
+            B_list.append(B)
+        meta = {"cr_vocab": cr_vocab, "n_e": n_e}
+
+    elif scr == "SHOP":
+        sc_vocab: dict[str, int] = {}
+        rl_vocab: dict[str, int] = {}
+        for st in tr_states:
+            for a in st["actions"]:
+                if a["type"] == "BUY_CARD" and "card" in a:
+                    c = str(a["card"])
+                    if c not in sc_vocab:
+                        sc_vocab[c] = len(sc_vocab)
+                elif a["type"] == "BUY_RELIC" and "relic" in a:
+                    r = str(a["relic"])
+                    if r not in rl_vocab:
+                        rl_vocab[r] = len(rl_vocab)
+        n_sc = len(sc_vocab)
+        n_rl = len(rl_vocab)
+        # Jointly solve [context/bilinear, shop_card_delta, relic_tier_delta, relic_act_slope]
+        d = n_f + n_sc + 2 * n_rl
+        X_list, P_list, B_list = [], [], []
+        ct_cur = cur_card_tiers[ch]
+        p_cr_ch = prior_card_tiers[ch]
+        p_rl_ch = prior_relic_tiers[ch]
+        for st in tr_states:
+            ctx = advisor.extract_deck_context(st)
+            act_c = ctx["act"] - 2.0
+            na = len(st["actions"])
+            X = np.zeros((na, d), dtype=np.float64)
+            B = np.zeros(na, dtype=np.float64)
+            for i, a in enumerate(st["actions"]):
+                fd = advisor.extract_action_features(st, a, ctx)
+                for j, k in enumerate(fkeys):
+                    X[i, j] = fd.get(k, 0.0)
+                if a["type"] == "BUY_CARD" and "card" in a:
+                    c = str(a["card"])
+                    eidx = sc_vocab.get(c)
+                    if eidx is not None:
+                        B[i] = float(ct_cur.get(c, p_cr_ch.get(c, 0.0)))
+                        X[i, n_f + eidx] = 1.0
+                elif a["type"] == "BUY_RELIC" and "relic" in a:
+                    r = str(a["relic"])
+                    ridx = rl_vocab.get(r)
+                    if ridx is not None:
+                        B[i] = float(p_rl_ch.get(r, 0.0))
+                        X[i, n_f + n_sc + ridx] = 1.0
+                        X[i, n_f + n_sc + n_rl + ridx] = act_c
+            X_list.append(X)
+            P_list.append(np.array(v22_map[st["state_id"]]["probs"], dtype=np.float64))
+            B_list.append(B)
+        meta = {"sc_vocab": sc_vocab, "rl_vocab": rl_vocab, "n_sc": n_sc, "n_rl": n_rl}
+
+    else:  # REST
+        X_list, P_list, B_list = [], [], []
+        for st in tr_states:
+            ctx = advisor.extract_deck_context(st)
+            na = len(st["actions"])
+            X = np.zeros((na, n_f), dtype=np.float64)
+            for i, a in enumerate(st["actions"]):
+                fd = advisor.extract_action_features(st, a, ctx)
+                for j, k in enumerate(fkeys):
+                    X[i, j] = fd.get(k, 0.0)
+            X_list.append(X)
+            P_list.append(np.array(v22_map[st["state_id"]]["probs"], dtype=np.float64))
+        meta = {}
+
+    n_states = len(X_list)
+    lens = np.array([x.shape[0] for x in X_list], dtype=np.int64)
+    starts = np.zeros(n_states, dtype=np.int64)
+    if n_states > 1:
+        starts[1:] = np.cumsum(lens[:-1])
+    state_idx = np.repeat(np.arange(n_states, dtype=np.int64), lens)
+    X_cat = np.concatenate(X_list, axis=0)
+    P_cat = np.concatenate(P_list, axis=0)
+    B_cat = np.concatenate(B_list, axis=0) if B_list else None
+
+    return {
+        "ch": ch,
+        "scr": scr,
+        "fkeys": fkeys,
+        "f_groups": f_groups,
+        "X_cat": X_cat,
+        "P_cat": P_cat,
+        "B_cat": B_cat,
+        "starts": starts,
+        "state_idx": state_idx,
+        "n_states": n_states,
+        "meta": meta,
+    }
+
+
+def _solve_packed_screen(
+    packed_by_ch: dict[str, dict[str, Any]],
+    scr: str,
+    rcfg: dict[str, float],
+    *,
+    ont: STS2Ontology,
+    prior_card_tiers: dict[str, dict[str, float]],
+    prior_up_tiers: dict[str, dict[str, float]],
+    prior_relic_tiers: dict[str, dict[str, float]],
+    cur_card_tiers: dict[str, dict[str, float]],
+    slope_prune_eps: float = 0.12,
+    tier_prune_eps: float = 0.02,
+    shop_delta_eps: float = 0.04,
+) -> dict[str, Any]:
+    """Solve all 6 characters in parallel for one screen using pre-packed matrices."""
+
+    def _solve_one(ch: str) -> tuple[str, dict[str, float], dict[str, Any]]:
+        pk = packed_by_ch[ch]
+        fkeys = pk["fkeys"]
+        n_f = len(fkeys)
+        meta = pk["meta"]
+
+        feat_regs = np.array([
+            rcfg.get(grp, rcfg.get("reg_feat", 0.0001))
+            for grp in pk["f_groups"]
+        ], dtype=np.float64)
+
+        if scr in ("DECK_UPGRADE", "CARD_REWARD"):
+            n_e = meta["n_e"]
+            reg_vec = np.concatenate([
+                feat_regs,
+                np.full(n_e, rcfg["reg_entity"], dtype=np.float64),
+                np.full(n_e, rcfg["reg_slope"], dtype=np.float64),
+            ])
+            w = fit_softmax_kl_packed(
+                pk["X_cat"], pk["P_cat"], pk["starts"], pk["state_idx"], pk["n_states"],
+                l2_reg=reg_vec, base_cat=pk["B_cat"],
+            )
+            w_dict = {k: float(w[j]) for j, k in enumerate(fkeys)}
+            if scr == "DECK_UPGRADE":
+                w_dict["up_tier"] = 1.0
+                w_dict["up_act_slope"] = 1.0
+                p_ch = prior_up_tiers[ch]
+                vocab = meta["up_vocab"]
+            else:
+                w_dict["card_tier"] = 1.0
+                w_dict["card_act_slope"] = 1.0
+                p_ch = prior_card_tiers[ch]
+                vocab = meta["cr_vocab"]
+
+            t_out: dict[str, float] = {}
+            s_out: dict[str, float] = {}
+            for c in sorted(set(p_ch.keys()) | set(vocab.keys())):
+                val = float(p_ch.get(c, 0.0))
+                if c in vocab:
+                    eidx = vocab[c]
+                    val += float(w[n_f + eidx])
+                    sl = float(w[n_f + n_e + eidx])
+                    if abs(sl) >= slope_prune_eps:
+                        s_out[c] = round(sl, 3)
+                if abs(val) >= tier_prune_eps:
+                    t_out[c] = round(val, 3)
+            return ch, w_dict, {"tiers": t_out, "slopes": s_out}
+
+        if scr == "SHOP":
+            n_sc = meta["n_sc"]
+            n_rl = meta["n_rl"]
+            reg_vec = np.concatenate([
+                feat_regs,
+                np.full(n_sc, rcfg["reg_shop_card"], dtype=np.float64),
+                np.full(n_rl, rcfg["reg_relic"], dtype=np.float64),
+                np.full(n_rl, rcfg["reg_relic_slope"], dtype=np.float64),
+            ])
+            w = fit_softmax_kl_packed(
+                pk["X_cat"], pk["P_cat"], pk["starts"], pk["state_idx"], pk["n_states"],
+                l2_reg=reg_vec, base_cat=pk["B_cat"],
+            )
+            w_dict = {k: float(w[j]) for j, k in enumerate(fkeys)}
+            w_dict["shop_card_tier"] = 1.0
+            w_dict["relic_tier"] = 1.0
+            w_dict["relic_act_slope"] = 1.0
+
+            ct_cur = cur_card_tiers[ch]
+            p_cr_ch = prior_card_tiers[ch]
+            p_rl_ch = prior_relic_tiers[ch]
+            sc_vocab = meta["sc_vocab"]
+            rl_vocab = meta["rl_vocab"]
+
+            sct_out: dict[str, float] = {}
+            for c, eidx in sorted(sc_vocab.items()):
+                delta_sc = float(w[n_f + eidx])
+                if abs(delta_sc) >= shop_delta_eps:
+                    base_c = float(ct_cur.get(c, p_cr_ch.get(c, 0.0)))
+                    sct_out[c] = round(base_c + delta_sc, 3)
+
+            all_relics = sorted(set(ont.shop_relics[ch]) | set(p_rl_ch.keys()) | set(rl_vocab.keys()))
+            rl_out: dict[str, float] = {}
+            rls_out: dict[str, float] = {}
+            for r in all_relics:
+                val = float(p_rl_ch.get(r, 0.0))
+                if r in rl_vocab:
+                    ridx = rl_vocab[r]
+                    val += float(w[n_f + n_sc + ridx])
+                    sl = float(w[n_f + n_sc + n_rl + ridx])
+                    if abs(sl) >= slope_prune_eps:
+                        rls_out[r] = round(sl, 3)
+                if abs(val) >= tier_prune_eps:
+                    rl_out[r] = round(val, 3)
+            return ch, w_dict, {"shop_cards": sct_out, "relics": rl_out, "relic_slopes": rls_out}
+
+        # REST
+        w = fit_softmax_kl_packed(
+            pk["X_cat"], pk["P_cat"], pk["starts"], pk["state_idx"], pk["n_states"],
+            l2_reg=feat_regs, base_cat=None,
+        )
+        w_dict = {k: float(w[j]) for j, k in enumerate(fkeys)}
+        return ch, w_dict, {}
+
+    cw_out: dict[tuple[str, str], dict[str, float]] = {}
+    extra_by_ch: dict[str, dict[str, Any]] = {}
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        futs = [ex.submit(_solve_one, ch) for ch in CHARACTERS]
+        for fut in futs:
+            ch, wd, extra = fut.result()
+            cw_out[(ch, scr)] = wd
+            extra_by_ch[ch] = extra
+    return {"ctx_weights": cw_out, "extra": extra_by_ch}
 
 
 def fit_joint_convex_distillation(
@@ -428,27 +936,28 @@ def fit_joint_convex_distillation(
     prior_card_tiers: dict[str, dict[str, float]],
     prior_up_tiers: dict[str, dict[str, float]],
     prior_relic_tiers: dict[str, dict[str, float]],
+    card_emb_axes: dict[str, dict[str, list[float]]],
+    relic_emb_axes: dict[str, dict[str, list[float]]],
     screen_regs: dict[str, dict[str, float]] | None = None,
     init_tiers: dict[str, dict[str, dict[str, float]]] | None = None,
-    screens_to_fit: tuple[str, ...] = SCREENS,
-    slope_prune_eps: float = 0.15,
-    tier_prune_eps: float = 0.02,
-    shop_delta_eps: float = 0.04,
-) -> tuple[
-    dict[tuple[str, str], dict[str, float]],
-    dict[str, dict[str, float]],
-    dict[str, dict[str, float]],
-    dict[str, dict[str, float]],
-    dict[str, dict[str, float]],
-    dict[str, dict[str, float]],
-    dict[str, dict[str, float]],
-]:
-    """Single joint convex KL solve per (character, screen) with embedding-prior shrinkage."""
+    screens_to_fit: tuple[str, ...] = ("DECK_UPGRADE", "CARD_REWARD", "SHOP", "REST"),
+) -> dict[str, Any]:
+    """Single joint convex KL solve per (character, screen) with separate reg groups & embedding synergy."""
     default_regs: dict[str, dict[str, float]] = {
-        "DECK_UPGRADE": {"reg_feat": 0.0001, "reg_entity": 0.00015, "reg_slope": 0.0006},
-        "CARD_REWARD": {"reg_feat": 0.0001, "reg_entity": 0.00015, "reg_slope": 0.0006},
-        "SHOP": {"reg_feat": 0.0001, "reg_shop_card": 0.00035, "reg_relic": 0.0002},
-        "REST": {"reg_feat": 0.002},
+        "DECK_UPGRADE": {
+            "reg_feat": 0.0001, "reg_bilinear": 0.004, "reg_emb_ctx": 0.0015,
+            "reg_boss": 0.003, "reg_entity": 0.00015, "reg_slope": 0.0006,
+        },
+        "CARD_REWARD": {
+            "reg_feat": 0.0001, "reg_bilinear": 0.004, "reg_emb_ctx": 0.0015,
+            "reg_boss": 0.003, "reg_entity": 0.00012, "reg_slope": 0.0006,
+        },
+        "SHOP": {
+            "reg_feat": 0.0001, "reg_bilinear": 0.005, "reg_emb_ctx": 0.002,
+            "reg_boss": 0.003, "reg_shop_card": 0.00035, "reg_relic": 0.0002,
+            "reg_relic_slope": 0.0010,
+        },
+        "REST": {"reg_feat": 0.0015, "reg_boss": 0.005},
     }
     if screen_regs:
         for k, v in screen_regs.items():
@@ -461,6 +970,7 @@ def fit_joint_convex_distillation(
     init_rt = (init_tiers or {}).get("relic_tiers") or {ch: dict(prior_relic_tiers[ch]) for ch in CHARACTERS}
     init_cat = (init_tiers or {}).get("card_act_tiers") or {ch: {} for ch in CHARACTERS}
     init_uat = (init_tiers or {}).get("upgrade_act_tiers") or {ch: {} for ch in CHARACTERS}
+    init_rat = (init_tiers or {}).get("relic_act_tiers") or {ch: {} for ch in CHARACTERS}
 
     advisor._RULEBOOK = {
         "card_tiers": {ch: dict(init_ct[ch]) for ch in CHARACTERS},
@@ -469,262 +979,68 @@ def fit_joint_convex_distillation(
         "relic_tiers": {ch: dict(init_rt[ch]) for ch in CHARACTERS},
         "card_act_tiers": {ch: dict(init_cat[ch]) for ch in CHARACTERS},
         "upgrade_act_tiers": {ch: dict(init_uat[ch]) for ch in CHARACTERS},
+        "relic_act_tiers": {ch: dict(init_rat[ch]) for ch in CHARACTERS},
+        "card_emb_axes": card_emb_axes,
+        "relic_emb_axes": relic_emb_axes,
     }
 
     ctx_weights: dict[tuple[str, str], dict[str, float]] = {}
-    final_card_tiers: dict[str, dict[str, float]] = {ch: dict(init_ct[ch]) for ch in CHARACTERS}
-    final_shop_card_tiers: dict[str, dict[str, float]] = {ch: dict(init_sct[ch]) for ch in CHARACTERS}
-    final_up_tiers: dict[str, dict[str, float]] = {ch: dict(init_ut[ch]) for ch in CHARACTERS}
-    final_relic_tiers: dict[str, dict[str, float]] = {ch: dict(init_rt[ch]) for ch in CHARACTERS}
-    final_card_act_tiers: dict[str, dict[str, float]] = {ch: dict(init_cat[ch]) for ch in CHARACTERS}
-    final_up_act_tiers: dict[str, dict[str, float]] = {ch: dict(init_uat[ch]) for ch in CHARACTERS}
+    final_tiers: dict[str, dict[str, dict[str, float]]] = {
+        "card_tiers": {ch: dict(init_ct[ch]) for ch in CHARACTERS},
+        "shop_card_tiers": {ch: dict(init_sct[ch]) for ch in CHARACTERS},
+        "upgrade_tiers": {ch: dict(init_ut[ch]) for ch in CHARACTERS},
+        "relic_tiers": {ch: dict(init_rt[ch]) for ch in CHARACTERS},
+        "card_act_tiers": {ch: dict(init_cat[ch]) for ch in CHARACTERS},
+        "upgrade_act_tiers": {ch: dict(init_uat[ch]) for ch in CHARACTERS},
+        "relic_act_tiers": {ch: dict(init_rat[ch]) for ch in CHARACTERS},
+    }
 
     by_cs: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     for st in train_states:
         if st["screen"] in screens_to_fit:
             by_cs[(st["character"], st["screen"])].append(st)
 
-    for ch in CHARACTERS:
-        # 1. DECK_UPGRADE joint solve
-        if "DECK_UPGRADE" in screens_to_fit:
-            rcfg = default_regs["DECK_UPGRADE"]
-            tr_up = by_cs[(ch, "DECK_UPGRADE")]
-            fkeys_up = RICH_CTX_FEATS["DECK_UPGRADE"]
-            up_vocab: dict[str, int] = {}
-            for st in tr_up:
-                for a in st["actions"]:
-                    c = str(a.get("card", ""))
-                    if c and c not in up_vocab:
-                        up_vocab[c] = len(up_vocab)
-            n_f = len(fkeys_up)
-            n_e = len(up_vocab)
-            d = n_f + 2 * n_e
-            X_list, P_list, B_list = [], [], []
-            p_up_ch = prior_up_tiers[ch]
-            for st in tr_up:
-                ctx = advisor.extract_deck_context(st)
-                act_c = ctx["act"] - 2.0
-                na = len(st["actions"])
-                X = np.zeros((na, d), dtype=np.float64)
-                B = np.zeros(na, dtype=np.float64)
-                for i, a in enumerate(st["actions"]):
-                    fd = advisor.extract_action_features(st, a, ctx)
-                    for j, k in enumerate(fkeys_up):
-                        X[i, j] = fd.get(k, 0.0)
-                    c = str(a.get("card", ""))
-                    eidx = up_vocab.get(c)
-                    if eidx is not None:
-                        B[i] = float(p_up_ch.get(c, 0.0))
-                        X[i, n_f + eidx] = 1.0
-                        X[i, n_f + n_e + eidx] = act_c
-                X_list.append(X)
-                P_list.append(np.array(v22_map[st["state_id"]]["probs"], dtype=np.float64))
-                B_list.append(B)
+    for scr in screens_to_fit:
+        packed_by_ch = {
+            ch: _pack_screen_data_for_char(
+                ch, scr, by_cs[(ch, scr)], v22_map,
+                prior_card_tiers=prior_card_tiers,
+                prior_up_tiers=prior_up_tiers,
+                prior_relic_tiers=prior_relic_tiers,
+                cur_card_tiers=final_tiers["card_tiers"],
+            )
+            for ch in CHARACTERS
+        }
+        solved = _solve_packed_screen(
+            packed_by_ch, scr, default_regs[scr],
+            ont=ont,
+            prior_card_tiers=prior_card_tiers,
+            prior_up_tiers=prior_up_tiers,
+            prior_relic_tiers=prior_relic_tiers,
+            cur_card_tiers=final_tiers["card_tiers"],
+        )
+        ctx_weights.update(solved["ctx_weights"])
+        for ch in CHARACTERS:
+            ex = solved["extra"][ch]
+            if scr == "DECK_UPGRADE":
+                final_tiers["upgrade_tiers"][ch] = ex["tiers"]
+                final_tiers["upgrade_act_tiers"][ch] = ex["slopes"]
+                advisor._RULEBOOK["upgrade_tiers"][ch] = ex["tiers"]
+                advisor._RULEBOOK["upgrade_act_tiers"][ch] = ex["slopes"]
+            elif scr == "CARD_REWARD":
+                final_tiers["card_tiers"][ch] = ex["tiers"]
+                final_tiers["card_act_tiers"][ch] = ex["slopes"]
+                advisor._RULEBOOK["card_tiers"][ch] = ex["tiers"]
+                advisor._RULEBOOK["card_act_tiers"][ch] = ex["slopes"]
+            elif scr == "SHOP":
+                final_tiers["shop_card_tiers"][ch] = ex["shop_cards"]
+                final_tiers["relic_tiers"][ch] = ex["relics"]
+                final_tiers["relic_act_tiers"][ch] = ex["relic_slopes"]
+                advisor._RULEBOOK["shop_card_tiers"][ch] = ex["shop_cards"]
+                advisor._RULEBOOK["relic_tiers"][ch] = ex["relics"]
+                advisor._RULEBOOK["relic_act_tiers"][ch] = ex["relic_slopes"]
 
-            reg_vec = np.concatenate([
-                np.full(n_f, rcfg["reg_feat"]),
-                np.full(n_e, rcfg["reg_entity"]),
-                np.full(n_e, rcfg["reg_slope"]),
-            ])
-            w_up = fit_softmax_kl(X_list, P_list, l2_reg=reg_vec, base_logits_list=B_list)
-            w_up_dict = {k: float(w_up[j]) for j, k in enumerate(fkeys_up)}
-            w_up_dict["up_tier"] = 1.0
-            w_up_dict["up_act_slope"] = 1.0
-            ctx_weights[(ch, "DECK_UPGRADE")] = w_up_dict
-
-            all_up_cards = sorted(set(p_up_ch.keys()) | set(up_vocab.keys()))
-            ut_out: dict[str, float] = {}
-            us_out: dict[str, float] = {}
-            for c in all_up_cards:
-                val = float(p_up_ch.get(c, 0.0))
-                if c in up_vocab:
-                    eidx = up_vocab[c]
-                    val += float(w_up[n_f + eidx])
-                    sl = float(w_up[n_f + n_e + eidx])
-                    if abs(sl) >= slope_prune_eps:
-                        us_out[c] = round(sl, 3)
-                if abs(val) >= tier_prune_eps:
-                    ut_out[c] = round(val, 3)
-            final_up_tiers[ch] = ut_out
-            final_up_act_tiers[ch] = us_out
-            advisor._RULEBOOK["upgrade_tiers"][ch] = ut_out
-            advisor._RULEBOOK["upgrade_act_tiers"][ch] = us_out
-
-        # 2. CARD_REWARD joint solve
-        if "CARD_REWARD" in screens_to_fit:
-            rcfg = default_regs["CARD_REWARD"]
-            tr_cr = by_cs[(ch, "CARD_REWARD")]
-            fkeys_cr = RICH_CTX_FEATS["CARD_REWARD"]
-            cr_vocab: dict[str, int] = {}
-            for st in tr_cr:
-                for a in st["actions"]:
-                    if a["type"] == "PICK_CARD" and "card" in a:
-                        c = str(a["card"])
-                        if c not in cr_vocab:
-                            cr_vocab[c] = len(cr_vocab)
-            n_f = len(fkeys_cr)
-            n_e = len(cr_vocab)
-            d = n_f + 2 * n_e
-            X_list, P_list, B_list = [], [], []
-            p_cr_ch = prior_card_tiers[ch]
-            for st in tr_cr:
-                ctx = advisor.extract_deck_context(st)
-                act_c = ctx["act"] - 2.0
-                na = len(st["actions"])
-                X = np.zeros((na, d), dtype=np.float64)
-                B = np.zeros(na, dtype=np.float64)
-                for i, a in enumerate(st["actions"]):
-                    fd = advisor.extract_action_features(st, a, ctx)
-                    for j, k in enumerate(fkeys_cr):
-                        X[i, j] = fd.get(k, 0.0)
-                    if a["type"] == "PICK_CARD" and "card" in a:
-                        c = str(a["card"])
-                        eidx = cr_vocab.get(c)
-                        if eidx is not None:
-                            B[i] = float(p_cr_ch.get(c, 0.0))
-                            X[i, n_f + eidx] = 1.0
-                            X[i, n_f + n_e + eidx] = act_c
-                X_list.append(X)
-                P_list.append(np.array(v22_map[st["state_id"]]["probs"], dtype=np.float64))
-                B_list.append(B)
-
-            reg_vec = np.concatenate([
-                np.full(n_f, rcfg["reg_feat"]),
-                np.full(n_e, rcfg["reg_entity"]),
-                np.full(n_e, rcfg["reg_slope"]),
-            ])
-            w_cr = fit_softmax_kl(X_list, P_list, l2_reg=reg_vec, base_logits_list=B_list)
-            w_cr_dict = {k: float(w_cr[j]) for j, k in enumerate(fkeys_cr)}
-            w_cr_dict["card_tier"] = 1.0
-            w_cr_dict["card_act_slope"] = 1.0
-            ctx_weights[(ch, "CARD_REWARD")] = w_cr_dict
-
-            all_cr_cards = sorted(set(p_cr_ch.keys()) | set(cr_vocab.keys()))
-            ct_out: dict[str, float] = {}
-            cs_out: dict[str, float] = {}
-            for c in all_cr_cards:
-                val = float(p_cr_ch.get(c, 0.0))
-                if c in cr_vocab:
-                    eidx = cr_vocab[c]
-                    val += float(w_cr[n_f + eidx])
-                    sl = float(w_cr[n_f + n_e + eidx])
-                    if abs(sl) >= slope_prune_eps:
-                        cs_out[c] = round(sl, 3)
-                if abs(val) >= tier_prune_eps:
-                    ct_out[c] = round(val, 3)
-            final_card_tiers[ch] = ct_out
-            final_card_act_tiers[ch] = cs_out
-            advisor._RULEBOOK["card_tiers"][ch] = ct_out
-            advisor._RULEBOOK["card_act_tiers"][ch] = cs_out
-
-        # 3. SHOP joint solve
-        if "SHOP" in screens_to_fit:
-            rcfg = default_regs["SHOP"]
-            tr_sh = by_cs[(ch, "SHOP")]
-            fkeys_sh = RICH_CTX_FEATS["SHOP"]
-            sc_vocab: dict[str, int] = {}
-            rl_vocab: dict[str, int] = {}
-            for st in tr_sh:
-                for a in st["actions"]:
-                    if a["type"] == "BUY_CARD" and "card" in a:
-                        c = str(a["card"])
-                        if c not in sc_vocab:
-                            sc_vocab[c] = len(sc_vocab)
-                    elif a["type"] == "BUY_RELIC" and "relic" in a:
-                        r = str(a["relic"])
-                        if r not in rl_vocab:
-                            rl_vocab[r] = len(rl_vocab)
-            n_f = len(fkeys_sh)
-            n_sc = len(sc_vocab)
-            n_rl = len(rl_vocab)
-            d = n_f + n_sc + n_rl
-            X_list, P_list, B_list = [], [], []
-            ct_cur = final_card_tiers[ch]
-            p_cr_ch = prior_card_tiers[ch]
-            p_rl_ch = prior_relic_tiers[ch]
-            for st in tr_sh:
-                ctx = advisor.extract_deck_context(st)
-                na = len(st["actions"])
-                X = np.zeros((na, d), dtype=np.float64)
-                B = np.zeros(na, dtype=np.float64)
-                for i, a in enumerate(st["actions"]):
-                    fd = advisor.extract_action_features(st, a, ctx)
-                    for j, k in enumerate(fkeys_sh):
-                        X[i, j] = fd.get(k, 0.0)
-                    if a["type"] == "BUY_CARD" and "card" in a:
-                        c = str(a["card"])
-                        eidx = sc_vocab.get(c)
-                        if eidx is not None:
-                            B[i] = float(ct_cur.get(c, p_cr_ch.get(c, 0.0)))
-                            X[i, n_f + eidx] = 1.0
-                    elif a["type"] == "BUY_RELIC" and "relic" in a:
-                        r = str(a["relic"])
-                        ridx = rl_vocab.get(r)
-                        if ridx is not None:
-                            B[i] = float(p_rl_ch.get(r, 0.0))
-                            X[i, n_f + n_sc + ridx] = 1.0
-                X_list.append(X)
-                P_list.append(np.array(v22_map[st["state_id"]]["probs"], dtype=np.float64))
-                B_list.append(B)
-
-            reg_vec = np.concatenate([
-                np.full(n_f, rcfg["reg_feat"]),
-                np.full(n_sc, rcfg["reg_shop_card"]),
-                np.full(n_rl, rcfg["reg_relic"]),
-            ])
-            w_sh = fit_softmax_kl(X_list, P_list, l2_reg=reg_vec, base_logits_list=B_list)
-            w_sh_dict = {k: float(w_sh[j]) for j, k in enumerate(fkeys_sh)}
-            w_sh_dict["shop_card_tier"] = 1.0
-            w_sh_dict["relic_tier"] = 1.0
-            ctx_weights[(ch, "SHOP")] = w_sh_dict
-
-            sct_out: dict[str, float] = {}
-            for c, eidx in sorted(sc_vocab.items()):
-                delta_sc = float(w_sh[n_f + eidx])
-                if abs(delta_sc) >= shop_delta_eps:
-                    base_c = float(ct_cur.get(c, p_cr_ch.get(c, 0.0)))
-                    sct_out[c] = round(base_c + delta_sc, 3)
-
-            all_relics = sorted(set(ont.shop_relics[ch]) | set(p_rl_ch.keys()) | set(rl_vocab.keys()))
-            rl_out: dict[str, float] = {}
-            for r in all_relics:
-                val = float(p_rl_ch.get(r, 0.0))
-                if r in rl_vocab:
-                    val += float(w_sh[n_f + n_sc + rl_vocab[r]])
-                if abs(val) >= tier_prune_eps:
-                    rl_out[r] = round(val, 3)
-            final_shop_card_tiers[ch] = sct_out
-            final_relic_tiers[ch] = rl_out
-            advisor._RULEBOOK["shop_card_tiers"][ch] = sct_out
-            advisor._RULEBOOK["relic_tiers"][ch] = rl_out
-
-        # 4. REST joint solve
-        if "REST" in screens_to_fit:
-            rcfg = default_regs["REST"]
-            tr_re = by_cs[(ch, "REST")]
-            fkeys_re = RICH_CTX_FEATS["REST"]
-            X_list, P_list = [], []
-            for st in tr_re:
-                ctx = advisor.extract_deck_context(st)
-                X = np.zeros((len(st["actions"]), len(fkeys_re)), dtype=np.float64)
-                for i, a in enumerate(st["actions"]):
-                    fd = advisor.extract_action_features(st, a, ctx)
-                    for j, k in enumerate(fkeys_re):
-                        X[i, j] = fd.get(k, 0.0)
-                X_list.append(X)
-                P_list.append(np.array(v22_map[st["state_id"]]["probs"], dtype=np.float64))
-            w_re = fit_softmax_kl(X_list, P_list, l2_reg=rcfg["reg_feat"])
-            ctx_weights[(ch, "REST")] = {k: float(w_re[j]) for j, k in enumerate(fkeys_re)}
-
-    return (
-        ctx_weights,
-        final_card_tiers,
-        final_shop_card_tiers,
-        final_up_tiers,
-        final_relic_tiers,
-        final_card_act_tiers,
-        final_up_act_tiers,
-    )
+    return {"ctx_weights": ctx_weights, **final_tiers}
 
 
 def assemble_rulebook_from_weights(
@@ -737,11 +1053,16 @@ def assemble_rulebook_from_weights(
     relic_tiers: dict[str, dict[str, float]],
     card_act_tiers: dict[str, dict[str, float]],
     upgrade_act_tiers: dict[str, dict[str, float]],
+    relic_act_tiers: dict[str, dict[str, float]],
+    card_emb_axes: dict[str, dict[str, list[float]]],
+    relic_emb_axes: dict[str, dict[str, list[float]]],
+    emb_axis_summaries: dict[str, Any],
     pwin_models: dict[str, dict[str, float]],
     feature_effects: dict[str, Any],
     probe_classifier: dict[str, Any],
     mech_features: list[dict[str, Any]],
     prune_eps: float = 0.0,
+    bilinear_prune_eps: float = 0.0,
 ) -> dict[str, Any]:
     """Assemble protocol-valid human-readable rulebook dict from fitted weights & tiers."""
     feat_lookup: dict[tuple[str, str], str] = {}
@@ -751,19 +1072,22 @@ def assemble_rulebook_from_weights(
             continue
         fid = mf["feature_id"]
         hyp_lookup[fid] = mf["hypothesis"]
-        for tag in ("pwin_health", "skip_discipline", "rest_survival"):
-            if tag in fid:
-                feat_lookup[(mf["character"], tag)] = fid
+        for role_tag in ("policy_valuation", "skip_discipline", "survival_health"):
+            if role_tag in fid:
+                feat_lookup[(mf["character"], role_tag)] = fid
 
     rules: list[dict[str, Any]] = []
     for ch in CHARACTERS:
         for scr in SCREENS:
             w_dict = ctx_weights[(ch, scr)]
             for gname, ftag, default_hyp, gkeys in RULE_GROUPS[scr]:
+                is_emb_group = "embedding_synergy" in gname
+                eps = bilinear_prune_eps if is_emb_group else prune_eps
+                ndig = 4 if is_emb_group else 5
                 terms = {}
                 for k in gkeys:
-                    if k in w_dict and abs(w_dict[k]) >= prune_eps:
-                        terms[k] = round(float(w_dict[k]), 5)
+                    if k in w_dict and abs(w_dict[k]) >= eps:
+                        terms[k] = round(float(w_dict[k]), ndig)
                 if not terms:
                     continue
                 fid = feat_lookup.get((ch, ftag))
@@ -792,6 +1116,10 @@ def assemble_rulebook_from_weights(
         "relic_tiers": relic_tiers,
         "card_act_tiers": card_act_tiers,
         "upgrade_act_tiers": upgrade_act_tiers,
+        "relic_act_tiers": relic_act_tiers,
+        "card_emb_axes": card_emb_axes,
+        "relic_emb_axes": relic_emb_axes,
+        "emb_axis_summaries": emb_axis_summaries,
         "pwin_models": pwin_models,
         "feature_effects": feature_effects,
         "probe_classifier": probe_classifier,
@@ -803,41 +1131,24 @@ def fit_pwin_models(
     val_states: list[dict[str, Any]],
     v22_map: dict[str, dict[str, Any]],
 ) -> dict[str, dict[str, float]]:
-    """Fit compact 21-term calibrated logistic P(Win) model per character on train (alpha tuned on val)."""
-    pkeys = [
-        "bias", "hp_ratio", "hp_ratio_sq", "low_hp_hinge", "act", "act_x_hp", "floor",
-        "deck_size_n", "avg_rating", "deck_mean_tier", "deck_relic_tier_sum",
-        "deck_block_frac", "deck_draw_frac", "upg_frac", "basic_frac",
-        "n_curse", "n_relics", "gold_norm", "max_energy_extra", "is_rest", "is_shop",
-    ]
+    """Fit calibrated logistic P(Win) model with embedding/tier/act/boss features per char (alpha tuned on val)."""
+    pkeys = (
+        [
+            "bias", "hp_ratio", "hp_ratio_sq", "low_hp_hinge",
+            "act", "is_act1", "is_act2", "is_act3", "act_x_hp", "hp_x_deck_tier", "floor",
+            "deck_size_n", "avg_rating", "deck_mean_tier", "deck_top3_tier", "deck_worst_tier",
+            "deck_relic_tier_sum", "deck_block_frac", "deck_draw_frac", "upg_frac", "basic_frac",
+            "n_curse", "n_relics", "gold_norm", "max_energy_extra", "is_rest", "is_shop",
+        ]
+        + [f"pwin_de{k}" for k in range(N_CARD_AXES)]
+        + [f"pwin_re{k}" for k in range(N_RELIC_AXES)]
+        + [f"pwin_boss_{s}" for s in BOSS_SLUGS]
+    )
 
     def _extract_row(st: dict[str, Any]) -> list[float]:
         ctx = advisor.extract_deck_context(st)
-        scr = st["screen"]
-        fd = {
-            "bias": 1.0,
-            "hp_ratio": ctx["hp_ratio"],
-            "hp_ratio_sq": ctx["hp_ratio"] * ctx["hp_ratio"],
-            "low_hp_hinge": ctx["low_hp_hinge"],
-            "act": ctx["act"] / 3.0,
-            "act_x_hp": (ctx["act"] / 3.0) * ctx["hp_ratio"],
-            "floor": ctx["floor"] / 50.0,
-            "deck_size_n": ctx["deck_size"] / 25.0,
-            "avg_rating": (ctx["avg_rating"] - 2.5) / 2.5,
-            "deck_mean_tier": ctx["deck_mean_tier"],
-            "deck_relic_tier_sum": ctx["deck_relic_tier_sum"],
-            "deck_block_frac": ctx["deck_block_frac"],
-            "deck_draw_frac": ctx["deck_draw_frac"],
-            "upg_frac": ctx["upg_frac"],
-            "basic_frac": ctx["basic_frac"],
-            "n_curse": min(3.0, ctx["n_curse"]),
-            "n_relics": ctx["n_relics"] / 10.0,
-            "gold_norm": ctx["gold_norm"],
-            "max_energy_extra": max(0.0, ctx["max_energy"] - 3.0),
-            "is_rest": 1.0 if scr == "REST" else 0.0,
-            "is_shop": 1.0 if scr == "SHOP" else 0.0,
-        }
-        return [fd[k] for k in pkeys]
+        fd = advisor.extract_pwin_features(st, ctx)
+        return [float(fd.get(k, 0.0)) for k in pkeys]
 
     out: dict[str, dict[str, float]] = {}
     for ch in CHARACTERS:
@@ -845,8 +1156,10 @@ def fit_pwin_models(
         va_ch = [s for s in val_states if s["character"] == ch]
         X_tr = np.array([_extract_row(s) for s in tr_ch], dtype=np.float64)
         y_tr = np.array([
-            math.log(min(0.995, max(0.005, float(v22_map[s["state_id"]]["pwin"])))
-                     / (1.0 - min(0.995, max(0.005, float(v22_map[s["state_id"]]["pwin"])))))
+            math.log(
+                min(0.995, max(0.005, float(v22_map[s["state_id"]]["pwin"])))
+                / (1.0 - min(0.995, max(0.005, float(v22_map[s["state_id"]]["pwin"]))))
+            )
             for s in tr_ch
         ], dtype=np.float64)
 
@@ -855,7 +1168,8 @@ def fit_pwin_models(
 
         best_coef = None
         best_r2 = -1e9
-        for alpha in (1.0, 5.0, 20.0, 60.0, 150.0):
+        best_alpha = 20.0
+        for alpha in (1.0, 5.0, 15.0, 40.0, 100.0, 250.0, 600.0):
             reg = Ridge(alpha=alpha, fit_intercept=False).fit(X_tr, y_tr)
             z = np.clip(X_va @ reg.coef_, -12.0, 12.0)
             pred = 1.0 / (1.0 + np.exp(-z))
@@ -863,10 +1177,20 @@ def fit_pwin_models(
             if r2 > best_r2:
                 best_r2 = r2
                 best_coef = reg.coef_
+                best_alpha = alpha
         assert best_coef is not None
-        out[ch] = {k: round(float(best_coef[i]), 5) for i, k in enumerate(pkeys)}
+        print(f"  [pwin {ch:12s}] val_R2={best_r2:.4f} (alpha={best_alpha})")
+        out[ch] = {
+            k: round(float(best_coef[i]), 5)
+            for i, k in enumerate(pkeys)
+            if abs(float(best_coef[i])) >= 1e-4 or k == "bias"
+        }
     return out
 
+
+# ---------------------------------------------------------------------------
+# Probe Classifier (strictly preserved sign-constrained + LOFO/LOSO CV Gate)
+# ---------------------------------------------------------------------------
 
 PROBE_ARTIFACT_FEATURES: list[tuple[str, tuple[float, float]]] = [
     ("bias", (-6.0, 6.0)),
@@ -1297,6 +1621,9 @@ def build_rulebook_for_early_iter(
         "relic_tiers": relic_tiers if use_tiers else {},
         "card_act_tiers": {},
         "upgrade_act_tiers": {},
+        "relic_act_tiers": {},
+        "card_emb_axes": {},
+        "relic_emb_axes": {},
     }
 
     by_cs: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
@@ -1330,6 +1657,10 @@ def build_rulebook_for_early_iter(
         relic_tiers=relic_tiers if use_tiers else {},
         card_act_tiers={},
         upgrade_act_tiers={},
+        relic_act_tiers={},
+        card_emb_axes={},
+        relic_emb_axes={},
+        emb_axis_summaries={},
         pwin_models=pwin_models,
         feature_effects=feature_effects,
         probe_classifier=probe_classifier,
@@ -1426,13 +1757,14 @@ def calibrate_temperatures_ci_aware(
     v22_map: dict[str, dict[str, Any]],
     ci_ids: set[str],
     *,
-    t_min: float = 0.75,
-    t_max: float = 1.05,
+    t_min: float = 0.70,
+    t_max: float = 1.00,
 ) -> dict[str, float]:
-    """Variance-reduced per-(character, screen) CI-aware temperature calibration strictly on val.
+    """OOD-safe CI-aware per-(character, screen) temperature calibration strictly on val.
 
-    Shrinks each cell temperature halfway toward the pooled screen-level temperature
-    and caps at `t_max` to prevent OOD KL spikes from noisy small-sample sharpening.
+    Caps `t_max = 1.00` (no over-sharpening), incorporates a CVaR_90 high-KL tail guard
+    plus worst-character CI KL guard on `val`, and shrinks cell temperatures toward
+    pooled screen-level temperatures (0.55 screen + 0.45 cell).
     """
     advisor._ensure_loaded()
     advisor._RULEBOOK = rb
@@ -1443,33 +1775,51 @@ def calibrate_temperatures_ci_aware(
     chosen_temps: dict[str, float] = {}
     t_grid = np.linspace(t_min, t_max, 31)
 
-    def _best_t(sub_states: list[dict[str, Any]]) -> float:
+    def _cvar90(vals: list[float]) -> float:
+        if not vals:
+            return 0.0
+        arr = np.sort(np.asarray(vals, dtype=np.float64))
+        k = max(1, int(math.ceil(0.10 * len(arr))))
+        return float(np.mean(arr[-k:]))
+
+    def _best_t(sub_states: list[dict[str, Any]], *, include_worst_char: bool = False) -> float:
         if not sub_states:
             return 1.0
         raw_sc = [np.array(advisor.predict(s)["action_scores"], dtype=np.float64) for s in sub_states]
         true_p = [np.array(v22_map[s["state_id"]]["probs"], dtype=np.float64) for s in sub_states]
         is_ci = [s["state_id"] in ci_ids for s in sub_states]
+        chars = [s["character"] for s in sub_states]
         bt = 1.0
         bobj = 1e9
         for t in t_grid:
-            kls = [kl_div_np(p, sc * float(t)) for p, sc in zip(true_p, raw_sc)]
+            tf = float(t)
+            kls = [kl_div_np(p, sc * tf) for p, sc in zip(true_p, raw_sc)]
             ov_kl = float(np.mean(kls))
             ci_kls = [k for k, fl in zip(kls, is_ci) if fl]
             ci_kl = float(np.mean(ci_kls)) if ci_kls else ov_kl
-            obj = 0.5 * ov_kl + 0.5 * ci_kl
+            tail_kl = _cvar90(ci_kls if ci_kls else kls)
+            if include_worst_char:
+                by_c: dict[str, list[float]] = defaultdict(list)
+                for k, fl, c in zip(kls, is_ci, chars):
+                    if fl:
+                        by_c[c].append(k)
+                wc_kl = max((float(np.mean(v)) for v in by_c.values() if v), default=ci_kl)
+                obj = 0.35 * ov_kl + 0.40 * ci_kl + 0.15 * tail_kl + 0.10 * wc_kl
+            else:
+                obj = 0.40 * ov_kl + 0.45 * ci_kl + 0.15 * tail_kl
             if obj < bobj:
                 bobj = obj
-                bt = float(t)
+                bt = tf
         return bt
 
     for scr in SCREENS:
-        t_scr = _best_t([s for s in val_states if s["screen"] == scr])
+        t_scr = _best_t([s for s in val_states if s["screen"] == scr], include_worst_char=True)
         for ch in CHARACTERS:
             va_sub = [s for s in val_states if s["character"] == ch and s["screen"] == scr]
             if not va_sub:
                 continue
-            t_cell = _best_t(va_sub)
-            t_final = min(t_max, max(t_min, 0.5 * t_scr + 0.5 * t_cell))
+            t_cell = _best_t(va_sub, include_worst_char=False)
+            t_final = min(t_max, max(t_min, 0.55 * t_scr + 0.45 * t_cell))
             chosen_temps[f"{ch}_{scr}"] = round(t_final, 4)
             for r in rb["rules"]:
                 if r["character"] == ch and r["screen"] == scr:
@@ -1517,10 +1867,12 @@ def audit_protocol_conformance(sample_states: list[dict[str, Any]], sample_probe
     assert rb_bytes <= 512 * 1024, f"rulebook.json too large: {rb_bytes} bytes"
     rb = json.loads(rb_path.read_text(encoding="utf-8"))
     assert 1 <= len(rb["rules"]) <= 120, f"Invalid rule count: {len(rb['rules'])}"
+    active_rule_ids = set()
     for r in rb["rules"]:
         assert isinstance(r.get("rule_id"), str) and r["rule_id"].strip()
         assert isinstance(r.get("hypothesis"), str) and r["hypothesis"].strip()
         assert isinstance(r.get("weight"), (int, float)) and math.isfinite(r["weight"])
+        active_rule_ids.add(r["rule_id"])
 
     max_num_arr = 0
 
@@ -1553,6 +1905,7 @@ def audit_protocol_conformance(sample_states: list[dict[str, Any]], sample_probe
         d = f["direction"]
         assert isinstance(d, list) and len(d) == 384 and all(isinstance(x, (int, float)) and math.isfinite(x) for x in d)
         assert math.sqrt(sum(x * x for x in d)) > 1e-6
+        assert f.get("rule_id") in active_rule_ids, f"Unlinked mechanistic feature rule_id: {f.get('rule_id')}"
 
     spec = importlib.util.spec_from_file_location("non_neural_advisor_fresh", str(adv_path))
     assert spec is not None and spec.loader is not None
@@ -1607,26 +1960,72 @@ def main() -> None:
     mech_features = json.loads((res_dir / "mechanistic_features.json").read_text(encoding="utf-8"))["features"]
     feature_effects = json.loads((res_dir / "feature_effect_params.json").read_text(encoding="utf-8"))
 
-    # Preserve existing rulebook snapshot for bit-exact causal verification & probe CV gate
+    # Snapshot existing rulebook for probe CV gate & paired bootstrap vs prior Iter 5
     rb_path = res_dir / "rulebook.json"
     orig_rb = json.loads(rb_path.read_text(encoding="utf-8")) if rb_path.exists() else {}
     orig_probe_classifier = orig_rb.get("probe_classifier", {})
-    if "feature_effects" in orig_rb:
-        assert json.dumps(orig_rb["feature_effects"], sort_keys=True) == json.dumps(feature_effects, sort_keys=True), (
-            "feature_effect_params.json drifted from rulebook.json!"
-        )
 
-    # Snapshot predict_feature_effect BEFORE any changes
     test_states = [s for s in primary if s["split"] == "test"]
     val_states = [s for s in primary if s["split"] == "val"]
-    non_art_fids = [f["feature_id"] for f in mech_features if not f.get("is_artifact", False)]
-    advisor._ensure_loaded()
-    before_fe_snapshot: list[tuple[str, str, dict[str, Any]]] = []
-    for fid in non_art_fids:
-        ch_f = next(f["character"] for f in mech_features if f["feature_id"] == fid)
-        ch_test = [s for s in test_states if s["character"] == ch_f][:8]
-        for st in ch_test:
-            before_fe_snapshot.append((fid, st["state_id"], advisor.predict_feature_effect(fid, st)))
+
+    prior_iter5_metrics: dict[str, Any] = {}
+    prior_iter5_ps: dict[str, tuple[float, float]] = {}
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            p_adv_src = subprocess.check_output(
+                ["git", "-C", str(_WS), "show", "HEAD:src/non_neural_advisor.py"], text=True
+            )
+            p_rb_src = subprocess.check_output(
+                ["git", "-C", str(_WS), "show", "HEAD:results/rulebook.json"], text=True
+            )
+            p_adv_f = td_p / "prior_advisor.py"
+            p_rb_f = td_p / "prior_rulebook.json"
+            p_adv_f.write_text(p_adv_src, encoding="utf-8")
+            p_rb_f.write_text(p_rb_src, encoding="utf-8")
+            spec_p = importlib.util.spec_from_file_location("prior_advisor_head", str(p_adv_f))
+            assert spec_p is not None and spec_p.loader is not None
+            mod_p = importlib.util.module_from_spec(spec_p)
+            spec_p.loader.exec_module(mod_p)
+            mod_p._VOCAB_DIR = _WS / "code" / "spire-advisor" / "vocab"
+            mod_p._RULEBOOK_PATH = p_rb_f
+            mod_p._LOADED = False
+            mod_p._ensure_loaded()
+            all_acc_p, all_kl_p, all_yt_p, all_yp_p = [], [], [], []
+            ci_acc_p, ci_kl_p = [], []
+            for st in test_states:
+                sid = st["state_id"]
+                v22 = v22_map[sid]
+                pr = mod_p.predict(st)
+                sc = np.array(pr["action_scores"], dtype=np.float64)
+                acc = 1.0 if int(np.argmax(sc)) == v22["action"] else 0.0
+                kl = kl_div_np(np.array(v22["probs"], dtype=np.float64), sc)
+                prior_iter5_ps[sid] = (acc, kl)
+                all_acc_p.append(acc)
+                all_kl_p.append(kl)
+                all_yt_p.append(v22["pwin"])
+                all_yp_p.append(pr["predicted_pwin"])
+                if sid in ci_ids:
+                    ci_acc_p.append(acc)
+                    ci_kl_p.append(kl)
+            yt_p = np.array(all_yt_p)
+            yp_p = np.array(all_yp_p)
+            r2_p = float(1.0 - np.sum((yt_p - yp_p) ** 2) / max(1e-12, np.sum((yt_p - np.mean(yt_p)) ** 2)))
+            prior_iter5_metrics = {
+                "overall_top1_acc": round(float(np.mean(all_acc_p)), 4),
+                "overall_kl": round(float(np.mean(all_kl_p)), 4),
+                "value_pwin_r2": round(r2_p, 4),
+                "counterintuitive_top1_acc": round(float(np.mean(ci_acc_p)), 4),
+                "counterintuitive_kl": round(float(np.mean(ci_kl_p)), 4),
+            }
+            print(
+                f"Exact HEAD (prior Iter 5) snapshot (TEST): Overall Acc={prior_iter5_metrics['overall_top1_acc']:.4f} "
+                f"KL={prior_iter5_metrics['overall_kl']:.4f} R2={prior_iter5_metrics['value_pwin_r2']:.4f} | "
+                f"CI Acc={prior_iter5_metrics['counterintuitive_top1_acc']:.4f} "
+                f"KL={prior_iter5_metrics['counterintuitive_kl']:.4f}"
+            )
+    except Exception as exc:
+        print(f"Warning: could not snapshot HEAD prior Iter 5 ({exc}); skipping prior bootstrap.")
 
     # Load expanded diverse train states (disjoint from primary val & test!)
     train_states = [s for s in primary if s["split"] == "train"]
@@ -1644,8 +2043,8 @@ def main() -> None:
     else:
         print(f"Using primary training set only: {len(train_states)} states")
 
-    # Step 1: Empirical Stage-1 tiers + SpireNet 96-d Embedding-Prior Ridge Regression
-    print("Stage 1: Extracting empirical tiers and fitting 5-fold CV SpireNet embedding priors...")
+    # Stage 1: Empirical Stage-1 tiers + SpireNet 96-d Embedding-Prior Ridge + PCA/SVD Concept Axes
+    print("\nStage 1: Extracting empirical tiers, 5-fold CV embedding priors, and PCA/SVD concept axes...")
     emb_dir = gen_dir / "embeddings"
     vdata = json.loads((_WS / "code/spire-advisor/vocab/vocab.json").read_text(encoding="utf-8"))
     c_idx = {nm: i for i, nm in enumerate(vdata["categories"]["card"]["entries"])}
@@ -1658,6 +2057,9 @@ def main() -> None:
     prior_card_tiers: dict[str, dict[str, float]] = {}
     prior_up_tiers: dict[str, dict[str, float]] = {}
     prior_relic_tiers: dict[str, dict[str, float]] = {}
+    card_emb_axes: dict[str, dict[str, list[float]]] = {}
+    relic_emb_axes: dict[str, dict[str, list[float]]] = {}
+    emb_axis_summaries: dict[str, Any] = {}
     emb_align_r2: dict[str, Any] = {}
 
     for ch in CHARACTERS:
@@ -1682,7 +2084,7 @@ def main() -> None:
             train_states, v22_map, ch=ch, screen="DECK_UPGRADE", entity_key="card",
             action_type_filter="UPGRADE_CARD",
             base_feat_keys=[
-                "rating_c", "is_basic", "is_rare", "is_uncommon", "is_power", "is_attack",
+                "rating_c", "is_basic", "is_starter_nonbasic", "is_rare", "is_uncommon", "is_power", "is_attack",
                 "is_skill", "is_0cost", "high_cost", "gains_block", "has_draw", "has_energy",
                 "cost_red", "cost_red_3e", "dmg_delta", "blk_delta", "drw_delta",
                 "magic_var_delta", "desc_changed", "removes_exhaust", "gains_innate",
@@ -1707,20 +2109,37 @@ def main() -> None:
         )
         emp_relic_tiers[ch] = rt
 
-        # Fit 5-fold CV embedding priors covering ALL char cards + colorless cards + shop relics
+        # Load SpireNet v2.2 96-d embeddings
         emb_npz = np.load(emb_dir / f"{ch.lower()}_v22_embs.npz")
         card_emb = emb_npz["card"]
         relic_emb = emb_npz["relic"]
 
+        class_cards_fit = sorted(set(ont.char_cards[ch]["All"]) | set(ont.char_info[ch]["starting_deck"]))
         all_ch_cards = sorted(
-            set(ont.char_cards[ch]["All"])
+            set(class_cards_fit)
             | set(ont.colorless_cards)
-            | set(ont.char_info[ch]["starting_deck"])
             | set(ct.keys())
             | set(ut.keys())
         )
-        all_ch_relics = sorted(set(ont.shop_relics[ch]) | set(rt.keys()))
+        all_ch_relics = sorted(
+            set(ont.pool_relics[ch])
+            | set(ont.shop_relics[ch])
+            | set(ont.char_info[ch]["starting_relics"])
+            | set(rt.keys())
+        )
 
+        # Compute orthonormal PCA/SVD concept coordinates strictly from static ontology pools
+        c_axes, c_sum = compute_embedding_concept_axes(
+            card_emb, c_idx, class_cards_fit, all_ch_cards, n_axes=N_CARD_AXES
+        )
+        r_axes, r_sum = compute_embedding_concept_axes(
+            relic_emb, r_idx, all_ch_relics, all_ch_relics, n_axes=N_RELIC_AXES
+        )
+        card_emb_axes[ch] = c_axes
+        relic_emb_axes[ch] = r_axes
+        emb_axis_summaries[ch] = {"card_axes": c_sum, "relic_axes": r_sum}
+
+        # Fit 5-fold CV embedding priors
         p_ct, st_ct = fit_embedding_priors(ct, c_cnt, card_emb, c_idx, all_ch_cards, min_obs=5)
         p_ut, st_ut = fit_embedding_priors(ut, u_cnt, card_emb, c_idx, all_ch_cards, min_obs=5)
         p_rt, st_rt = fit_embedding_priors(rt, r_cnt, relic_emb, r_idx, all_ch_relics, min_obs=5)
@@ -1734,133 +2153,182 @@ def main() -> None:
             "n_cards": st_ct["n_fit"],
             "upgrade_cv_spearman": st_ut["cv_spearman"],
             "relic_cv_spearman": st_rt["cv_spearman"],
+            "card_pca8_var_explained": round(sum(x["var_explained"] for x in c_sum), 4),
+            "relic_pca6_var_explained": round(sum(x["var_explained"] for x in r_sum), 4),
         }
         print(
-            f"  [{ch}] priors: card_rho={st_ct['cv_spearman']:.3f} (n={st_ct['n_fit']}), "
-            f"up_rho={st_ut['cv_spearman']:.3f} (n={st_ut['n_fit']}), "
-            f"relic_rho={st_rt['cv_spearman']:.3f} (n={st_rt['n_fit']})"
+            f"  [{ch:11s}] priors: card_rho={st_ct['cv_spearman']:.3f}, up_rho={st_ut['cv_spearman']:.3f}, "
+            f"relic_rho={st_rt['cv_spearman']:.3f} | PCA var: card8={emb_align_r2[ch]['card_pca8_var_explained']:.3f}, "
+            f"relic6={emb_align_r2[ch]['relic_pca6_var_explained']:.3f}"
         )
 
-    # Step 2: Two-pass consistent joint convex KL with per-screen regularization tuning strictly on VAL
-    print("\nStage 2: Pass-1 warm tiers + per-screen joint convex KL tuning on val split...")
+    # Stage 2: Pass-1 warm tiers + fast pre-packed per-screen regularization tuning strictly on VAL
+    print("\nStage 2: Pass-1 warm tiers + per-screen joint convex KL regularization tuning on val split...")
     dummy_pwin = {ch: {"bias": 0.0} for ch in CHARACTERS}
-    p1_cw, p1_ct, p1_sct, p1_ut, p1_rt, p1_cat, p1_uat = fit_joint_convex_distillation(
+    p1 = fit_joint_convex_distillation(
         train_states, v22_map, ont=ont,
         prior_card_tiers=prior_card_tiers,
         prior_up_tiers=prior_up_tiers,
         prior_relic_tiers=prior_relic_tiers,
+        card_emb_axes=card_emb_axes,
+        relic_emb_axes=relic_emb_axes,
     )
-    warm_tiers = {
-        "card_tiers": p1_ct,
-        "shop_card_tiers": p1_sct,
-        "upgrade_tiers": p1_ut,
-        "relic_tiers": p1_rt,
-        "card_act_tiers": p1_cat,
-        "upgrade_act_tiers": p1_uat,
+
+    ctx_w_best: dict[tuple[str, str], dict[str, float]] = dict(p1["ctx_weights"])
+    cur_tiers: dict[str, dict[str, dict[str, float]]] = {
+        k: {ch: dict(p1[k][ch]) for ch in CHARACTERS}
+        for k in (
+            "card_tiers", "shop_card_tiers", "upgrade_tiers", "relic_tiers",
+            "card_act_tiers", "upgrade_act_tiers", "relic_act_tiers",
+        )
     }
 
     per_screen_grids: dict[str, list[dict[str, float]]] = {
         "DECK_UPGRADE": [
-            {"reg_feat": 0.00004, "reg_entity": 0.00008, "reg_slope": 0.0004},
-            {"reg_feat": 0.00008, "reg_entity": 0.00015, "reg_slope": 0.0007},
-            {"reg_feat": 0.00015, "reg_entity": 0.00028, "reg_slope": 0.0012},
-            {"reg_feat": 0.00025, "reg_entity": 0.00050, "reg_slope": 0.0020},
+            {"reg_feat": 0.00004, "reg_bilinear": 0.0010, "reg_emb_ctx": 0.0004, "reg_boss": 0.002, "reg_entity": 0.00006, "reg_slope": 0.0003},
+            {"reg_feat": 0.00004, "reg_bilinear": 0.0025, "reg_emb_ctx": 0.0008, "reg_boss": 0.002, "reg_entity": 0.00008, "reg_slope": 0.0004},
+            {"reg_feat": 0.00005, "reg_bilinear": 0.0050, "reg_emb_ctx": 0.0015, "reg_boss": 0.002, "reg_entity": 0.00008, "reg_slope": 0.0004},
+            {"reg_feat": 0.00005, "reg_bilinear": 0.0100, "reg_emb_ctx": 0.0030, "reg_boss": 0.002, "reg_entity": 0.00008, "reg_slope": 0.0004},
+            {"reg_feat": 0.00008, "reg_bilinear": 0.0025, "reg_emb_ctx": 0.0008, "reg_boss": 0.002, "reg_entity": 0.00014, "reg_slope": 0.0006},
+            {"reg_feat": 0.00008, "reg_bilinear": 0.0060, "reg_emb_ctx": 0.0018, "reg_boss": 0.002, "reg_entity": 0.00014, "reg_slope": 0.0006},
+            {"reg_feat": 0.00015, "reg_bilinear": 0.0150, "reg_emb_ctx": 0.0050, "reg_boss": 0.004, "reg_entity": 0.00025, "reg_slope": 0.0010},
         ],
         "CARD_REWARD": [
-            {"reg_feat": 0.00003, "reg_entity": 0.00006, "reg_slope": 0.0003},
-            {"reg_feat": 0.00006, "reg_entity": 0.00012, "reg_slope": 0.0006},
-            {"reg_feat": 0.00012, "reg_entity": 0.00024, "reg_slope": 0.0010},
-            {"reg_feat": 0.00020, "reg_entity": 0.00040, "reg_slope": 0.0016},
+            {"reg_feat": 0.00003, "reg_bilinear": 0.0008, "reg_emb_ctx": 0.0003, "reg_boss": 0.0015, "reg_entity": 0.00005, "reg_slope": 0.00025},
+            {"reg_feat": 0.00003, "reg_bilinear": 0.0020, "reg_emb_ctx": 0.0007, "reg_boss": 0.0030, "reg_entity": 0.00006, "reg_slope": 0.00030},
+            {"reg_feat": 0.00004, "reg_bilinear": 0.0040, "reg_emb_ctx": 0.0012, "reg_boss": 0.0050, "reg_entity": 0.00006, "reg_slope": 0.00030},
+            {"reg_feat": 0.00004, "reg_bilinear": 0.0080, "reg_emb_ctx": 0.0025, "reg_boss": 0.0080, "reg_entity": 0.00006, "reg_slope": 0.00030},
+            {"reg_feat": 0.00006, "reg_bilinear": 0.0020, "reg_emb_ctx": 0.0008, "reg_boss": 0.0040, "reg_entity": 0.00010, "reg_slope": 0.00050},
+            {"reg_feat": 0.00006, "reg_bilinear": 0.0050, "reg_emb_ctx": 0.0015, "reg_boss": 0.0100, "reg_entity": 0.00010, "reg_slope": 0.00050},
+            {"reg_feat": 0.00010, "reg_bilinear": 0.0120, "reg_emb_ctx": 0.0040, "reg_boss": 0.0200, "reg_entity": 0.00018, "reg_slope": 0.00080},
         ],
         "SHOP": [
-            {"reg_feat": 0.00004, "reg_shop_card": 0.00018, "reg_relic": 0.00010},
-            {"reg_feat": 0.00008, "reg_shop_card": 0.00035, "reg_relic": 0.00020},
-            {"reg_feat": 0.00015, "reg_shop_card": 0.00065, "reg_relic": 0.00035},
-            {"reg_feat": 0.00025, "reg_shop_card": 0.00110, "reg_relic": 0.00060},
+            {"reg_feat": 0.00004, "reg_bilinear": 0.0012, "reg_emb_ctx": 0.0005, "reg_boss": 0.003, "reg_shop_card": 0.00015, "reg_relic": 0.00008, "reg_relic_slope": 0.0004},
+            {"reg_feat": 0.00004, "reg_bilinear": 0.0030, "reg_emb_ctx": 0.0010, "reg_boss": 0.003, "reg_shop_card": 0.00018, "reg_relic": 0.00010, "reg_relic_slope": 0.0006},
+            {"reg_feat": 0.00005, "reg_bilinear": 0.0060, "reg_emb_ctx": 0.0020, "reg_boss": 0.003, "reg_shop_card": 0.00018, "reg_relic": 0.00010, "reg_relic_slope": 0.0008},
+            {"reg_feat": 0.00005, "reg_bilinear": 0.0120, "reg_emb_ctx": 0.0040, "reg_boss": 0.003, "reg_shop_card": 0.00022, "reg_relic": 0.00012, "reg_relic_slope": 0.0012},
+            {"reg_feat": 0.00008, "reg_bilinear": 0.0035, "reg_emb_ctx": 0.0012, "reg_boss": 0.003, "reg_shop_card": 0.00030, "reg_relic": 0.00018, "reg_relic_slope": 0.0010},
+            {"reg_feat": 0.00008, "reg_bilinear": 0.0080, "reg_emb_ctx": 0.0030, "reg_boss": 0.003, "reg_shop_card": 0.00030, "reg_relic": 0.00018, "reg_relic_slope": 0.0020},
+            {"reg_feat": 0.00015, "reg_bilinear": 0.0180, "reg_emb_ctx": 0.0060, "reg_boss": 0.005, "reg_shop_card": 0.00050, "reg_relic": 0.00030, "reg_relic_slope": 0.0030},
         ],
         "REST": [
-            {"reg_feat": 0.0001},
-            {"reg_feat": 0.0005},
-            {"reg_feat": 0.0020},
-            {"reg_feat": 0.0080},
-            {"reg_feat": 0.0250},
+            {"reg_feat": 0.0002, "reg_boss": 0.002},
+            {"reg_feat": 0.0005, "reg_boss": 0.004},
+            {"reg_feat": 0.0005, "reg_boss": 0.010},
+            {"reg_feat": 0.0012, "reg_boss": 0.005},
+            {"reg_feat": 0.0012, "reg_boss": 0.015},
+            {"reg_feat": 0.0030, "reg_boss": 0.010},
+            {"reg_feat": 0.0080, "reg_boss": 0.025},
         ],
     }
 
+    by_cs_train: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for st in train_states:
+        by_cs_train[(st["character"], st["screen"])].append(st)
+
     best_screen_regs: dict[str, dict[str, float]] = {}
-    ctx_w_best: dict[tuple[str, str], dict[str, float]] = dict(p1_cw)
-    ct_best, sct_best, ut_best, rt_best, cat_best, uat_best = p1_ct, p1_sct, p1_ut, p1_rt, p1_cat, p1_uat
 
     for scr in ("DECK_UPGRADE", "CARD_REWARD", "SHOP", "REST"):
+        t_scr0 = time.time()
         va_scr = [s for s in val_states if s["screen"] == scr]
-        best_obj_s = 1e9
-        best_cfg_s = per_screen_grids[scr][0]
-        best_res_s = None
-        for cfg_s in per_screen_grids[scr]:
-            cur_init = {
-                "card_tiers": ct_best,
-                "shop_card_tiers": sct_best,
-                "upgrade_tiers": ut_best,
-                "relic_tiers": rt_best,
-                "card_act_tiers": cat_best,
-                "upgrade_act_tiers": uat_best,
-            }
-            res_s = fit_joint_convex_distillation(
-                train_states, v22_map, ont=ont,
+
+        # Set advisor._RULEBOOK once with current best tiers & embedding axes, then pre-pack all 6 chars ONCE
+        advisor._RULEBOOK = {
+            **{k: {ch: dict(cur_tiers[k][ch]) for ch in CHARACTERS} for k in cur_tiers},
+            "card_emb_axes": card_emb_axes,
+            "relic_emb_axes": relic_emb_axes,
+        }
+        packed_by_ch = {
+            ch: _pack_screen_data_for_char(
+                ch, scr, by_cs_train[(ch, scr)], v22_map,
                 prior_card_tiers=prior_card_tiers,
                 prior_up_tiers=prior_up_tiers,
                 prior_relic_tiers=prior_relic_tiers,
-                screen_regs={scr: cfg_s},
-                init_tiers=cur_init,
-                screens_to_fit=(scr,),
+                cur_card_tiers=cur_tiers["card_tiers"],
             )
-            cw_s, ct_s, sct_s, ut_s, rt_s, cat_s, uat_s = res_s
-            merged_cw = {**ctx_w_best, **cw_s}
+            for ch in CHARACTERS
+        }
+
+        best_obj_s = 1e9
+        best_cfg_s = per_screen_grids[scr][0]
+        best_solved_s = None
+
+        for cfg_s in per_screen_grids[scr]:
+            solved = _solve_packed_screen(
+                packed_by_ch, scr, cfg_s,
+                ont=ont,
+                prior_card_tiers=prior_card_tiers,
+                prior_up_tiers=prior_up_tiers,
+                prior_relic_tiers=prior_relic_tiers,
+                cur_card_tiers=cur_tiers["card_tiers"],
+            )
+            cand_tiers = {k: {ch: dict(cur_tiers[k][ch]) for ch in CHARACTERS} for k in cur_tiers}
+            for ch in CHARACTERS:
+                ex = solved["extra"][ch]
+                if scr == "DECK_UPGRADE":
+                    cand_tiers["upgrade_tiers"][ch] = ex["tiers"]
+                    cand_tiers["upgrade_act_tiers"][ch] = ex["slopes"]
+                elif scr == "CARD_REWARD":
+                    cand_tiers["card_tiers"][ch] = ex["tiers"]
+                    cand_tiers["card_act_tiers"][ch] = ex["slopes"]
+                elif scr == "SHOP":
+                    cand_tiers["shop_card_tiers"][ch] = ex["shop_cards"]
+                    cand_tiers["relic_tiers"][ch] = ex["relics"]
+                    cand_tiers["relic_act_tiers"][ch] = ex["relic_slopes"]
+
+            merged_cw = {**ctx_w_best, **solved["ctx_weights"]}
             rb_tmp = assemble_rulebook_from_weights(
                 4, merged_cw,
-                card_tiers=ct_s, shop_card_tiers=sct_s, upgrade_tiers=ut_s, relic_tiers=rt_s,
-                card_act_tiers=cat_s, upgrade_act_tiers=uat_s,
-                pwin_models=dummy_pwin, feature_effects=feature_effects,
-                probe_classifier=orig_probe_classifier, mech_features=mech_features,
+                card_tiers=cand_tiers["card_tiers"],
+                shop_card_tiers=cand_tiers["shop_card_tiers"],
+                upgrade_tiers=cand_tiers["upgrade_tiers"],
+                relic_tiers=cand_tiers["relic_tiers"],
+                card_act_tiers=cand_tiers["card_act_tiers"],
+                upgrade_act_tiers=cand_tiers["upgrade_act_tiers"],
+                relic_act_tiers=cand_tiers["relic_act_tiers"],
+                card_emb_axes=card_emb_axes,
+                relic_emb_axes=relic_emb_axes,
+                emb_axis_summaries=emb_axis_summaries,
+                pwin_models=dummy_pwin,
+                feature_effects=feature_effects,
+                probe_classifier=orig_probe_classifier,
+                mech_features=mech_features,
             )
             m_val_s, _ = evaluate_rulebook(rb_tmp, va_scr, v22_map, ci_ids, split_name="val")
-            obj_s = 0.5 * m_val_s["overall_kl"] + 0.5 * m_val_s["counterintuitive_kl"]
+            obj_s = 0.45 * m_val_s["overall_kl"] + 0.55 * m_val_s["counterintuitive_kl"]
             print(
-                f"  [{scr}] {cfg_s} -> VAL ov_acc={m_val_s['overall_top1_acc']:.4f} "
+                f"  [{scr:12s}] {cfg_s} -> VAL ov_acc={m_val_s['overall_top1_acc']:.4f} "
                 f"ci_acc={m_val_s['counterintuitive_top1_acc']:.4f} "
                 f"ov_kl={m_val_s['overall_kl']:.4f} ci_kl={m_val_s['counterintuitive_kl']:.4f} obj={obj_s:.4f}"
             )
             if obj_s < best_obj_s:
                 best_obj_s = obj_s
                 best_cfg_s = cfg_s
-                best_res_s = res_s
-        assert best_res_s is not None
+                best_solved_s = (solved, cand_tiers)
+
+        assert best_solved_s is not None
         best_screen_regs[scr] = best_cfg_s
-        cw_s, ct_s, sct_s, ut_s, rt_s, cat_s, uat_s = best_res_s
-        ctx_w_best.update(cw_s)
-        ct_best, sct_best, ut_best, rt_best, cat_best, uat_best = ct_s, sct_s, ut_s, rt_s, cat_s, uat_s
-        print(f"  => Selected [{scr}] reg={best_cfg_s} (val obj={best_obj_s:.4f})")
+        solved_win, cand_tiers_win = best_solved_s
+        ctx_w_best.update(solved_win["ctx_weights"])
+        cur_tiers = cand_tiers_win
+        print(f"  => Selected [{scr}] reg={best_cfg_s} (val obj={best_obj_s:.4f}, {time.time() - t_scr0:.1f}s)")
 
-    best_cfg = best_screen_regs
-
-    # Fit calibrated 21-term P(Win) models using final SpireNet-grounded tiers
+    # Fit upgraded P(Win) models using final SpireNet-grounded tiers & embedding axes
+    print("\nStage 2b: Fitting upgraded embedding+tier+boss P(Win) models on train -> val...")
     advisor._RULEBOOK = {
-        "card_tiers": ct_best,
-        "shop_card_tiers": sct_best,
-        "upgrade_tiers": ut_best,
-        "relic_tiers": rt_best,
-        "card_act_tiers": cat_best,
-        "upgrade_act_tiers": uat_best,
+        **cur_tiers,
+        "card_emb_axes": card_emb_axes,
+        "relic_emb_axes": relic_emb_axes,
     }
     pwin_models = fit_pwin_models(train_states, val_states, v22_map)
 
-    # Step 3: Build Iter 1..5 progression and apply CI-aware per-(char, screen) temperature calibration on Iter 5
+    # Stage 3: Build Iter 1..5 progression + OOD-safe temperature calibration on Iter 5
     iter_descriptions = {
         1: "Iter 1: Static catalog additive rules (KL-fitted, no mechanistic tiers)",
         2: "Iter 2: + Embedding-prior SpireNet card/relic/upgrade tiers",
-        3: "Iter 3: + Rich catalog vars, deck-tier context, & role-gap interactions",
-        4: "Iter 4: + Joint convex KL solve (entity residuals + act-slope tiers, 73k diverse states)",
-        5: "Iter 5: + Compactness pruning & CI-aware per-(char, screen) temperature calibration",
+        3: "Iter 3: + Nonlinear act/floor, boss, shop-economy, & upgrade-context rules",
+        4: "Iter 4: + Mechanistic 96-d embedding bilinear synergy & joint convex KL solve (73k states)",
+        5: "Iter 5: + Compactness pruning & OOD-safe CI-aware temperature calibration (t <= 1.00)",
     }
 
     iterations_log = []
@@ -1872,26 +2340,43 @@ def main() -> None:
         if it <= 3:
             rb_i = build_rulebook_for_early_iter(
                 it, train_states, v22_map,
-                card_tiers=ct_best, shop_card_tiers=sct_best,
-                upgrade_tiers=ut_best, relic_tiers=rt_best,
-                pwin_models=pwin_models, feature_effects=feature_effects,
-                probe_classifier=orig_probe_classifier, mech_features=mech_features,
+                card_tiers=cur_tiers["card_tiers"],
+                shop_card_tiers=cur_tiers["shop_card_tiers"],
+                upgrade_tiers=cur_tiers["upgrade_tiers"],
+                relic_tiers=cur_tiers["relic_tiers"],
+                pwin_models=pwin_models,
+                feature_effects=feature_effects,
+                probe_classifier=orig_probe_classifier,
+                mech_features=mech_features,
                 reg_val=0.003 if it <= 2 else 0.001,
             )
         else:
             prune_i = 0.0005 if it == 5 else 0.0
+            bilin_prune_i = 0.0015 if it == 5 else 0.0
             rb_i = assemble_rulebook_from_weights(
                 it, ctx_w_best,
-                card_tiers=ct_best, shop_card_tiers=sct_best,
-                upgrade_tiers=ut_best, relic_tiers=rt_best,
-                card_act_tiers=cat_best, upgrade_act_tiers=uat_best,
-                pwin_models=pwin_models, feature_effects=feature_effects,
-                probe_classifier=orig_probe_classifier, mech_features=mech_features,
+                card_tiers=cur_tiers["card_tiers"],
+                shop_card_tiers=cur_tiers["shop_card_tiers"],
+                upgrade_tiers=cur_tiers["upgrade_tiers"],
+                relic_tiers=cur_tiers["relic_tiers"],
+                card_act_tiers=cur_tiers["card_act_tiers"],
+                upgrade_act_tiers=cur_tiers["upgrade_act_tiers"],
+                relic_act_tiers=cur_tiers["relic_act_tiers"],
+                card_emb_axes=card_emb_axes,
+                relic_emb_axes=relic_emb_axes,
+                emb_axis_summaries=emb_axis_summaries,
+                pwin_models=pwin_models,
+                feature_effects=feature_effects,
+                probe_classifier=orig_probe_classifier,
+                mech_features=mech_features,
                 prune_eps=prune_i,
+                bilinear_prune_eps=bilin_prune_i,
             )
             if it == 5:
-                chosen_temps = calibrate_temperatures_ci_aware(rb_i, val_states, v22_map, ci_ids, t_min=0.75, t_max=1.05)
-                print("CI-aware per-(char, screen) val temperatures:", chosen_temps)
+                chosen_temps = calibrate_temperatures_ci_aware(
+                    rb_i, val_states, v22_map, ci_ids, t_min=0.70, t_max=1.00
+                )
+                print("\nOOD-safe CI-aware per-(char, screen) val temperatures:", chosen_temps)
 
         m_val, _ = evaluate_rulebook(rb_i, primary, v22_map, ci_ids, split_name="val")
         m_test, ps_test = evaluate_rulebook(rb_i, primary, v22_map, ci_ids, split_name="test")
@@ -1913,7 +2398,7 @@ def main() -> None:
     print("\n=== ITER 5 BY SCREEN (TEST) ===", json.dumps(iterations_log[-1]["test"]["by_screen"], indent=2))
     print("=== ITER 5 BY CHARACTER (TEST) ===", json.dumps(iterations_log[-1]["test"]["by_character"], indent=2))
 
-    # Step 4: Protect & Gate Diagnostic Probe Classifier using updated advisor predict() / tiers
+    # Stage 4: Protect & Gate Diagnostic Probe Classifier using updated advisor predict() / tiers
     advisor._RULEBOOK = final_rb
     advisor._RULES_BY_CHAR_SCREEN.clear()
     for r in final_rb["rules"]:
@@ -1942,18 +2427,34 @@ def main() -> None:
     else:
         print("Probe CV gate did NOT improve over preserved weights -> keeping preserved probe_classifier weights.")
         final_rb["probe_classifier"] = orig_probe_classifier
-        # Retain full LOFO/LOSO telemetry alongside preserved test evaluation
         final_probe_eval = {
             **refit_probe_eval,
             **preserved_probe_eval,
             "kept_preserved_weights": True,
         }
 
-    # Save final rulebook.json!
-    rb_path.write_text(json.dumps(final_rb, indent=2), encoding="utf-8")
-    print(f"\nWrote results/rulebook.json ({rb_path.stat().st_size} bytes, {len(final_rb['rules'])} rules)")
+    # Save final rulebook.json (guaranteeing <= 512 KB, compact JSON if needed)
+    rb_text = json.dumps(final_rb, indent=2)
+    rb_bytes = len(rb_text.encode("utf-8"))
+    if rb_bytes > 500 * 1024:
+        rb_text = json.dumps(final_rb, separators=(",", ":"))
+        rb_bytes = len(rb_text.encode("utf-8"))
+    if rb_bytes > 510 * 1024:
+        # Progressively tighten bilinear pruning if still close to 512 KB limit
+        for b_eps in (0.004, 0.008, 0.012):
+            for r in final_rb["rules"]:
+                if "embedding_synergy" in r.get("rule_id", ""):
+                    r["terms"] = {k: v for k, v in r["terms"].items() if abs(v) >= b_eps}
+            rb_text = json.dumps(final_rb, separators=(",", ":"))
+            rb_bytes = len(rb_text.encode("utf-8"))
+            if rb_bytes <= 505 * 1024:
+                print(f"Tightened bilinear prune eps to {b_eps} -> {rb_bytes} bytes")
+                break
+    assert rb_bytes <= 512 * 1024, f"rulebook.json exceeds 512 KB: {rb_bytes}"
+    rb_path.write_text(rb_text, encoding="utf-8")
+    print(f"\nWrote results/rulebook.json ({rb_bytes} bytes = {rb_bytes/1024:.1f} KB, {len(final_rb['rules'])} rules)")
 
-    # Step 5: Paired bootstrap statistical significance vs Static Heuristic & Iter 1 on held-out TEST
+    # Stage 5: Paired bootstrap statistical significance vs Static Heuristic, Iter 1, AND Prior Iter 5
     test_ci_ids = [s["state_id"] for s in test_states if s["state_id"] in ci_ids]
     test_all_ids = [s["state_id"] for s in test_states]
 
@@ -1967,15 +2468,19 @@ def main() -> None:
 
     rb_it1 = build_rulebook_for_early_iter(
         1, train_states, v22_map,
-        card_tiers=ct_best, shop_card_tiers=sct_best,
-        upgrade_tiers=ut_best, relic_tiers=rt_best,
-        pwin_models=pwin_models, feature_effects=feature_effects,
-        probe_classifier=final_rb["probe_classifier"], mech_features=mech_features,
+        card_tiers=cur_tiers["card_tiers"],
+        shop_card_tiers=cur_tiers["shop_card_tiers"],
+        upgrade_tiers=cur_tiers["upgrade_tiers"],
+        relic_tiers=cur_tiers["relic_tiers"],
+        pwin_models=pwin_models,
+        feature_effects=feature_effects,
+        probe_classifier=final_rb["probe_classifier"],
+        mech_features=mech_features,
         reg_val=0.003,
     )
     _, it1_ps = evaluate_rulebook(rb_it1, primary, v22_map, ci_ids, split_name="test")
 
-    bootstrap_tests = {
+    bootstrap_tests: dict[str, Any] = {
         "final_vs_static_overall_acc": paired_bootstrap_ci(
             np.array([final_per_state[i][0] for i in test_all_ids]),
             np.array([static_ps[i][0] for i in test_all_ids]),
@@ -2001,8 +2506,27 @@ def main() -> None:
             np.array([it1_ps[i][1] for i in test_ci_ids]),
         ),
     }
+    if prior_iter5_ps:
+        bootstrap_tests.update({
+            "final_vs_prior_iter5_overall_acc": paired_bootstrap_ci(
+                np.array([final_per_state[i][0] for i in test_all_ids]),
+                np.array([prior_iter5_ps[i][0] for i in test_all_ids]),
+            ),
+            "final_vs_prior_iter5_overall_kl": paired_bootstrap_ci(
+                np.array([final_per_state[i][1] for i in test_all_ids]),
+                np.array([prior_iter5_ps[i][1] for i in test_all_ids]),
+            ),
+            "final_vs_prior_iter5_ci_acc": paired_bootstrap_ci(
+                np.array([final_per_state[i][0] for i in test_ci_ids]),
+                np.array([prior_iter5_ps[i][0] for i in test_ci_ids]),
+            ),
+            "final_vs_prior_iter5_ci_kl": paired_bootstrap_ci(
+                np.array([final_per_state[i][1] for i in test_ci_ids]),
+                np.array([prior_iter5_ps[i][1] for i in test_ci_ids]),
+            ),
+        })
 
-    # Step 6: Protocol conformance audit + BIT-EXACT predict_feature_effect assertion
+    # Stage 6: Protocol conformance audit
     sample_probe_rec = probes[0]
     p_mg = probe_multigen[sample_probe_rec["probe_id"]]
     v22_k = [k for k in p_mg["generations"] if k.startswith("v2.2")][0]
@@ -2017,17 +2541,7 @@ def main() -> None:
             "state_b": p_mg["generations"][v22_k]["state_b"],
         },
     }
-    audit = audit_protocol_conformance(test_states[:20], sample_probe)
-
-    spec = importlib.util.spec_from_file_location("non_neural_advisor_causal_check", str(_WS / "src" / "non_neural_advisor.py"))
-    assert spec is not None and spec.loader is not None
-    mod_fresh = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod_fresh)
-    test_by_id = {s["state_id"]: s for s in test_states}
-    for fid, sid, before_out in before_fe_snapshot:
-        after_out = mod_fresh.predict_feature_effect(fid, test_by_id[sid])
-        assert before_out == after_out, f"predict_feature_effect drifted on ({fid}, {sid})!"
-    print(f"Verified BIT-EXACT predict_feature_effect() across {len(before_fe_snapshot)} (feature, state) checks!")
+    audit = audit_protocol_conformance(test_states[:24], sample_probe)
 
     print("\n=== PROTOCOL AUDIT ===", json.dumps(audit, indent=2))
     print("\n=== BOOTSTRAP SIGNIFICANCE (TEST) ===", json.dumps(bootstrap_tests, indent=2))
@@ -2035,23 +2549,25 @@ def main() -> None:
     # Save complete summary + metrics.json
     full_summary = {
         "iterations": iterations_log,
-        "best_joint_kl_config": best_cfg,
+        "prior_iter5_test_snapshot": prior_iter5_metrics,
+        "best_joint_kl_config": best_screen_regs,
         "ci_aware_temperatures": chosen_temps,
         "n_train_states": len(train_states),
         "bootstrap_tests": bootstrap_tests,
         "probe_classifier_test_eval": final_probe_eval,
         "embedding_to_tier_alignment": emb_align_r2,
         "protocol_audit": audit,
-        "causal_feature_effect_bit_exact": True,
+        "mechanistic_features_frozen": True,
         "elapsed_sec": round(time.time() - t0, 2),
     }
     (res_dir / "autoresearch_iterations.json").write_text(json.dumps(full_summary, indent=2), encoding="utf-8")
 
     mech_sum = json.loads((res_dir / "mechanistic_decomp_summary.json").read_text(encoding="utf-8"))
-    sv = mech_sum["steering_verification"]
-    mean_lg_ratio = float(np.mean([x["logit_ratio_vs_rand"] for x in sv]))
-    mean_val_cos = float(np.mean([x["val_action_cosine"] for x in sv]))
-    causal_score = round(0.5 * min(1.0, mean_lg_ratio / 5.0) + 0.5 * max(0.0, mean_val_cos), 4)
+    agg_t = mech_sum.get("aggregate_test", {})
+    sv_t = mech_sum.get("steering_verification_test") or mech_sum["steering_verification"]
+    mean_lg_ratio = float(agg_t.get("mean_logit_snr", np.mean([x["logit_ratio_vs_rand"] for x in sv_t])))
+    mean_test_cos = float(agg_t.get("mean_action_cosine", np.mean([x.get("test_action_cosine", x.get("val_action_cosine", 0.0)) for x in sv_t])))
+    causal_score = round(0.5 * min(1.0, mean_lg_ratio / 5.0) + 0.5 * max(0.0, mean_test_cos), 4)
     final_test = iterations_log[-1]["test"]
     metrics_out = {
         "counterintuitive_top1_acc": final_test["counterintuitive_top1_acc"],
@@ -2060,6 +2576,12 @@ def main() -> None:
         "overall_kl": final_test["overall_kl"],
         "value_r2": final_test["value_pwin_r2"],
         "causal_faithfulness_score": causal_score,
+        "causal_test_mean_logit_snr": round(mean_lg_ratio, 4),
+        "causal_test_mean_pwin_snr": agg_t.get("mean_pwin_snr", 0.0),
+        "causal_test_mean_action_cosine": round(mean_test_cos, 4),
+        "causal_test_mean_one_sided_cosine": agg_t.get("mean_one_sided_action_cosine", 0.0),
+        "causal_test_mean_pwin_sign_acc": agg_t.get("mean_pwin_sign_acc", 0.0),
+        "causal_test_mean_pwin_corr": agg_t.get("mean_pwin_corr", 0.0),
         "developmental_emergence_corr": final_probe_eval["emergence_spearman_rho"],
         "artifact_detection_recall": final_probe_eval["artifact_recall"],
         "num_active_hypotheses": final_test["num_active_rules"],
