@@ -59,3 +59,9 @@ MPLCONFIGDIR=/tmp/mpl_cache .venv/bin/python -u src/make_figures.py
 - `src/`: Frame builder, stratified state/probe generator, GPU harvesting, TopK SAE / Skip Transcoder / Crosscoder & live steering, `agy` verbalizer, 5-iteration distiller, case-study patcher, figure renderer, and protocol validator.
 - `figures/`: 5 publication-grade figures (`.pdf` + 300 dpi `.png` + `figures/data/*.json`).
 - `dsi-slurm-artifacts/`: Complete Slurm logs and `job.json` accounting bundles for every submitted job.
+
+<!-- neurico:hf-dataset:start -->
+## Data on Hugging Face
+
+Data produced by this research is published on Hugging Face: [ChicagoHAI/mechanistic-interpretability-0605-agy](https://huggingface.co/datasets/ChicagoHAI/mechanistic-interpretability-0605-agy)
+<!-- neurico:hf-dataset:end -->
